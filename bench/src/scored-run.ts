@@ -58,7 +58,7 @@ export interface ScoredRun {
   readonly pocRow: Readonly<Record<string, unknown>>;
 }
 
-/** The digest of one analysis: sha256 of its canonical JSON (export-poc writes it; poc-check recomputes it). */
+/** The digest of one analysis: sha256 of its canonical JSON (export-poc writes it). */
 export function analysisDigest(analysis: unknown): string {
   return sha256Stream(canonicalJson(analysis as JsonValue));
 }

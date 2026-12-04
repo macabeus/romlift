@@ -1,5 +1,5 @@
 // The rows of a romlift run against the PoC baseline, bench/baseline/poc-2026-10-16.json (architecture
-// §4.5 "What a row change may be", g2.baseline-rows, g2.extents, g2.poc-parity). Three lists are
+// §4.5 "What a row change may be", g2.baseline-rows, g2.extents). Three lists are
 // compared row by row: the misses (on their reason), the false entries (on their origin, size and owning
 // ELF function) and the extent mismatches (on the ELF size and the found extent). The listing fields
 // `listed` and `category` describe the dataset, not the analysis, and are not compared. Kinds:

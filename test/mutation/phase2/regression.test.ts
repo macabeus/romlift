@@ -1,4 +1,4 @@
-// Fault injection into the regression reporter (g2.checks-fail, architecture §8.5, §10): `bench
+// Fault injection into the regression reporter (inventory.test.ts, architecture §8.5, §10): `bench
 // regression --json` compares two artifacts written by a clean `bench run` on the synthetic real tier.
 // Unchanged, they agree; then fewer true positives and a new extent mismatch in the fresh artifact, and a
 // `labels` row committed without a `Bench-Exception: <rom> <addr> <reason>` trailer since the base

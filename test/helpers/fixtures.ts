@@ -3,7 +3,7 @@
 // listFixtures uses, so common/ is never one), their paths, their expect.json parsed and checked, their
 // ROM as romlift reads it, and the judgement of an analysis against an expect.json.
 //
-// expect.json (frozen by test/gates/g2.synthetic-analysis.test.ts):
+// expect.json (frozen by g2.synthetic-analysis until D127 folded it into test/unit/fixtures/analysis.test.ts):
 //   { negative?: boolean, entries: [{ addr, mode: 'thumb' | 'arm', extent?: { start, end } }], codeEnd? }
 // plus, on the phase-4 fixtures, the keys the g4 gates read (init, illegalBorder, compilers), not parsed here.
 // with addresses as "0x..." strings (numbers are accepted, as the gate accepts them). The entries are
@@ -149,7 +149,7 @@ export function readFixtureRom(fixture: SyntheticFixture): Rom {
 const hex = (a: number): string => `0x${a.toString(16).toUpperCase().padStart(8, '0')}`;
 
 /**
- * Where `result` breaks `expect`, as g2.synthetic-analysis judges it: an expected entry missed or found
+ * Where `result` breaks `expect` (test/unit/fixtures/analysis.test.ts): an expected entry missed or found
  * in another mode or with another extent, another code end, and on a negative fixture every entry
  * beyond the list. Empty when the expectation holds.
  */

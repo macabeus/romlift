@@ -18,7 +18,6 @@ import { benchExplain, explainText, parseExplainAddr } from './explain.ts';
 import { BenchError, prettyJson } from './files.ts';
 import { type Tier, runGates } from './gates.ts';
 import { gitHead } from './git.ts';
-import { pocCheck, romPasses } from './poc-check.ts';
 import { provenanceChecks, provenanceInputs } from './provenance.ts';
 import { defaultBase, readBase, readFresh, regression, regressionReport } from './regression.ts';
 import { baselineText, diffResults, formatDiff, moved } from './report.ts';
@@ -285,25 +284,9 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
       return 0;
     },
   },
-  'poc-check': {
-    summary:
-      'poc-check [--json]  rescoring the PoC dumps reproduces bench/baseline/poc-2026-10-16.json (g1.bench-harness)',
-    args: { flags: ['json'] },
-    async run(cx, args, io) {
-      const report = await pocCheck(cx);
-      for (const r of report.roms) {
-        io.out(
-          `${r.name.padEnd(12)} ${romPasses(r) ? 'OK' : 'FAILED'}  rows ${r.rowsEqual ? 'equal' : 'differ'}, PoC row ${r.pinnedRow === true ? (r.pocRowEqual ? "equal to the one pinned in poc-dump-rows.json (rows compared with the PoC's own row)" : 'differs from the pinned one') : !r.baselineRow ? 'missing (no baseline row, not revealed)' : r.pocRowEqual ? 'equal' : 'differs'}, scaffold ${r.scaffoldOk ? 'OK' : 'FAILED'}, ${r.deterministic ? 'deterministic' : 'NOT deterministic'}, PoC source ${r.pocSourceDigestOk ? 'pinned' : 'NOT pinned'}`,
-        );
-        for (const d of r.diffs) io.out(`  ${d}`);
-      }
-      if (args.flags.has('json')) json(io, report);
-      return report.ok ? 0 : 1;
-    },
-  },
   'dataset-check': {
     summary:
-      "dataset-check [--json]  every labels row is an ELF FUNC inside a function romlift's run found, every untyped row is not a FUNC, no stale row (g1.dataset-elf)",
+      "dataset-check [--json]  every labels row is an ELF FUNC inside a function romlift's run found, every untyped row is not a FUNC, no stale row (g2.entries)",
     args: { flags: ['json'] },
     async run(cx, args, io, deps) {
       const report = await datasetCheck(cx, deps.runner);

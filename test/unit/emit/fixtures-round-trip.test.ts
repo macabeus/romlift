@@ -1,8 +1,8 @@
 // Wave 2 put together (D63): for every committed fixture, the model configFromDiscover and buildModel make from
 // its seedless discover run passes the model self-checks (tiling, re-encode, module size); the tree emitTree
 // streams from it passes the text-layout and paths checks; and, with binutils, the tree assembles and links to
-// the fixture's own SHA-1. Both printers. This is the ci-tier substance of g3.self-check, g3.text-layout,
-// g3.link and g3.raw-link before wave 3 lands the commands those gates drive; it found the PC-relative
+// the fixture's own SHA-1. Both printers. This is the ci-tier substance of g3.link (with the self-checks of
+// g3.self-check and g3.text-layout, folded into it by D127) and g3.raw-link before wave 3 lands the commands those gates drive; it found the PC-relative
 // references the legal borders had to stop crossing (D63). Linking skips as unavailable only without binutils.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

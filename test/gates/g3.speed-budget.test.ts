@@ -2,6 +2,9 @@
 // ROM (all six, D62) takes at most 3 s of CPU, and on Emerald `generate` takes at most 10 s and the `init` equivalent at
 // most 15 s (CPU, as the speed family gates). Every budget is multiplied by the calibration ratio.
 //
+// `bench speed --json` runs once per `bench gates` run, shared with g2.speed (cx.npmShared, D127): one measurement,
+// which each gate judges against its own limits.
+//
 // The command (architecture §8.5, the phase-3 extension of bench speed; aligned by the phase-3 lead, D62):
 //   npm run bench -- speed --json   exit 0; the last stdout line is
 //   {schema: 'romlift/bench-speed@1',
@@ -43,7 +46,7 @@ gate({
   inputs: ['roms'],
   needs: ['buildModel', 'emitTree', 'planWrites'],
   async run(cx) {
-    const run = await cx.npm('bench', ['speed', '--json']);
+    const run = await cx.npmShared('bench', ['speed', '--json']);
     if (run.code !== 0) throw new Error(`bench speed --json exited ${run.code}:\n${tail(run)}`);
     const speed = cx.lastJson<Speed>(run.stdout);
     if (speed.schema !== 'romlift/bench-speed@1')

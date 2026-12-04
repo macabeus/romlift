@@ -1,4 +1,4 @@
-// Fault injection into the write policy (g3.checks-fail, architecture §6.4, §10, D17): a real project
+// Fault injection into the write policy (inventory.test.ts, architecture §6.4, §10, D17): a real project
 // directory is planned against twice, once clean and once with one fault, through the package entry points
 // as a command runs them (snapshot, planWrites, applyWrites). The faults: a foreign file outside the
 // generated roots at a path the tree generates must give E_PATH_NOT_OWNED, and a reconciled file changed

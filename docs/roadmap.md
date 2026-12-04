@@ -43,6 +43,9 @@ carried a `Claude-Session:` line, D75 p):
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 
+The phases below are the plan as it was carried out; the gate ids they name are those of their time. D127 retired or
+folded seventeen of them (architecture §13 is the current index).
+
 **Common commands** used by every exit list below:
 
 | Command | Meaning |
@@ -52,7 +55,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 | `npm test` | unit, golden, architecture, property and mutation tests (`node --conditions=source --test`); exit 0 |
 | `npm run test:local` | `test/local/**` (needs `ROMLIFT_BENCH_ROOT` and `ROMLIFT_POC`); exit 0, no test reported `unavailable` |
 | `npm run bench -- doctor-real` | every ROM, ELF, object directory, PoC file and toolchain matches its recorded digest; exit 0 |
-| `npm run bench -- gates --require <n> --tier ci` | every gate of phase ≤ n and tier ci is `pass` (or `historical`); exit 0 |
+| `npm run bench -- gates --require <n> --tier ci` | every gate of phase ≤ n and tier ci is `pass` (or `historical`, until D127 retired it); exit 0 |
 | `npm run bench -- gates --require <n> --tier real` | the same for tier real, and the gate record is written into `bench/results.json`; exit 0 |
 | `npm run bench -- regression` | the committed artifact and datasets against `git merge-base origin/main HEAD`; exit 0 |
 

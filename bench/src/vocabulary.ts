@@ -12,7 +12,8 @@
 // _call_via_rN` with its address, a stored pointer) is pointer-entry, defined by how the program reaches it.
 //
 // `unreviewed` is not a category: it is the placeholder `bench adopt` writes for a row nobody has
-// classified yet, which g2.no-unreviewed refuses at landing.
+// classified yet, which test/unit/bench/vocabulary.test.ts refuses in any committed dataset (g2.no-unreviewed until
+// D127).
 
 export const EXCEPTION_CATEGORIES = {
   'loop-label': 'begins at a loop branch inside a function',
@@ -42,7 +43,7 @@ export function isExceptionCategory(id: string): id is ExceptionCategory {
 /** The categories the sealed classifiers give false entries (classify.ts FalseEntryClass): carried without a dataset row. */
 export const CLASSIFIER_CATEGORIES: readonly ExceptionCategory[] = ['startup', 'veneer', 'adr-callback'];
 
-/** The placeholder of a row `bench adopt` added and nobody has classified (refused by g2.no-unreviewed). */
+/** The placeholder of a row `bench adopt` added and nobody has classified (refused by test/unit/bench/vocabulary.test.ts). */
 export const UNREVIEWED = 'unreviewed';
 
 /** What a dataset row's `category` may hold: a category, or the adopt placeholder. */

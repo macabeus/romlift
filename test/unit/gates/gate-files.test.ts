@@ -1,5 +1,5 @@
-// Every gate file under test/gates matches architecture §13: its file name is its id, and its phase, tier
-// and historicalAfter are the ones the gate index gives. A phase with any gate file has all of its gates.
+// Every gate file under test/gates matches architecture §13: its file name is its id, and its phase and tier
+// are the ones the gate index gives. A phase with any gate file has all of its gates.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -13,7 +13,6 @@ interface IndexRow {
   readonly id: string;
   readonly phase: number;
   readonly tier: 'ci' | 'real' | 'both';
-  readonly historicalAfter?: number;
 }
 
 /** The rows of the "Gate index" table of docs/architecture.md §13. */
@@ -24,38 +23,31 @@ function gateIndex(): readonly IndexRow[] {
   for (const match of section.matchAll(/^\| `(g(\d)\.[a-z0-9-]+)` \| ([^|]+) \|/gm)) {
     const [, id = '', phase = '', tierText = ''] = match;
     const tier = tierText.startsWith('ci and real') ? 'both' : tierText.startsWith('real') ? 'real' : 'ci';
-    const historical = /historical after phase (\d)/.exec(tierText)?.[1];
-    rows.push(
-      historical === undefined
-        ? { id, phase: Number(phase), tier }
-        : { id, phase: Number(phase), tier, historicalAfter: Number(historical) },
-    );
+    rows.push({ id, phase: Number(phase), tier });
   }
   return rows;
 }
 
-/** id, phase, tier and historicalAfter as written in a gate file's gate({...}) call. */
+/** id, phase and tier as written in a gate file's gate({...}) call. */
 function declared(file: string): Partial<IndexRow> {
   const text = file.slice(Math.max(0, file.search(/^gate\(\{$/m)));
   const id = /^\s*id: '([^']+)',$/m.exec(text)?.[1];
   const phase = /^\s*phase: (\d),$/m.exec(text)?.[1];
   const tier = /^\s*tier: '(ci|real|both)',$/m.exec(text)?.[1] as IndexRow['tier'] | undefined;
-  const historical = /^\s*historicalAfter: (\d),$/m.exec(text)?.[1];
   return {
     ...(id === undefined ? {} : { id }),
     ...(phase === undefined ? {} : { phase: Number(phase) }),
     ...(tier === undefined ? {} : { tier }),
-    ...(historical === undefined ? {} : { historicalAfter: Number(historical) }),
   };
 }
 
 test('the gate index of architecture §13 parses', () => {
   const index = gateIndex();
-  assert.ok(index.length >= 60, `only ${index.length} gates parsed from §13`);
+  assert.ok(index.length >= 47, `only ${index.length} gates parsed from §13`);
   assert.equal(new Set(index.map((row) => row.id)).size, index.length, 'gate ids are unique');
 });
 
-test('every gate file is named by its id and declares the phase, tier and historicalAfter of §13', () => {
+test('every gate file is named by its id and declares the phase and tier of §13', () => {
   const index = new Map(gateIndex().map((row) => [row.id, row]));
   const files = readdirSync(gatesDir).filter((name) => /^g\d\..+\.test\.ts$/.test(name));
   assert.ok(files.length > 0);

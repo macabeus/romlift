@@ -15,12 +15,10 @@ import {
   type InputCheck,
   type InputEnv,
   checkInput,
-  decideHistorical,
   decideVerdict,
   exec,
   failureDetail,
   formatRecord,
-  gateStep,
   inputsFor,
   jsonLines,
   lastJson,
@@ -30,6 +28,8 @@ import {
   parseDataset,
   resolveRoots,
   selectedTier,
+  sharedKey,
+  sharedResult,
   splitDatasets,
   testOutcome,
   tierIncludes,
@@ -109,30 +109,28 @@ test('roots default to the parent of the repository and its romlift-poc', () => 
   });
 });
 
-test('verdict order: historical, then pending, then unavailable, then run', () => {
-  const spec = { needs: ['analyze', 'explain'], inputs: ['roms', 'poc'] as const, historicalAfter: 2 as const };
+test('verdict order: pending, then unavailable, then run', () => {
+  const spec = { needs: ['analyze', 'explain'], inputs: ['roms', 'poc'] as const };
   const none = new Set<string>();
   const all = new Set(['analyze', 'explain']);
-  assert.equal(decideVerdict(spec, { landed: 2, exported: none, checks: {} })?.verdict, 'historical');
-  assert.deepEqual(decideVerdict(spec, { landed: 1, exported: new Set(['analyze']), checks: {} }), {
+  assert.deepEqual(decideVerdict(spec, { exported: new Set(['analyze']), checks: {} }), {
     verdict: 'pending',
     detail: 'not exported yet: explain',
     missing: ['explain'],
   });
-  assert.deepEqual(decideVerdict(spec, { landed: 1, exported: all, checks: { roms: ok, poc: absent } }), {
+  assert.deepEqual(decideVerdict(spec, { exported: all, checks: { roms: ok, poc: absent } }), {
     verdict: 'unavailable',
     detail: 'poc: gone',
     missing: ['poc'],
   });
-  assert.equal(decideVerdict(spec, { landed: 1, exported: all, checks: { roms: ok } })?.verdict, 'unavailable');
-  assert.equal(decideVerdict(spec, { landed: 1, exported: all, checks: { roms: ok, poc: ok } }), undefined);
-  assert.equal(decideVerdict({ needs: [] }, { landed: 9, exported: none, checks: {} }), undefined);
+  assert.equal(decideVerdict(spec, { exported: all, checks: { roms: ok } })?.verdict, 'unavailable');
+  assert.equal(decideVerdict(spec, { exported: all, checks: { roms: ok, poc: ok } }), undefined);
+  assert.equal(decideVerdict({ needs: [] }, { exported: none, checks: {} }), undefined);
   assert.deepEqual(missingExports(['b', 'a', 'c'], new Set(['a'])), ['b', 'c']);
 });
 
-test('node:test outcomes: pass and historical pass, pending and unavailable skip, fail fails', () => {
+test('node:test outcomes: pass passes, pending and unavailable skip, fail fails', () => {
   assert.deepEqual(testOutcome('pass', ''), { kind: 'pass' });
-  assert.deepEqual(testOutcome('historical', 'x'), { kind: 'pass' });
   assert.deepEqual(testOutcome('pending', 'not exported yet: a'), {
     kind: 'skip',
     message: 'pending: not exported yet: a',
@@ -438,68 +436,34 @@ test('a failing gate records its notes after the failure, so the measurements th
   );
 });
 
-test('gateStep: a frozen gate still runs its run and is historical only when it returns; pending and unavailable run nothing', () => {
-  const frozen = decideHistorical({ needs: [], historicalAfter: 2 }, 2);
-  assert.equal(frozen?.verdict, 'historical');
-  assert.deepEqual(gateStep(frozen), { kind: 'run', onReturn: 'historical', detail: 'frozen since phase 2 landed' });
-  // Before landing, run runs and passes.
-  assert.deepEqual(gateStep(decideHistorical({ needs: [], historicalAfter: 2 }, 1)), { kind: 'run', onReturn: 'pass' });
-  assert.deepEqual(gateStep({ verdict: 'unavailable', detail: 'roms: missing', missing: ['roms'] }), {
-    kind: 'record',
-    verdict: 'unavailable',
-    detail: 'roms: missing',
-    missing: ['roms'],
-  });
-  assert.deepEqual(gateStep({ verdict: 'pending', detail: 'not exported yet: x', missing: ['x'] }), {
-    kind: 'record',
-    verdict: 'pending',
-    detail: 'not exported yet: x',
-    missing: ['x'],
-  });
+test('sharedResult runs a command once per shared directory and key; without a directory every time (D127)', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'romlift-shared-'));
+  try {
+    let runs = 0;
+    const run = async (): Promise<ExecResult> => {
+      runs++;
+      return { code: 1, stdout: `run ${runs}\n`, stderr: 'failed\n' };
+    };
+    const key = sharedKey(['npm', 'bench', 'run', '--json'], { roms: 'r', elfs: 'e' });
+    const first = await sharedResult(dir, key, run);
+    const second = await sharedResult(dir, key, run);
+    assert.equal(runs, 1, 'the second caller reads the first result');
+    assert.deepEqual(second, first);
+    assert.deepEqual(first, { code: 1, stdout: 'run 1\n', stderr: 'failed\n' }, 'a failing result is shared as it is');
+    await sharedResult(dir, sharedKey(['npm', 'bench', 'speed', '--json'], { roms: 'r', elfs: 'e' }), run);
+    assert.equal(runs, 2, 'another command is its own result');
+    await sharedResult(undefined, key, run);
+    await sharedResult('', key, run);
+    assert.equal(runs, 4, 'outside bench gates the command runs every time');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
-test('the harness end to end: at landed 2 a historical gate whose run throws records fail, one whose run returns records historical', () => {
-  // A copy of the real harness (gate.ts imports only node:* and order.ts) in a temporary repository whose phase.json is
-  // { "landed": 2 }, running two gates frozen after phase 2, one per outcome of their run.
-  const root = mkdtempSync(path.join(tmpdir(), 'romlift-historical-'));
-  try {
-    const gates = path.join(root, 'test', 'gates');
-    mkdirSync(gates, { recursive: true });
-    for (const name of ['gate.ts', 'order.ts'])
-      writeFileSync(path.join(gates, name), readFileSync(path.join(repoRoot, 'test', 'gates', name)));
-    writeFileSync(path.join(gates, 'phase.json'), '{ "landed": 2 }\n');
-    const file = (id: string, body: string): string =>
-      `import { gate } from './gate.ts';\ngate({ id: '${id}', phase: 2, tier: 'ci', needs: [], historicalAfter: 2, async run() { ${body} } });\n`;
-    writeFileSync(path.join(gates, 'g2.failing.test.ts'), file('g2.failing', "throw new Error('rows differ');"));
-    writeFileSync(path.join(gates, 'g2.holding.test.ts'), file('g2.holding', 'return;'));
-    const report = path.join(root, 'report.ndjson');
-    const { NODE_TEST_CONTEXT: _context, ...outer } = process.env;
-    const child = spawnSync(
-      process.execPath,
-      ['--test', path.join(gates, 'g2.failing.test.ts'), path.join(gates, 'g2.holding.test.ts')],
-      {
-        cwd: root,
-        env: {
-          ...outer,
-          ROMLIFT_GATE_TIER: 'ci',
-          ROMLIFT_GATE_REPORT: report,
-          ROMLIFT_BENCH_ROOT: root,
-          ROMLIFT_POC: root,
-        },
-        encoding: 'utf8',
-      },
-    );
-    assert.notEqual(child.status, 0, 'the failing historical gate fails the test run');
-    const lines = readFileSync(report, 'utf8')
-      .trim()
-      .split('\n')
-      .map((l) => JSON.parse(l) as { readonly id: string; readonly verdict: string; readonly detail: string });
-    const byId = new Map(lines.map((l) => [l.id, l]));
-    assert.equal(byId.get('g2.failing')?.verdict, 'fail');
-    assert.match(byId.get('g2.failing')?.detail ?? '', /rows differ/);
-    assert.equal(byId.get('g2.holding')?.verdict, 'historical');
-    assert.match(byId.get('g2.holding')?.detail ?? '', /^frozen since phase 2 landed/);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+test('sharedKey: the command, its arguments and the input digests, in any key order', () => {
+  const base = sharedKey(['npm', 'bench', 'run', '--json'], { roms: 'r', elfs: 'e' });
+  assert.equal(base, sharedKey(['npm', 'bench', 'run', '--json'], { elfs: 'e', roms: 'r' }));
+  assert.notEqual(base, sharedKey(['npm', 'bench', 'run'], { roms: 'r', elfs: 'e' }));
+  assert.notEqual(base, sharedKey(['npm', 'bench', 'run', '--json'], { roms: 'r' }));
+  assert.notEqual(base, sharedKey(['npm', 'bench', 'run', '--json'], { roms: 'other', elfs: 'e' }));
 });

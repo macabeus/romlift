@@ -1,6 +1,6 @@
 // The provenance checks of architecture §8.6 (D27), run by `bench provenance` and provenance.yml: the
-// artifact's source digest equals a recomputation, every real-tier gate of a landed phase is `pass`
-// or `historical` in its gate record, every live family ran for every tuning ROM, every tuning dataset
+// artifact's source digest equals a recomputation, every real-tier gate of a landed phase is `pass` in
+// its gate record, with its time (D127), every live family ran for every tuning ROM, every tuning dataset
 // has a row, and no sealed dataset has one. The checks are pure; `provenanceInputs` gathers their
 // inputs from the repository.
 import { join } from 'node:path';
@@ -64,14 +64,15 @@ export function checkGateRecord(
     checked++;
     const entry = record.get(g.id);
     if (entry === undefined) problems.push(`${g.id} has no real-tier record`);
-    else if (entry.verdict !== 'pass' && entry.verdict !== 'historical') problems.push(`${g.id} is ${entry.verdict}`);
+    else if (entry.verdict !== 'pass') problems.push(`${g.id} is ${entry.verdict}`);
+    else if (entry.ms === undefined) problems.push(`${g.id}'s record has no time (ms): re-run the real tier`);
   }
   if (artifact === undefined && checked > 0) problems.unshift(NO_ARTIFACT);
   if (problems.length > 0) return { id: 'gate-record', ok: false, detail: problems.join('; ') };
   return {
     id: 'gate-record',
     ok: true,
-    detail: `${checked} real-tier gate(s) of phase <= ${landed} pass or are historical`,
+    detail: `${checked} real-tier gate(s) of phase <= ${landed} pass`,
   };
 }
 

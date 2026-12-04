@@ -1,4 +1,4 @@
-// Fault injection into the tiling self-check (g3.checks-fail, architecture §6.4, §10): an item moved down
+// Fault injection into the tiling self-check (inventory.test.ts, architecture §6.4, §10): an item moved down
 // two bytes so it overlaps the padding before it fails with E_SELF_CHECK_TILING at the overlap, and the
 // report is not ok (exit 3 once the CLI maps it).
 import assert from 'node:assert/strict';

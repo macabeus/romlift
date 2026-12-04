@@ -1,4 +1,4 @@
-// The analysis runs under the dummy profile (g2.second-profile's helper) on a small hand-built ROM, with
+// The analysis runs under the dummy profile (test/helpers/dummy-profile.ts) on a small hand-built ROM, with
 // the real gap and region rules and the driver tests' stand-ins for the families other components own:
 // the gap rules find the unreferenced Thumb and ARM functions, the region rules the startup region and
 // the data after the code, and the region claims change no function and no extent.

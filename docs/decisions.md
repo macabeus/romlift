@@ -689,6 +689,9 @@ real tier vacuously; the product API and the shipped CLI carry nothing for tests
 **Revision (17 October 2026, findings testing-and-verification-5, clean-architecture-9,
 feasibility-and-performance-5, feasibility-and-performance-6).** It replaces the first version, whose shape the context above describes.
 
+**Amended by D127.** `historical` and `historicalAfter` are retired with the one gate that used them
+(`g2.poc-parity`): four verdicts remain, and each gate record keeps its wall time (`ms`).
+
 **Rejected.** Prose gates. A `capabilities` export. A `phase` field on `CommandSpec` (the shipped CLI
 would depend on a test file). Skipping a gate whose input is absent (passes vacuously).
 
@@ -1128,7 +1131,9 @@ recorded no ELF digest although the reference builds carry local changes.
 **Decision.** `unavailable` and `historical` verdicts (D29). `bench/baseline/poc-source.json` records the
 sha256 of every PoC source file, and export-poc refuses another checkout. Datasets carry `elfSha256`,
 `objectsDigest` and a build note; `bench run` refuses a mismatching ELF; `bench doctor-real` checks every
-local input before a run. After phase 2 lands, the PoC gates are `historical`.
+local input before a run. After phase 2 lands, the PoC gates are `historical`. (Amended by D127: the PoC gates
+`g1.bench-harness` and `g2.poc-parity` are retired, and `historical` with them; the pinned source still binds
+export-poc, doctor-real and tmc's committed PoC row.)
 
 **Consequences.** A review can see exactly what ran and on which inputs; later phases never depend on the
 PoC staying put.
@@ -1677,7 +1682,7 @@ the owner had not authorised (the code-end convention of (j), the only reading u
 `g2.code-end`) and a waiver applied on an inference (the two-families condition of `g2.held-out`), and
 that fix round 1 had claimed generality from preconditions rather than decisions. Fix round 2 withdrew
 (j) (owner question Q5), waived only the fresh-family condition (Q4 stays open and the gate fails on the
-other), made `g2.poc-parity` check its coverage once historical, recorded each rule's decisive effect
+other), made `g2.poc-parity` check its coverage once historical (retired with that gate by D127), recorded each rule's decisive effect
 (on tmc only: every rule is single-instance), widened `seed.ram-copy` to end-pointer copies and pool
 boundaries with windows set from the measured distribution, added fixtures for the untested clauses, and
 pinned tmc's PoC reference by content. Phase 2 does not land until the owner answers Q1 to Q5.
@@ -2065,7 +2070,9 @@ skipped or removed.
   `historicalCheck`: the harness runs every gate's `run` once frozen and records `historical` when it
   returns, `fail` when it throws (`gate.ts` `gateStep`); `test/unit/gates/gate.test.ts` runs the harness
   at `landed` 2 on a gate whose run throws (`fail`) and one whose run returns (`historical`). A
-  scoped-out name that is no tuning dataset fails as stale.
+  scoped-out name that is no tuning dataset fails as stale. (Amended by D127: `g2.poc-parity`, its `SCOPED_OUT`
+  and the `historical` verdict are retired; `test/local/poc-parity.test.ts` and `poc-lockstep.test.ts` check the
+  five ROMs' evidence and its commit.)
 - (d) **Q2, `g2.baseline-rows`** (`test/gates/baseline-rows-verdict.ts`). `BENCHMARK_ROWS` holds tmc with the
   owner's words and its floor, tp 8,631 of 8,636 ELF functions (recall 99.94%). For tmc (its PoC reference
   the pinned PoC's own run, `poc.source` `dump`) an unaccepted row of the kinds a dataset row carries (a
@@ -2252,7 +2259,9 @@ branch `phase-3-<component>` and worktree (D56 h; roadmap.md, "As executed"):
 - (h) **Every phase-3 threshold applies to all six tuning ROMs**: D60 revealed tmc as tuning data and kept
   the thresholds for all six ("the thresholds apply to all six"), so the self-checks, the text-layout check
   and the raw link cover six ROMs, the readable link at least three of the six (target all six), and the
-  readability and objdiff families all six. The gate files' comments say so; no threshold changed.
+  readability and objdiff families all six. The gate files' comments say so; no threshold changed. (Amended by
+  D127: the readable link's floor is all six, and `g3.link` requires the self-checks and the text-layout check
+  that `g3.self-check` and `g3.text-layout` made.)
 - (i) **Architecture §12 item 3 is built with its safe default** while the owner has not answered (D15): a
   short Thumb branch across a border the user moved prints raw with `W_CROSS_MODULE_SHORT_BRANCH` and is
   counted in the readability family; `init`-style configs never contain such a border.

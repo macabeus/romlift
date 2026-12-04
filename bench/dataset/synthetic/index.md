@@ -15,7 +15,7 @@ from our own assembly and C with binutils and agbcc (the `tools/agbcc` submodule
 | `common/macros.inc` | `thumb_func_start`, `non_word_aligned_thumb_func_start`, `arm_func_start`, `func_end`, as romlift's dialect spells them |
 | `<name>/build.mk` | `NAME`, `SRCS` (link order) and the toolchain record (`AGBCC_COMMIT`, `AS_VERSION`); `OLD_AGBCC_SRCS` (the C sources old_agbcc compiles) and `CFLAGS_<stem>` (a source's own flags) where a fixture needs them; its comment names the phenomenon and the rule the fixture makes decisive |
 | `<name>/*.s`, `<name>/*.c` | The sources; C is compiled by agbcc (or old_agbcc, `OLD_AGBCC_SRCS`) `-O2 -mthumb-interwork -fhex-asm` without a preprocessor, so it holds no comments |
-| `<name>/expect.json` | `{negative?, entries: [{addr, mode, extent?}], codeEnd?}`, frozen by `test/gates/g2.synthetic-analysis.test.ts`; the phase-4 fixtures add the keys the g4 gates read: `init: {args}` (`romlift init`'s extra arguments), `illegalBorder: {module, start}` (composite) and `compilers: {<module>: {compiler, cflags}}` (multi-compiler) |
+| `<name>/expect.json` | `{negative?, entries: [{addr, mode, extent?}], codeEnd?}`, frozen by `test/helpers/fixtures.ts` (`readExpect`, judged by `expectProblems` in `test/unit/fixtures/analysis.test.ts`; `g2.synthetic-analysis` until D127); the phase-4 fixtures add the keys the g4 gates read: `init: {args}` (`romlift init`'s extra arguments), `illegalBorder: {module, start}` (composite) and `compilers: {<module>: {compiler, cflags}}` (multi-compiler) |
 | `<name>/overlay/src/<module>.c` | The decompiled C a gate copies over the project `init` made (multi-compiler: every C module; c-data: the module with its `const` array); read by the host C preprocessor and agbcc in the project, never by the fixture's own build |
 | `<name>/build/<name>.gba`, `.elf` | The committed build |
 
@@ -25,7 +25,7 @@ from our own assembly and C with binutils and agbcc (the `tools/agbcc` submodule
 fixture's startup region, which ends at 0x080000F4. The bench counts a fixture's functions from the
 end of that region on, as on the real tier, but `expect.json` lists them too, first, by address and
 mode only (the analysis gives `_start` the extent of the whole region), because
-`g2.synthetic-analysis` allows a negative fixture no entry beyond its list.
+`test/unit/fixtures/analysis.test.ts` allows a negative fixture no entry beyond its list.
 
 **Exhaustive.** Every `expect.json` lists exactly the fixture's FUNC symbols inside the ROM (a FUNC
 outside it, such as code linked to IWRAM, is none) and sets `negative: true`, which the gate reads as

@@ -2,6 +2,8 @@
 // function whose extent agreed with its ELF size in the PoC baseline stops agreeing, and at least 99.9% of
 // the sized ELF functions the run found agree.
 //
+// `bench run --json` runs once per `bench gates` run, shared with g2.baseline-rows, g2.entries and g3.readability (cx.npmShared, D127).
+//
 // Expected output, for the phase-2 lead to align (architecture §8.5):
 //   npm run bench -- run --json   exit 0; the last stdout line is romlift/bench-run@1; --json writes no
 //   committed file. Per tuning ROM in `roms[]` this gate reads
@@ -51,7 +53,7 @@ gate({
   inputs: ['roms', 'elfs'],
   needs: ['analyze', 'discover'],
   async run(cx) {
-    const run = await cx.npm('bench', ['run', '--json']);
+    const run = await cx.npmShared('bench', ['run', '--json']);
     if (run.code !== 0) throw new Error(`bench run --json exited ${run.code}:\n${tail(run)}`);
     const result = cx.lastJson<BenchRun>(run.stdout);
     if (result.schema !== 'romlift/bench-run@1') throw new Error(`bench run printed schema '${String(result.schema)}'`);

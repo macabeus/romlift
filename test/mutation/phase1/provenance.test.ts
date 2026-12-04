@@ -1,4 +1,4 @@
-// Fault injection into the provenance checks (g1.checks-fail, architecture §8.6, §10): after a clean
+// Fault injection into the provenance checks (inventory.test.ts, architecture §8.6, §10): after a clean
 // `bench run` on the synthetic real tier, each fault makes `bench provenance --json` exit 1 with the
 // expected check failing.
 import assert from 'node:assert/strict';

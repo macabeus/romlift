@@ -1,4 +1,4 @@
-// The dummy profile of g2.second-profile (architecture §4.3): agbcc's idioms with other numbers and a
+// The dummy second profile (architecture §4.3, R6; test/unit/fixtures/analysis.test.ts, g2.second-profile until D127): agbcc's idioms with other numbers and a
 // reordered validity slot, typed as a CompilerProfile so a second profile always typechecks against
 // the frozen interface. Its far-jump idiom reads its own distance, so the numbers it changes are the
 // ones it runs with. Rule tests use it to prove a rule reads its constants through `v.profile`.

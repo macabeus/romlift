@@ -3,7 +3,8 @@
 // origin and owning ELF function (the first containing one in symbol-table order), misses with their
 // reason, extents with the 4-byte padding allowance, and the code end (truth.ts elfCodeEnd, D61 a). Two runs are scored the same way:
 // romlift's own AnalysisResult with its miss diagnoses (scoreAnalysis, `bench run`), and a PoC dump
-// (scoreRun, `bench poc-check`). Pure: the run, the truth and the dataset in, one row out.
+// (scoreRun, which test/unit/bench/score.test.ts holds scoreAnalysis to; `bench poc-check` rescored the PoC's dumps
+// with it until D127 retired it with g1.bench-harness). Pure: the run, the truth and the dataset in, one row out.
 import {
   type AnalysisResult,
   type MissReason,
@@ -234,9 +235,9 @@ export interface ScoreInput extends ScoreContext {
 }
 
 /**
- * The row of a PoC dump (poc-check, g1.bench-harness), under the one code-end convention of every scorer
- * (elfCodeEnd; the owner's answer to Q5, "in every scorer", D61 a). poc-check compares it with the PoC's
- * rows, which carry the PoC's own convention, through poc-check.ts asScored.
+ * The row of a PoC dump, under the one code-end convention of every scorer (elfCodeEnd; the owner's answer to Q5, "in
+ * every scorer", D61 a). Until D127 `bench poc-check` (g1.bench-harness) compared it with the PoC's rows, which carry
+ * the PoC's own convention.
  */
 export function scoreRun({ dump, truth, dataset, sha1 }: ScoreInput): BenchRow {
   const reasons = new Map(dump.misses.map((m) => [dumpAddr(m.addr), missReasonId(m.reason)]));

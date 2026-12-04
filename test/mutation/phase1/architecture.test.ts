@@ -1,4 +1,4 @@
-// Fault injection into the architecture rules (g1.checks-fail, architecture §10, D117): each fault, added to an
+// Fault injection into the architecture rules (inventory.test.ts, architecture §10, D117): each fault, added to an
 // otherwise clean mini-repository that carries the repository's eslint.config.js and lint/, must make ESLint report
 // exactly one problem, of the expected rule.
 import { ESLint } from 'eslint';

@@ -1,4 +1,4 @@
-// Fault injection into the module-size self-check (g3.checks-fail, architecture §6.4, §10): a module whose
+// Fault injection into the module-size self-check (inventory.test.ts, architecture §6.4, §10): a module whose
 // span runs four bytes past its items fails with E_MODULE_SIZE naming it, and the report is not ok.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

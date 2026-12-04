@@ -10,9 +10,9 @@ import { BenchError, isDirectory, readText } from './files.ts';
 export type GateFileTier = 'ci' | 'real' | 'both';
 
 export interface GateFile {
-  /** The file name, e.g. `g1.bench-harness.test.ts`. */
+  /** The file name, e.g. `g1.corpus.test.ts`. */
   readonly file: string;
-  /** The gate id, e.g. `g1.bench-harness`. */
+  /** The gate id, e.g. `g1.corpus`. */
   readonly id: string;
   readonly phase: number;
   /** Undefined when the file has no `tier: '<tier>'` literal. */

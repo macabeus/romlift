@@ -1,14 +1,14 @@
 // The gate set equals the gate index of docs/architecture.md §13 (D29, D54 e). The index table is parsed
 // strictly: each row is `| \`<id>\` | <tier> | <asserts> |` with a tier of `ci`, `real` or `ci and real`,
-// optionally annotated `(historical after phase <n>)` or `(sealed)`, and its ids are those §1 lists per
+// optionally annotated `(sealed)`, and its ids are those §1 lists per
 // phase. A §1 phase row may list no gate id only when it says the phase was skipped (phase 5, D92), and then §13 has
 // no gate of that phase. Then:
 //   - test/gates/ holds exactly one `<id>.test.ts` per index id and no other g*.test.ts;
 //   - every gate file loads without throwing in a child process (ROMLIFT_GATE_TIER unset), whose resolve
 //     hook hands the gate files a stub `./gate.ts` that records each gate() spec instead of registering a
 //     test, so nothing runs; each file calls gate() exactly once, with the id of its file name, the phase of
-//     its digit, tier 'both' exactly for 'ci and real', historicalAfter exactly where the index says
-//     "historical after phase n", a run function, and inputs from the closed GateInput set;
+//     its digit, tier 'both' exactly for 'ci and real', a run function, and inputs from the closed GateInput set
+//     (the `historical after phase n` annotation and its historicalAfter were retired with g2.poc-parity, D127);
 //   - a gate the index marks `(sealed)` reads `cx.sealed`.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -24,7 +24,6 @@ interface IndexRow {
   readonly id: string;
   readonly phase: number;
   readonly tier: Tier;
-  readonly historicalAfter?: number;
   readonly sealed: boolean;
 }
 
@@ -35,7 +34,6 @@ interface LoadedSpec {
   readonly needs: unknown;
   readonly inputs: unknown;
   readonly realInputs: unknown;
-  readonly historicalAfter: unknown;
   readonly hasRun: boolean;
   readonly keys: readonly string[];
 }
@@ -50,18 +48,9 @@ const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const gatesDir = path.join(repoRoot, 'test', 'gates');
 const GATE_FILE = /^g\d.*\.test\.ts$/;
 const ROW = /^\| `(g([1-6])\.[a-z0-9-]+)` \| ([^|]+?) \| (.+) \|$/;
-const TIER_TEXT = /^(ci and real|ci|real)(?: \((?:historical after phase ([1-6])|(sealed))\))?$/;
+const TIER_TEXT = /^(ci and real|ci|real)(?: \((sealed)\))?$/;
 const GATE_INPUTS: ReadonlySet<string> = new Set(['roms', 'elfs', 'objects', 'poc', 'toolchain']);
-const SPEC_KEYS: ReadonlySet<string> = new Set([
-  'id',
-  'phase',
-  'tier',
-  'needs',
-  'inputs',
-  'realInputs',
-  'historicalAfter',
-  'run',
-]);
+const SPEC_KEYS: ReadonlySet<string> = new Set(['id', 'phase', 'tier', 'needs', 'inputs', 'realInputs', 'run']);
 
 function architecture(): string {
   return readFileSync(path.join(repoRoot, 'docs', 'architecture.md'), 'utf8');
@@ -84,12 +73,11 @@ function gateIndex(): readonly IndexRow[] {
     const [, id = '', phase = '', tierText = ''] = row;
     const tier = TIER_TEXT.exec(tierText.trim());
     assert.ok(tier, `§13 ${id}: unknown tier text '${tierText}'`);
-    const [, base = '', historical, sealed] = tier;
+    const [, base = '', sealed] = tier;
     rows.push({
       id,
       phase: Number(phase),
       tier: base === 'ci and real' ? 'both' : base === 'ci' ? 'ci' : 'real',
-      ...(historical === undefined ? {} : { historicalAfter: Number(historical) }),
       sealed: sealed !== undefined,
     });
   }
@@ -153,7 +141,7 @@ for (const file of JSON.parse(process.env.ROMLIFT_INDEX_FILES)) {
     await import(pathToFileURL(file).href);
     const specs = globalThis.__romliftGateSpecs.slice(before).map((s) => ({
       id: s.id, phase: s.phase, tier: s.tier, needs: s.needs, inputs: s.inputs, realInputs: s.realInputs,
-      historicalAfter: s.historicalAfter, hasRun: typeof s.run === 'function', keys: Object.keys(s).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+      hasRun: typeof s.run === 'function', keys: Object.keys(s).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
     }));
     out.push({ file, specs });
   } catch (error) {
@@ -199,7 +187,7 @@ function isStringArray(value: unknown): value is readonly string[] {
 
 test('the §13 gate index parses strictly and agrees with the phase table of §1', () => {
   const index = gateIndex();
-  assert.ok(index.length >= 60, `only ${index.length} gates parsed from §13`);
+  assert.ok(index.length >= 47, `only ${index.length} gates parsed from §13`);
   assert.equal(new Set(index.map((row) => row.id)).size, index.length, 'gate ids are unique');
   for (const row of index) assert.equal(row.id.charAt(1), String(row.phase), `${row.id}: phase digit`);
   const phases = phaseTableIds();
@@ -259,18 +247,7 @@ test('every gate file loads and declares the gate() spec §13 gives it', () => {
     assert.equal(spec.id, id, `${name}: gate id`);
     assert.equal(spec.phase, row.phase, `${name}: phase`);
     assert.equal(spec.tier, row.tier, `${name}: tier (§13 '${row.tier}')`);
-    assert.equal(spec.historicalAfter, row.historicalAfter, `${name}: historicalAfter`);
     assert.ok(spec.hasRun, `${name}: run is not a function`);
-    // A historical gate keeps running its own `run` once frozen (gate.ts gateStep; D60, gate-honesty-r2-1,
-    // code-quality-r0-6), before the harness loads exports or checks inputs, so it may declare neither.
-    if (spec.historicalAfter !== undefined) {
-      assert.deepEqual(spec.needs, [], `${name}: a historical gate runs frozen, with no exports loaded`);
-      assert.ok(
-        spec.inputs === undefined || (Array.isArray(spec.inputs) && spec.inputs.length === 0),
-        `${name}: a historical gate runs frozen, with no inputs checked`,
-      );
-      assert.equal(spec.realInputs, undefined, `${name}: a historical gate runs frozen, with no inputs checked`);
-    }
     assert.ok(isStringArray(spec.needs), `${name}: needs is not a string array`);
     for (const key of ['inputs', 'realInputs'] as const) {
       const value = spec[key];

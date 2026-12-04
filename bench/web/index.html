@@ -106,8 +106,8 @@ async function main() {
   }
 
   document.getElementById('gates').innerHTML = results.gates.real.length
-    ? table(['Gate', 'Verdict', 'Detail', 'Inputs'], results.gates.real.map((g) => `<tr><td class="mono">${esc(g.id)}</td>` +
-        `<td class="${g.verdict === 'pass' || g.verdict === 'historical' ? 'ok' : 'bad'}">${esc(g.verdict)}</td><td>${esc(g.detail)}</td>` +
+    ? table(['Gate', 'Verdict', 'Time', 'Detail', 'Inputs'], results.gates.real.map((g) => `<tr><td class="mono">${esc(g.id)}</td>` +
+        `<td class="${g.verdict === 'pass' ? 'ok' : 'bad'}">${esc(g.verdict)}</td><td class="mono">${g.ms === undefined ? '' : esc((g.ms / 1000).toFixed(1) + ' s')}</td><td>${esc(g.detail)}</td>` +
         `<td class="mono">${Object.entries(g.inputs).map(([k, v]) => `${esc(k)}=${esc(String(v).slice(0, 12))}`).join('<br>')}</td></tr>`))
     : '<div class="empty">no real-tier gate record (run npm run bench -- gates --tier real)</div>';
 

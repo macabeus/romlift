@@ -80,7 +80,7 @@ import {
 } from './artifact.ts';
 import { compareWithBaseline, parseBaselineRow } from './baseline-rows.ts';
 import { type Baseline, type JsonRecord, baselineRowOf, readBaseline } from './baseline.ts';
-import { type BenchContext, datasetDir, resultsPath, scoredPath, timingsPath } from './context.ts';
+import { type BenchContext, datasetDir, resultsPath, timingsPath } from './context.ts';
 import { cpuProfPath, profiled, writeTopSelfTime } from './cpu-prof.ts';
 import { type Dataset, isSealed, loadDatasets } from './dataset.ts';
 import { currentNodeMajor, sourceDigest } from './digest.ts';
@@ -91,7 +91,7 @@ import type { ObjdiffSummary } from './objdiff.ts';
 import { mapObjects, objectsDigest } from './objects.ts';
 import { type PocDigests, parsePocDigests, pocDigestsPath } from './parity-view.ts';
 import { resultParityDigest } from './parity.ts';
-import { type PocDumpRows, dumpRowMismatch, readPocDumpRows } from './poc-dump-rows.ts';
+import { type PocDumpRows, committedPocRow, readPocDumpRows } from './poc-dump-rows.ts';
 import { readPinnedPocSource } from './poc-source.ts';
 import { printerMember } from './printer.ts';
 import { runProcess } from './process.ts';
@@ -105,7 +105,6 @@ import {
   sharesOf,
   writeReadabilityFloors,
 } from './readability.ts';
-import { readDump } from './rescore.ts';
 import type { PocSource, RomliftRow } from './row.ts';
 import {
   type EmissionFamilies,
@@ -188,22 +187,6 @@ async function committedSignatures(cx: BenchContext): Promise<boolean> {
   return previous?.meta.inputs['signaturesDigest'] !== undefined;
 }
 
-/**
- * The tuning datasets whose committed row compares them with the PoC's own dump (`poc.source` 'dump', tmc since D60)
- * while that dump, bench/.local/poc/<rom>/scored.json, is missing: a run would write the row with no PoC reference
- * (`poc.source` 'none') and keep the gate record, which only the real-tier gates reject (final-review clean-clone-r1-1).
- */
-export async function missingPocDumps(cx: BenchContext, datasets: readonly Dataset[]): Promise<readonly string[]> {
-  const previous = await readResultsFile(resultsPath(cx)).catch(() => undefined);
-  if (previous === undefined) return [];
-  const missing: string[] = [];
-  for (const d of datasets) {
-    const row = previous.roms.find((r) => r.name === d.name);
-    if (row?.poc?.source === 'dump' && !(await exists(scoredPath(cx, d.name)))) missing.push(scoredPath(cx, d.name));
-  }
-  return missing;
-}
-
 /** The previous gate record survives only if it was judged on the same sources and inputs. */
 export function keptGates(
   previous: Results | undefined,
@@ -242,33 +225,23 @@ export async function tuningContext(cx: BenchContext): Promise<TuningContext> {
 }
 
 /**
- * The PoC's dump of `d`: its own row; refused when the dump is of another PoC source, and, for a ROM the
- * pinned baseline does not name, when it was made on another dataset or its row differs from the one
- * pinned in bench/baseline/poc-dump-rows.json. (Its scaffold verdict was the row's until phase 3.)
+ * The committed PoC row of a ROM the pinned baseline does not name (tmc, D60): its row in
+ * bench/baseline/poc-dump-rows.json (D127; until then the gitignored dump bench/.local/poc/<rom>/scored.json, checked
+ * against the digest pinned there); refused when it is of another PoC source or was made on another dataset than the
+ * ROM's as it is now; undefined when none is pinned.
  */
-async function pocDumpOf(
-  cx: BenchContext,
-  d: Dataset,
-  tc: TuningContext,
-): Promise<{ readonly pocRow: JsonRecord } | undefined> {
-  const dump = await readDump(cx, d);
-  if (dump === undefined) return undefined;
-  const pinned = tc.pinnedPocDigest;
-  if (dump.pocSourceDigest !== pinned)
-    throw new BenchError(
-      `${d.name}: the dump was made from PoC source ${dump.pocSourceDigest}, not the pinned ${pinned}: re-run export-poc`,
-    );
-  if (baselineRowOf(tc.baseline, d.name) === undefined) {
-    const why = dumpRowMismatch(d, tc.pocDumpRows, dump.pocSourceDigest, dump.datasetDigest, dump.pocRow);
-    if (why !== undefined) throw new BenchError(why);
-  }
-  return { pocRow: dump.pocRow };
+export function pinnedPocRowOf(d: Dataset, tc: TuningContext): JsonRecord | undefined {
+  if (baselineRowOf(tc.baseline, d.name) !== undefined || tc.pocDumpRows?.roms[d.name] === undefined) return undefined;
+  const committed = committedPocRow(d, tc.pocDumpRows, tc.pinnedPocDigest);
+  if ('problem' in committed) throw new BenchError(committed.problem);
+  return committed.row;
 }
 
 /**
  * The PoC row a tuning ROM is compared with: its row in the pinned baseline; for a ROM that became tuning
- * data by a reveal after the baseline was pinned (tmc, D60), the PoC's own row of it from its dump (the
- * pinned PoC source run on that ROM by export-poc); else none, and the PoC thresholds are not applicable.
+ * data by a reveal after the baseline was pinned (tmc, D60), the PoC's own row of it, the pinned PoC source run on
+ * that ROM by export-poc and committed in bench/baseline/poc-dump-rows.json (`poc.source` 'dump'); else none, and the
+ * PoC thresholds are not applicable.
  */
 export function pocReference(
   tc: TuningContext,
@@ -474,8 +447,8 @@ async function runTuning(
 }> {
   const { options, tuning } = run;
   const inputs = await readRealInputs(cx, d);
-  // The dump still gives a revealed ROM's PoC row (D60); from phase 3 its scaffold verdict is not read.
-  const dump = await pocDumpOf(cx, d, tc);
+  // A revealed ROM's PoC row is the committed one (D60, D127).
+  const pinnedRow = pinnedPocRowOf(d, tc);
   let analysis: DatasetAnalysis;
   if (options.cpuProf === true) {
     const { value, profile } = await profiled(() => analyzeDataset(inputs, options.runner, tuning));
@@ -487,7 +460,7 @@ async function runTuning(
   }
   const emitted = await emissionOf(cx, inputs, analysis, run);
   const signatures = await signaturesOf(cx, inputs, analysis, run);
-  const row = romliftRow(inputs, analysis, tc, emitted.emission, dump?.pocRow);
+  const row = romliftRow(inputs, analysis, tc, emitted.emission, pinnedRow);
   return {
     row: signatures === undefined ? row : { ...row, signatures },
     inputs,
@@ -567,14 +540,6 @@ export async function benchRun(cx: BenchContext, options: RunOptions): Promise<R
   ) {
     // The committed artifact carries the signatures family; an artifact without it would fail `bench provenance`.
     await readBuiltSignatures(cx);
-  }
-  if (writing && tuningSet.length > 0) {
-    const missing = await missingPocDumps(cx, tuningSet);
-    if (missing.length > 0) {
-      throw new BenchError(
-        `not writing bench/results.json: the committed artifact compares ${missing.length === 1 ? 'a ROM' : 'ROMs'} with the PoC's dump, and ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} missing; run npm run export-poc -- --mode scored (the PoC at ROMLIFT_POC) first`,
-      );
-    }
   }
   if (tuningSet.length > 0 && run.signatures === undefined) {
     log(

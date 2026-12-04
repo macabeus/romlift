@@ -295,7 +295,7 @@ export function tuningDatasets(all: readonly Dataset[], only?: string): Dataset[
  * The tuning datasets of the pinned PoC baseline: those it names (`pocNames`, the ROMs of
  * bench/baseline/poc-2026-10-16.json). Only the PoC's parity and queries modes use it (their evidence is
  * the M1 lockstep of those ROMs); a dataset revealed later (tmc, D60) has no baseline row or parity digest,
- * but export-poc's scored mode and poc-check run it like every tuning dataset.
+ * but export-poc's scored mode runs it like every tuning dataset.
  */
 export function pocDatasets(all: readonly Dataset[], pocNames: readonly string[], only?: string): Dataset[] {
   return tuningDatasets(all, only).filter((d) => pocNames.includes(d.name));

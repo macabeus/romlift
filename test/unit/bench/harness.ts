@@ -8,11 +8,18 @@ import type { AnalysisResult, MissReason, PrintStats } from 'romlift';
 import { sha1Of, sha256Of } from 'romlift/node';
 
 import { resultDigest } from '../../../bench/src/analysis-run.ts';
-import { stripSeconds } from '../../../bench/src/baseline.ts';
+import { type JsonRecord, stripSeconds } from '../../../bench/src/baseline.ts';
 import type { BenchDeps } from '../../../bench/src/cli.ts';
 import type { BenchContext } from '../../../bench/src/context.ts';
+import type { Dataset } from '../../../bench/src/dataset.ts';
 import type { ObjdiffSummary } from '../../../bench/src/objdiff.ts';
 import { resultParityDigest } from '../../../bench/src/parity.ts';
+import {
+  POC_DUMP_ROWS_SCHEMA,
+  pinnedDumpRow,
+  pocDatasetDigest,
+  pocDumpRowsText,
+} from '../../../bench/src/poc-dump-rows.ts';
 import { pocSourceDigest } from '../../../bench/src/poc-source.ts';
 import type { MemoryFamilyRun, RunOptions } from '../../../bench/src/run.ts';
 import type {
@@ -248,10 +255,17 @@ async function put(path: string, text: string): Promise<void> {
   await writeFile(path, text);
 }
 
-/** Lays out the synthetic real tier under `root`; returns its context. */
+/**
+ * Lays out the synthetic real tier under `root`; returns its context. With `pinned`, tiny is a ROM revealed after the
+ * PoC baseline (as tmc is): the baseline has no row of it, and its PoC row is committed in
+ * bench/baseline/poc-dump-rows.json (D127), pinned on the PoC source `pinned.pocSourceDigest` (default the pinned one).
+ */
 export async function syntheticTier(
   root: string,
-  options: { readonly dump?: ScoredRun; readonly datasetOverrides?: Record<string, unknown> } = {},
+  options: {
+    readonly datasetOverrides?: Record<string, unknown>;
+    readonly pinned?: { readonly pocSourceDigest?: string };
+  } = {},
 ): Promise<BenchContext> {
   const repoRoot = join(root, 'repo');
   const benchRoot = join(root, 'bench');
@@ -268,6 +282,7 @@ export async function syntheticTier(
       elfSha256,
       untyped: [{ addr: '0x08000010', category: 'unreviewed', note: 'inside thumb_two' }],
     }),
+    ...(options.pinned === undefined ? {} : { revealed: [{ at: 'now', commit: 'c', reason: 'tuned on' }] }),
     ...options.datasetOverrides,
   };
   await put(join(repoRoot, 'package.json'), JSON.stringify({ name: 'romlift', version: '1.2.3' }));
@@ -278,12 +293,19 @@ export async function syntheticTier(
   );
   await put(
     join(repoRoot, 'bench', 'baseline', 'poc-2026-10-16.json'),
-    JSON.stringify({ meta: {}, roms: [stripSeconds(POC_ROW)] }),
+    JSON.stringify({ meta: {}, roms: options.pinned === undefined ? [stripSeconds(POC_ROW)] : [] }),
   );
-  await put(
-    join(repoRoot, 'bench', '.local', 'poc', 'tiny', 'scored.json'),
-    JSON.stringify(options.dump ?? tinyDump()),
-  );
+  if (options.pinned !== undefined) {
+    const row = pinnedDumpRow(pocDatasetDigest(d as unknown as Dataset), stripSeconds(POC_ROW) as JsonRecord);
+    await put(
+      join(repoRoot, 'bench', 'baseline', 'poc-dump-rows.json'),
+      pocDumpRowsText({
+        schema: POC_DUMP_ROWS_SCHEMA,
+        pocSourceDigest: options.pinned.pocSourceDigest ?? pocSourceDigest({}),
+        roms: { tiny: row },
+      }),
+    );
+  }
   await put(join(repoRoot, 'test', 'gates', 'phase.json'), '{ "landed": 0 }');
   await put(join(repoRoot, 'src', 'index.ts'), 'export {};\n');
   return { repoRoot, benchRoot, pocRoot };

@@ -5,7 +5,8 @@
 //
 //   scored   scored.json, in the frozen ScoredRun shape (phase 1); a dump made on romlift's dataset (a ROM
 //            the PoC has no dataset file of, D60) is checked against bench/baseline/poc-dump-rows.json,
-//            which `--pin` writes instead (only from deterministic dumps). Every child runs first; the
+//            which `--pin` writes instead (only from deterministic dumps), the row itself included: `bench run`
+//            reads a revealed ROM's PoC reference from there, never from the dump (D127). Every child runs first; the
 //            dumps are written only once the rows are checked or pinned, so a failed check or a refused
 //            pin leaves the previous dumps in place;
 //   parity   parity.json, the parity view (bench/src/parity-view.ts), after two PoC processes have
@@ -58,11 +59,11 @@ import {
   POC_DUMP_ROWS_SCHEMA,
   type PinnedDumpRow,
   dumpRowMismatch,
+  pinnedDumpRow,
   pocDatasetDigest,
   pocDatasetOf,
   pocDumpRowsPath,
   pocDumpRowsText,
-  pocRowDigest,
   readPocDumpRows,
 } from '../src/poc-dump-rows.ts';
 import { openPocLog, queriesPath } from '../src/poc-log.ts';
@@ -474,12 +475,7 @@ async function checkOrPinDumpRows(
         problems.push(`${d.name}: not pinned, the PoC's two runs disagree`);
         continue;
       }
-      const tp = scored.pocRow['tp'];
-      roms[d.name] = {
-        datasetDigest: scored.datasetDigest,
-        rowDigest: pocRowDigest(scored.pocRow),
-        tp: typeof tp === 'number' ? tp : 0,
-      };
+      roms[d.name] = pinnedDumpRow(scored.datasetDigest, scored.pocRow);
       continue;
     }
     const why = dumpRowMismatch(d, committed, scored.pocSourceDigest, scored.datasetDigest, scored.pocRow);

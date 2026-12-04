@@ -1,4 +1,4 @@
-// `bench dataset-check [--json]` (g1.dataset-elf, a precondition of g2.entries, architecture §8.3): the
+// `bench dataset-check [--json]` (a precondition of g2.entries, architecture §8.3; g1.dataset-elf's until D127): the
 // datasets against their ELFs and against romlift's own discover run (D24). Every `labels` address must
 // be an ELF FUNC inside a function the run found (inside a found extent, not itself an entry), every
 // `untyped` address must not be a FUNC, and every listed row must still be needed by the run (a label it

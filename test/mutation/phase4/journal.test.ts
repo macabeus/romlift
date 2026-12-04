@@ -1,4 +1,4 @@
-// Fault injection into the journal and its recovery (g4.checks-fail, architecture §6.4 step 4, §10, D17): a real
+// Fault injection into the journal and its recovery (inventory.test.ts, architecture §6.4 step 4, §10, D17): a real
 // project directory planned and applied as a command does it (the lock, the manifest and the journal, the case
 // renames an interrupted run left, the disk snapshot, planWrites, applyWrites). For every k, a failure injected after
 // the k-th op of applyWrites (and at the manifest) leaves the journal, and the next run converges to the same tree and

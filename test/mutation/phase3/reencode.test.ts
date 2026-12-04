@@ -1,4 +1,4 @@
-// Fault injection into the re-encode self-check (g3.checks-fail, architecture §6.4, §10, D14): an insn
+// Fault injection into the re-encode self-check (inventory.test.ts, architecture §6.4, §10, D14): an insn
 // item whose row cannot round-trip (an undefined Thumb encoding recorded as a mnemonic) fails with
 // E_SELF_CHECK_REENCODE at its address, and the report is not ok.
 import assert from 'node:assert/strict';

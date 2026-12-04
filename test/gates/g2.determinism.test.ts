@@ -1,7 +1,8 @@
 // g2.determinism (architecture §4.4, §13, D30): two processes give one analysis. The second runs from
 // another working directory, with the ROM at another project path, TZ=Pacific/Kiritimati and
 // LANG=tr_TR.UTF-8 (LC_ALL too, which would otherwise override LANG). The ci tier runs every committed
-// fixture; the real tier adds the tuning ROMs. The digests are recorded so CI can compare both Node versions.
+// fixture; the real tier adds the tuning ROMs. The digests are recorded (a second Node version was compared until
+// D115 left Node 24 the only one).
 //
 // Each process reads the ROM by a relative path and prints encodeAnalysis of its discover analysis (romlift's
 // canonical romlift/analysis@1 JSON), which must hold no path, time or locale. The analysis digest here is the

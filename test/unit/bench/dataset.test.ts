@@ -138,6 +138,6 @@ test('a retired category is an unknown category, except when reading an older co
   assert.deepEqual(
     problemsOf({ ...dataset(), labels: [{ ...row, category: 'unreviewed' }] }),
     [],
-    'the adopt placeholder parses; g2.no-unreviewed refuses it',
+    'the adopt placeholder parses; vocabulary.test.ts refuses it in a committed dataset',
   );
 });

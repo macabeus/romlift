@@ -1,4 +1,4 @@
-// Emission on the six tuning ROMs (architecture §6.4, §13 g3.self-check, g3.text-layout, g3.raw-link, g3.link;
+// Emission on the six tuning ROMs (architecture §6.4, §13 g3.raw-link, g3.link;
 // D60, D62 h). Per ROM: the seedless discover analysis under profileById('agbcc'), the config
 // configFromDiscover builds from it and buildModel; then verifyModel (tiling, re-encode, module size), the
 // text-layout and paths pass over the stream of each printer, and linkCheck of each printer's tree written to
