@@ -662,12 +662,15 @@ export type BuildCompilerId = string;            // 'agbcc' and 'old_agbcc' ship
 export interface BuildCompiler { readonly id: BuildCompilerId; readonly cc1: string;   // path under tools/agbcc/bin
   readonly flags: readonly string[]; readonly rule: string }                           // templates/compilers/<id>.mk
 export const BUILD_COMPILERS: Readonly<Record<BuildCompilerId, BuildCompiler>>;
+// A module's flags are the compiler's `flags`, then its `cflags`: cc1 takes the last `-O`, on agbcc and old_agbcc
+// alike (measured, D126), so `cflags = ["-O1"]` replaces the default -O2 without removing it.
 
 // core/proposals/types.ts: the one shape every proposer returns (D9)
 export type ProposalSource =
   | { readonly kind: 'signature'; readonly library: string; readonly version: string; readonly rule: RuleId }
   | { readonly kind: 'analysis'; readonly rule: RuleId }
-  | { readonly kind: 'layout'; readonly reason: 'header' | 'startup' | 'asm-only' | 'module-size' | 'data' | 'runs-at' };  // inferModules (D62 d); 'runs-at': the borders of a runs_at range (§6.7, phase 6)
+  | { readonly kind: 'layout'; readonly reason: 'header' | 'startup' | 'asm-only' | 'module-size' | 'data' | 'runs-at' }  // inferModules (D62 d); 'runs-at': the borders of a runs_at range (§6.7, phase 6)
+  | { readonly kind: 'build'; readonly rule: 'library' | 'frame-pointer' | 'level-idioms' };  // build flags (D126)
 export type Proposal =
   | { readonly kind: 'function'; readonly addr: Addr; readonly mode: Mode; readonly name?: string;
       readonly size?: number; readonly label?: boolean; readonly source: ProposalSource }
@@ -676,7 +679,9 @@ export type Proposal =
   | { readonly kind: 'module'; readonly name: string; readonly start: Addr; readonly moduleKind: 'asm' | 'c' | 'data';
       readonly library?: { readonly name: string; readonly version: string }; readonly source: ProposalSource }
   | { readonly kind: 'override'; readonly span: Span; readonly overrideKind: 'code' | 'data';
-      readonly mode?: Mode; readonly runsAt?: Addr; readonly source: ProposalSource };
+      readonly mode?: Mode; readonly runsAt?: Addr; readonly source: ProposalSource }
+  | { readonly kind: 'build'; readonly module: string; readonly start: Addr; readonly compiler?: BuildCompilerId;
+      readonly cflags?: readonly string[]; readonly evidence: string; readonly source: ProposalSource };  // D126
 export function sourceKey(s: ProposalSource): string | undefined;   // 'sig:m4a@2001'; undefined: 'analysis' and
                                                                     // 'layout' are never persisted (the evidence and legacy
                                                                     // sources went with their importers, D91 e, D92)
@@ -1053,6 +1058,12 @@ export interface CompilerProfile {
     isPadding(rom: Rom, a: Addr): boolean;            // zero, or a byte of 0x46C0 (D59: `next` dropped, unread)
     matchTableJump(insns: readonly Insn[], cursor: number, rom: Rom): JumpTableMatch | undefined;
     matchFarJump(site: BlSite, caller: ReadingSummary): boolean;
+    setsFramePointer(rom: Rom, entry: Addr, end: Addr, insns: number): boolean;   // D126, never the analysis's
+    levelIdiomAt(rom: Rom, a: Addr, end: Addr): LevelIdiom | undefined;          // D126: -O1's or -O2's spelling
+  };
+  readonly buildLevels: {                            // D126: { framePointer: { cflags: ['-O0'], share: 0.5,
+    readonly framePointer: { readonly cflags: readonly string[]; readonly share: number; readonly insns: number };
+    readonly minVotes: number;                       //   insns: 4 }, minVotes: 2 } in agbcc.ts
   };
 }
 // core/profile/registry.ts
@@ -1066,6 +1077,10 @@ export function profileById(id: ProfileId): CompilerProfile | undefined;
 Rules read the profile only through `v.profile`; the lint (`lint/edges.ts`) forbids a rule file to import
 `agbcc.ts` or `registry.ts`. `g2.second-profile` builds a dummy profile in `test/helpers/` with different
 numbers and a reordered `validity` slot, and requires it to typecheck and run on every fixture.
+
+The profile also says how the compiler's optimisation levels show in its code (D126): `setsFramePointer` and
+`levelIdiomAt`, with `buildLevels`, are read by `core/workflow/build-flags.ts` to infer a C module's build flags, never
+by the analysis, so they move no function boundary.
 
 ### 4.4 Determinism
 
@@ -1691,7 +1706,24 @@ The keys the example does not show in full (final-review docs-and-plan-9):
   hand it returns `E_TOML_PATCH_REFUSED` with the entries to paste instead of guessing (D23). From phase 6 it also
   inserts a new `[[modules]]` block in canonical lines (before the next module's block and its comment lines, or after
   the last one), which the borders of a `runs_at` range need; changing, moving or dropping a listed module is still
-  refused (D23, revision of phase 6).
+  refused (D23, revision of phase 6). Since D126 it also adds `compiler` and `cflags` lines to a listed module that
+  has neither (a `build` proposal), after the block's last key and with its indentation; nothing else of a listed
+  module changes.
+- **Build flags (D126).** `core/workflow/build-flags.ts` infers, for each `c` module, the compiler and flags its code
+  shows; the first rule with evidence decides: (1) **library**: every function of the module lies in the region of
+  one library version whose spec gives its `build`, or the module names the library (`library`, `version`), and the
+  save libraries' ID strings (`EEPROM_V`, `FLASH_V`, `FLASH512_V`, `FLASH1M_V`, `SRAM_V`, `SRAM_F_V` with three digits,
+  `core/signatures/library-ids.ts`) check the version: one no local build shows gets the family's `-O1`, compiler
+  unknown; (2) **frame pointer**: at least half of the module's Thumb functions set up `r7` from `sp` within their
+  first four instructions, `-O0`; (3) **level idioms**: `x & ~k` and `x == -k` spelled `movs t, #k; bics x, t` and
+  `movs t, #k; cmn x, t` vote `-O1`, `movs t, #k; negs t, t; ands x, t` and `movs t, #k; negs t, t; cmp x, t` vote
+  `-O2` (`t` the same register throughout and never `x`); at least two votes, all for one level, decide it, and votes
+  for two levels are reported (`I_BUILD_FLAGS_MIXED`), never proposed. A library's code beside other code is reported
+  the same way. `init` writes the keys that differ from the module's default build and says why
+  (`I_BUILD_FLAGS_INFERRED`: `eeprom: -O1 (EEPROM_V124: Nintendo's EEPROM library)`); `update` proposes them. A
+  module whose config sets `compiler` or `cflags` is the user's: it is never changed, and evidence that disagrees is
+  `W_BUILD_FLAGS_DISAGREE`. An ID string whose code no module holds is `I_LIBRARY_BUILD_UNLOCATED`, with the keys to
+  set. `init` makes a placed library an `asm` module (§7.3), so the library rule reaches a module that is C.
 - There is no `[analysis]` table: rules cannot be disabled per project (D22).
 - `decomp.yaml` carries `tools.romlift: { config: romlift.toml }` (a strict object) and `tools.asmlift`,
   rendered by `core/config/decomp-yaml.ts` and validated through `@match-kit/decomp-yaml` before `init`
@@ -1914,6 +1946,10 @@ export interface LinkOrderMember { readonly id: MemberId; readonly addr: Addr } 
 export interface LibraryVersion {
   readonly id: string;                                 // earliest known release that ships these bytes
   readonly idNote: string;                             // what the id rests on
+  readonly idString?: string;                          // D126: the ID string it embeds ('EEPROM_V124'); every
+                                                       //   reference ROM must hold it (E_SIGNATURE_ID_STRING_ABSENT)
+  readonly build?: { readonly compiler?: string;       // D126: how it is built when its module is C; compiler left
+    readonly cflags: readonly string[]; readonly note: string };   //   out when no local build shows it
   readonly references: readonly SignatureReference[];
   readonly linkOrder: readonly { readonly reference: string; readonly members: readonly LinkOrderMember[] }[];
   readonly functions: readonly SignatureFunction[];
@@ -2013,7 +2049,10 @@ passes them to `planPatch`:
 - tables become `[symbols]` entries with `size`, `type` and `from`;
 - `infer-modules` receives the placements' `LibraryRegion`s and proposes the library `[[modules]]`
   with `library` and `version`, cut on legal borders;
-- `update --write` renames only entries that still carry a default name.
+- `update --write` renames only entries that still carry a default name;
+- a C module holding one library version whose spec gives its `build` is given that build's `compiler` and `cflags`
+  (D126, §6.5's build flags): `init` writes them, `update` proposes them (a `build` proposal), never for a module
+  whose config already sets either key.
 
 Before `init` folds them or `update` patches them, the proposals pass the screen of §7.4. `generate` never
 loads signatures, so labels cannot drift from the TOML and a tool upgrade cannot rename anything. `--no-signatures` on
@@ -2047,6 +2086,8 @@ Emerald). Each version names its references; a library with a single reference h
 from the toolchain reference `libc-agbcc` and the six tuning games. A project lists the libraries it uses in
 `[signatures] libraries`; `update` reports a library whose signatures place code in the ROM while the list leaves it
 out (`W_SIGNATURE_LIBRARY_UNLISTED`), so a project written before a library existed learns of it.
+**Added by D126**: `agb_eeprom` (`EEPROM_V121` from Klonoa, `EEPROM_V124` from tmc) and `agb_sram` (`SRAM_F_V102`
+from FE7J); these, `agb_flash` and `siirtc` carry their versions' ID strings and builds.
 
 ## 8. Benchmark and CI
 

@@ -1,7 +1,8 @@
 // Library signature files, schema 3 (architecture §7.1, D31, D40, D93): the masked byte patterns of a library's
 // members, per version, with the references they were built from and each reference's link order; and the placement
 // the matcher reports for one member on a ROM. Frozen by the phase-6 lead (D93); `extract.ts` (p6-signatures-build)
-// writes these files and `match.ts` (p6-signatures-match) reads them. Plain readonly data (D19).
+// writes these files and `match.ts` (p6-signatures-match) reads them. Plain readonly data (D19). D126 added a
+// version's ID string and build, both optional, so a file without them decodes as before.
 //
 // `parseSignatureFile` validates with zod, as core/config validates romlift.toml (architecture §2, D95 d; it was a
 // hand-written, exception-driven decoder until architecture-3). It accepts exactly the shape below and never throws:

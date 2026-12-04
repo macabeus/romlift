@@ -289,6 +289,12 @@ when they would have to change it refuses (`E_C_UNSCANNABLE`): change them yours
 
 Each C module is compiled by `tools/agbcc/bin/<compiler>` (`[[modules]] compiler` in `romlift.toml`, default
 `[build] compiler`), with the flags `modules.mk` lists; `mk/<compiler>.mk` holds the recipe.
+`[[modules]] cflags` follow the compiler's default flags, and the last `-O` wins: `cflags = ["-O1"]` builds the module
+at -O1. `romlift init` writes, and `romlift update` proposes, the `compiler` and `cflags` a module's code shows (a save
+library's own build, found by its ID string such as `EEPROM_V124`; the frame pointer every function sets up at -O0;
+the spelling -O1 gives `x & ~k` and `x == -k`), printing the evidence; neither ever changes a module whose `compiler`
+or `cflags` you set. At -O1, agbcc also writes each address a function loads into `.rodata`, as a word nothing reads:
+the original build did too, so once such a function is C, its module needs a data range (`data_start`, below).
 
 ## Comparing a function with objdiff
 
