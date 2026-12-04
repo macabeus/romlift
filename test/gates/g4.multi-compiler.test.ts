@@ -5,7 +5,10 @@
 // the SHA-1; modules.mk must give each named module its compiler and flags and leave at least one other C
 // module on agbcc. As a control, the same C built with agbcc alone must not reach the SHA-1, so the fixture
 // really needs both compilers. From D124 `make debug` then builds the ELF with debug information from both compilers'
-// units, and its bytes must be the ROM's.
+// units, and its bytes must be the ROM's. From D125 both C modules include a project header that includes agbcc's
+// <stddef.h>, <stdint.h> and <string.h>, as the standard include/gba/ headers do, so `make` and `make debug` reach the
+// SHA-1 only when the Makefile preprocesses with -I tools/agbcc/include; the asmlift compiler line of decomp.yaml must
+// preprocess the same module.
 //
 // Interfaces, frozen by D74 (as in g4.e2e-fixtures, plus):
 //   bench/dataset/synthetic/multi-compiler/expect.json   {"init"?: {"args": [string]},
@@ -26,6 +29,9 @@ interface Expect {
 
 const FIXTURE = 'multi-compiler';
 const DEFAULT_COMPILER = 'agbcc';
+/** A project header of agbcc's system headers alone, which the gate prepends to every C module (D125). */
+const SYSTEM_HEADER = 'system.h';
+const SYSTEM_HEADER_TEXT = '#include <stddef.h>\n#include <stdint.h>\n#include <string.h>\n';
 
 function tail(run: ExecResult, lines = 30): string {
   return `${run.stdout}${run.stderr}`.trimEnd().split('\n').slice(-lines).join('\n');
@@ -141,12 +147,36 @@ gate({
     }
     await writeFile(tomlPath, edited);
     await cp(path.join(fixture.dir, 'overlay'), dir, { recursive: true });
+    await writeFile(path.join(dir, 'include', SYSTEM_HEADER), SYSTEM_HEADER_TEXT);
+    for (const module of [...named, ...others]) {
+      const source = path.join(dir, 'src', `${module}.c`);
+      await writeFile(source, `#include "${SYSTEM_HEADER}"\n${await readFile(source, 'utf8')}`);
+    }
     await step(cx, 'generate', cli, ['generate', '--json'], dir, env);
     await step(cx, './setup.sh', './setup.sh', [], dir, env);
     await step(cx, 'make', 'make', [], dir, env);
     const both = await built(dir);
     if (both.built !== both.recorded)
       throw new Error(`with two compilers make built ${both.built}, expected ${both.recorded}`);
+
+    // decomp.yaml's asmlift compiler line preprocesses a module that includes agbcc's headers, as the Makefile does.
+    const yaml = await readFile(path.join(dir, 'decomp.yaml'), 'utf8');
+    const preprocess = /^\s*(cc -E .*\{\{inputPath\}\}.*)$/m.exec(yaml)?.[1];
+    if (preprocess === undefined) throw new Error('decomp.yaml has no `cc -E` line in its asmlift compiler');
+    const sample = named[0] ?? others[0] ?? 'main';
+    await step(
+      cx,
+      "decomp.yaml's preprocessor line",
+      'sh',
+      ['-c', preprocess.replaceAll('{{inputPath}}', `src/${sample}.c`).replaceAll('{{outputPath}}', 'build/yaml')],
+      dir,
+      env,
+    );
+    const preprocessed = await readFile(path.join(dir, 'build', 'yaml.i'), 'utf8');
+    if (!/\bmemcmp\b/.test(preprocessed) || !/\buint32_t\b/.test(preprocessed))
+      throw new Error(
+        `decomp.yaml's preprocessor line did not read agbcc's <string.h> and <stdint.h> for src/${sample}.c`,
+      );
 
     // `make debug` (D124): each compiler's units again with -g, linked into an ELF that carries DWARF sections and
     // whose bytes are the ROM's (the recipe compares them and fails otherwise).

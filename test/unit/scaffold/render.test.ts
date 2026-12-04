@@ -182,7 +182,11 @@ test("the Makefile assembles with the dialect's arguments, includes modules.mk a
   assert.match(makefile, /^SHA1FILE := klonoa-eod\.sha1$/m);
   assert.match(makefile, /^\t\$\(SHA1SUM\) -c \$\(SHA1FILE\)$/m);
   assert.match(makefile, /^\t\$\(LD\) -T ldscript\.txt -Map \$\(MAP\) -o \$@ \$\(OBJS\)$/m);
-  assert.match(makefile, /^CPPFLAGS := -E -x c -nostdinc -undef -I include$/m, 'the host preprocessor of D74 f');
+  assert.match(
+    makefile,
+    /^CPPFLAGS := -E -x c -nostdinc -undef -I include -I tools\/agbcc\/include$/m,
+    "the host preprocessor of D74 f, the project's headers before agbcc's (D125)",
+  );
   assert.match(makefile, /^build\/src\/%\.o: src\/%\.c$/m);
   for (const recipe of makefile.split('\n').filter((line) => line.startsWith('\t')))
     assert.doesNotMatch(recipe, /^\t {2}/, 'recipes start with a tab');
@@ -231,6 +235,13 @@ test("AGENTS.md cites the C-data ASSERT's message, and setup.sh runs its five du
     textOf(SCAFFOLD, '.github/workflows/build.yml'),
     /\$\{\{ secrets\.BASEROM_URL \}\}/,
     'GitHub expressions survive the @@ spelling',
+  );
+  // D125: a cache hit skips setup.sh's agbcc build, so the cache holds the headers the Makefile preprocesses with too,
+  // under a key no cache of tools/agbcc/bin alone was saved with.
+  assert.match(
+    textOf(SCAFFOLD, '.github/workflows/build.yml'),
+    /^ {10}path: \|\n {12}tools\/agbcc\/bin\n {12}tools\/agbcc\/include\n {10}key: agbcc-include-\$\{\{ runner\.os \}\}-da598c1d918402c42c0c0d7128ba14567f3175e9$/m,
+    'the CI caches both directories agbcc installs',
   );
 });
 

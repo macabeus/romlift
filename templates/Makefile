@@ -32,8 +32,9 @@ HOSTCC   ?= cc
 
 # The assembler arguments of every unit (romlift's dialect); `-I .` resolves the .include and .incbin paths.
 ASFLAGS  := -mcpu=arm7tdmi -I .
-# The host C preprocessor a C unit goes through before its compiler (mk/<compiler>.mk).
-CPPFLAGS := -E -x c -nostdinc -undef -I include
+# The host C preprocessor a C unit goes through before its compiler (mk/<compiler>.mk): the project's headers
+# first, then agbcc's system headers (<string.h>, <stdint.h>, ...), which ./setup.sh installs.
+CPPFLAGS := -E -x c -nostdinc -undef -I include -I tools/agbcc/include
 
 # sha1sum on Linux (and recent macOS), shasum -a 1 elsewhere; both read @@sha1File@@'s `<sha1>  <file>` format.
 SHA1SUM  := $(shell command -v sha1sum >/dev/null 2>&1 && echo sha1sum || echo 'shasum -a 1')

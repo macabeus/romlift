@@ -38,12 +38,16 @@ jobs:
         with:
           node-version: 24
 
+      # Both directories agbcc's install.sh fills: a cache hit skips the build, and the Makefile preprocesses
+      # with -I tools/agbcc/include.
       - name: Cache agbcc
         if: steps.rom.outputs.available == 'true'
         uses: actions/cache@v4
         with:
-          path: tools/agbcc/bin
-          key: agbcc-${{ runner.os }}-@@agbccCommit@@
+          path: |
+            tools/agbcc/bin
+            tools/agbcc/include
+          key: agbcc-include-${{ runner.os }}-@@agbccCommit@@
 
       - name: Set up
         if: steps.rom.outputs.available == 'true'

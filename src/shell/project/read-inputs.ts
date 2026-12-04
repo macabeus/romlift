@@ -153,8 +153,8 @@ export interface HeaderInputs {
 
 /**
  * The headers the C reconciliation follows to learn whether a file's includes already define INCLUDE_ASM
- * (IncludeAsmWanted.headers; fix round 10, correctness-c2-1), read as the scaffold's `cpp -nostdinc -I include` finds
- * them (phase 6; roadmap "Carried from phase 4": D89 a, D90 a, gate-honesty-e1-1):
+ * (IncludeAsmWanted.headers; fix round 10, correctness-c2-1), read as the scaffold's `cpp -nostdinc -I include -I
+ * tools/agbcc/include` finds them (phase 6; roadmap "Carried from phase 4": D89 a, D90 a, gate-honesty-e1-1; D125):
  * - every file under the project's include/ and every `.h` under its src/, at any depth, keyed by project path (src/
  *   since fix round 11, correctness-d0-2), listed by disk-state's filesUnder with `followLinks`: a link to a file is
  *   read as that file, a link to a directory (include/ or src/ itself among them) is walked under its own project path
@@ -162,9 +162,11 @@ export interface HeaderInputs {
  *   one above the project;
  * - then every file an `#include` of a C file (`cTexts`) or of a header read names (c-scan.ts includesOf), transitively:
  *   the first of its candidates (headerCandidates: a quoted include from the including file's real directory, then
- *   include/; an angle one from include/) that is a regular file, keyed by that candidate. So behind a link the walk
- *   does not enter (`include -> .`, `include/up -> ../..`, `src/up -> ../..`) exactly the files an `#include` names are
- *   read, and a `..` behind a linked directory reaches the parent of its target, as cpp's.
+ *   include/, then tools/agbcc/include/; an angle one from include/, then tools/agbcc/include/) that is a regular file,
+ *   keyed by that candidate. agbcc's directory is never listed: only the files an `#include` names that the project
+ *   does not hold are read from it (`<string.h>` and what it includes; none when setup.sh has not run). So behind a
+ *   link the walk does not enter (`include -> .`, `include/up -> ../..`, `src/up -> ../..`) exactly the files an
+ *   `#include` names are read, and a `..` behind a linked directory reaches the parent of its target, as cpp's.
  * `realPaths` gives each header's, and each C file's, directory's real path with its own name where it differs from
  * the key (relative to the project inside it, absolute outside). A dangling link, a missing candidate and a FIFO, a
  * socket or a device, which reading would block on, are left out (only regular files are read, gate-honesty-e1-2).

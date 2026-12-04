@@ -116,7 +116,7 @@ test('compiledDefinitions: named definitions outside every conditional, the one 
   assert.ok(!compiled.scannable && compiled.unscannable.length === 1);
 });
 
-test("resolveInclude and headerPath: a quoted include from the including file's directory first, then include/; an angle one from include/ alone", () => {
+test("resolveInclude and headerPath: a quoted include from the including file's directory first, then include/; an angle one from include/", () => {
   assert.equal(resolveInclude('src/main.c', 'part.c'), 'src/part.c');
   assert.equal(resolveInclude('src/sub/a.c', '../b.h'), 'src/b.h');
   assert.equal(resolveInclude('src/main.c', '../../up.h'), undefined, 'above the root');
@@ -136,15 +136,24 @@ test("resolveInclude and headerPath: a quoted include from the including file's 
 
 // Phase 6 (roadmap "Carried from phase 4": D89 a, D90 a): cpp-exact behind symbolic links. A quoted include is
 // resolved from the including file's real directory (headerRealPaths), as cc -E and arm-none-eabi-cpp open it.
-test("headerCandidates: from the including file's real directory, then include/; a .. after a named directory stays written", () => {
-  assert.deepEqual(headerCandidates('src/main.c', 'global.h', false), ['src/global.h', 'include/global.h']);
-  assert.deepEqual(headerCandidates('src/main.c', 'global.h', true), ['include/global.h']);
+test("headerCandidates: from the including file's real directory, then include/, then agbcc's headers; a .. after a named directory stays written", () => {
+  const T = 'tools/agbcc/include';
+  assert.deepEqual(headerCandidates('src/main.c', 'global.h', false), [
+    'src/global.h',
+    'include/global.h',
+    `${T}/global.h`,
+  ]);
+  assert.deepEqual(headerCandidates('src/main.c', 'global.h', true), ['include/global.h', `${T}/global.h`]);
   assert.deepEqual(
     headerCandidates('include/global.h', 'gba/gba.h', false),
-    ['include/gba/gba.h'],
-    'one candidate when both are one',
+    ['include/gba/gba.h', `${T}/gba/gba.h`],
+    'one candidate when the own directory is include/',
   );
-  assert.deepEqual(headerCandidates('src/main.c', '../include/x.h', false), ['include/x.h', 'include/../include/x.h']);
+  assert.deepEqual(headerCandidates('src/main.c', '../include/x.h', false), [
+    'include/x.h',
+    'include/../include/x.h',
+    `${T}/../include/x.h`,
+  ]);
   // A header behind include/gba -> /s/gba: "../glue.h" from the link's target, the system's own resolution.
   const real = new Map([
     ['include/gba/macro.h', '/s/gba/macro.h'],
@@ -153,6 +162,7 @@ test("headerCandidates: from the including file's real directory, then include/;
   assert.deepEqual(headerCandidates('include/gba/macro.h', '../glue.h', false, real), [
     '/s/glue.h',
     'include/../glue.h',
+    `${T}/../glue.h`,
   ]);
   assert.deepEqual(
     headerCandidates('include/gba/macro.h', '../../../../x.h', false, real)[0],
@@ -160,12 +170,55 @@ test("headerCandidates: from the including file's real directory, then include/;
     'the root is its own parent',
   );
   // include -> .: global.h's real directory is the project's top; above it, a leading `..`.
-  assert.deepEqual(headerCandidates('include/global.h', 'macros.h', false, real), ['macros.h', 'include/macros.h']);
-  assert.deepEqual(headerCandidates('include/global.h', '../up.h', false, real), ['../up.h', 'include/../up.h']);
+  assert.deepEqual(headerCandidates('include/global.h', 'macros.h', false, real), [
+    'macros.h',
+    'include/macros.h',
+    `${T}/macros.h`,
+  ]);
+  assert.deepEqual(headerCandidates('include/global.h', '../up.h', false, real), [
+    '../up.h',
+    'include/../up.h',
+    `${T}/../up.h`,
+  ]);
   // A named directory may be a link: the `..` after it stays for the system to resolve.
-  assert.deepEqual(headerCandidates('src/main.c', 'gba/../glue.h', true), ['include/gba/../glue.h']);
-  assert.deepEqual(headerCandidates('src/main.c', './a//b.h', false), ['src/a/b.h', 'include/a/b.h']);
+  assert.deepEqual(headerCandidates('src/main.c', 'gba/../glue.h', true), [
+    'include/gba/../glue.h',
+    `${T}/gba/../glue.h`,
+  ]);
+  assert.deepEqual(headerCandidates('src/main.c', './a//b.h', false), ['src/a/b.h', 'include/a/b.h', `${T}/a/b.h`]);
   assert.deepEqual(headerCandidates('src/main.c', '/abs/x.h', false), ['/abs/x.h']);
+  // D125: a quoted include in one of agbcc's headers, from its own directory first (the same key as the search's).
+  assert.deepEqual(headerCandidates(`${T}/string.h`, 'stddef.h', false), [`${T}/stddef.h`, 'include/stddef.h']);
+  assert.deepEqual(headerCandidates(`${T}/string.h`, 'stddef.h', true), ['include/stddef.h', `${T}/stddef.h`]);
+});
+
+// D125: the Makefile preprocesses with -I include -I tools/agbcc/include, so <string.h> resolves under agbcc's headers,
+// a project header of the same name wins, and what agbcc's headers include is followed like any other header's.
+test("headerPath and macroProvided: agbcc's system headers come after include/", () => {
+  const T = 'tools/agbcc/include';
+  const headers = new Map([
+    [`${T}/string.h`, '#include <stddef.h>\n'],
+    [`${T}/stddef.h`, 'typedef unsigned long size_t;\n'],
+    ['include/stddef.h', '#define INCLUDE_ASM(DIR, NAME)\n'],
+    [`${T}/stdint.h`, 'typedef int int32_t;\n'],
+    ['include/global.h', '#include <stdint.h>\n#include "string.h"\n'],
+  ]);
+  assert.equal(headerPath('src/main.c', 'string.h', true, headers), `${T}/string.h`);
+  assert.equal(headerPath('src/main.c', 'string.h', false, headers), `${T}/string.h`, 'a quoted include too');
+  assert.equal(headerPath('src/main.c', 'stddef.h', true, headers), 'include/stddef.h', "the project's header wins");
+  assert.equal(headerPath('src/main.c', 'missing.h', true, headers), undefined);
+  assert.equal(headerPath('src/main.c', 'string.h', true), 'include/string.h', 'without headers, the include/ key');
+  const wanted = { path: 'src/main.c', headers };
+  assert.ok(
+    macroProvided(scanC('#include <string.h>\n'), wanted, []),
+    "agbcc's string.h includes <stddef.h>, which include/stddef.h answers first",
+  );
+  assert.ok(!macroProvided(scanC('#include <stdint.h>\n'), wanted, []), "agbcc's stdint.h defines no INCLUDE_ASM");
+  const withoutProjectStddef = new Map([...headers].filter(([key]) => key !== 'include/stddef.h'));
+  assert.ok(
+    !macroProvided(scanC('#include "global.h"\n'), { path: 'src/main.c', headers: withoutProjectStddef }, []),
+    "global.h reaches agbcc's stdint.h, string.h and stddef.h, none of which defines it",
+  );
 });
 
 test('headerPath and macroProvided read a header behind a linked directory from its real directory', () => {

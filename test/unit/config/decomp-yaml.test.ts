@@ -54,7 +54,7 @@ test("the asmlift block compiles with the compiler and flags of the function's o
   const script = (compiler as Readonly<Record<string, unknown>>)['compiler'];
   assert.equal(
     script,
-    `set -e\ncc -E -x c -nostdinc -undef -I include {{inputPath}} -o {{outputPath}}.i\n./${BUILD_COMPILER_DIR}/{{cc}} {{outputPath}}.i -o {{outputPath}}.s {{flags}}\narm-none-eabi-as -mcpu=arm7tdmi {{outputPath}}.s -o {{outputPath}}\n`,
+    `set -e\ncc -E -x c -nostdinc -undef -I include -I tools/agbcc/include {{inputPath}} -o {{outputPath}}.i\n./${BUILD_COMPILER_DIR}/{{cc}} {{outputPath}}.i -o {{outputPath}}.s {{flags}}\narm-none-eabi-as -mcpu=arm7tdmi {{outputPath}}.s -o {{outputPath}}\n`,
   );
   for (const c of Object.values(BUILD_COMPILERS)) assert.equal(c.cc1, `${BUILD_COMPILER_DIR}/${c.id}`);
 });

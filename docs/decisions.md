@@ -5925,6 +5925,60 @@ property the SHA-1 check does not explain when it fails). Assembling the asm uni
 information of the disassembly (not measured, and the listing already carries each address). A `debug` target in the
 `Makefile` template (it would reach no existing project). A starter script written by `init` (d).
 
+## D125. The scaffold preprocesses C with agbcc's system headers after the project's; the owner's decision of 4 December 2026
+
+**Context.** A scaffolded project preprocessed C with `cc -E -x c -nostdinc -undef -I include` (D74 f), in the
+`Makefile` and in the asmlift compiler line of `decomp.yaml`. Every other agbcc project (pokeemerald, sa2, sa3, tmc,
+kleod, klonoa-empire-of-dreams) adds `-I tools/agbcc/include`, where agbcc's `install.sh` puts libc's and the
+compiler's headers, and the standard `include/gba/` headers include `<stdint.h>`, `<stddef.h>` and `<string.h>`.
+romlift's own headers include nothing with `<…>`, so a fresh scaffold built; it broke as soon as a project added the
+usual headers. kl2dct patched its `Makefile` and CI by hand and kept `decomp.yaml` as written, whose line fails on
+`src/main.c` with `'string.h' file not found`.
+
+**Measured before the decision.**
+
+- The C reconciliation (c-scan.ts headerCandidates, read-inputs.ts readHeaderTexts) resolved `#include <…>` from
+  `include/` alone and `#include "…"` from the including file's directory, then `include/`. `<string.h>` therefore had
+  one candidate, `include/string.h`, which no project holds: the include was left out silently, as any missing one
+  is, with no diagnostic and no error. Since agbcc's headers define no `INCLUDE_ASM`, the planner's answer was right
+  for them; it was wrong only where cpp would go on from an agbcc header to a project one (agbcc's `<string.h>`
+  includes `<stddef.h>`, which cpp looks up in `include/` first).
+- The CI template cached `tools/agbcc/bin` alone; on a hit `setup.sh` builds nothing, so `tools/agbcc/include` would
+  be missing.
+
+**Decision.**
+
+- **a. `-I include -I tools/agbcc/include`.** The template `Makefile`'s `CPPFLAGS` and `decomp.yaml`'s asmlift line
+  (`AGBCC_INCLUDE_DIR` in project-files.ts) pass both, the project's first, so a project header shadows agbcc's of the
+  same name. `-I tools/agbcc` itself is not added (the owner's decision).
+- **b. The CI caches both directories** `install.sh` fills, under a new key, `agbcc-include-<os>-<commit>`, so a cache
+  saved with `tools/agbcc/bin` alone is never restored.
+- **c. The reconciliation follows cpp's search order:** a quoted include from the including file's directory, then
+  `include/`, then `tools/agbcc/include/`; an angle include from `include/`, then `tools/agbcc/include/`. agbcc's
+  directory is never listed or walked as project headers are (it holds about a hundred files the project does not
+  own): readHeaderTexts reads from it only the files an `#include` names that the project does not hold, and what
+  those include in turn, a handful of small files. Before `./setup.sh` has run there is no such directory and the
+  include is left out, as before. headerPath without `headers` still answers the `include/` key, never agbcc's.
+- **d. `AGENTS.md`** states the search order and that a header under `include/` wins; architecture §6.3 and §6.6 say
+  the same.
+
+**Measured after it.** `npm test`: 2,821 pass. `g4.multi-compiler` now prepends a project `include/system.h` holding
+`#include <stddef.h>`, `<stdint.h>` and `<string.h>` to both C modules: `make` (agbcc and old_agbcc units) and
+`make debug` reach the SHA-1, and the `cc -E` line of the project's `decomp.yaml` preprocesses the old_agbcc module
+with agbcc's `memcmp` and `uint32_t` in its output. With the old `CPPFLAGS` the gate fails in `make`:
+`include/system.h:1:10: fatal error: 'stddef.h' file not found`. On a copy of kl2dct at `db764f4` (its `tools/agbcc`
+linked), `generate` from this branch keeps all 731 files (exit 0), `make` reaches the SHA-1, and the new `decomp.yaml`
+line preprocesses `src/main.c`, which the old one does not.
+
+**Consequences.** A project made before this keeps its `Makefile`, `decomp.yaml` and CI as written: `generate` and
+`update` rewrite none of them, so it needs the three lines by hand (kl2dct has two of them). An `INCLUDE_ASM` defined
+in a header under `tools/agbcc/include/` would now be seen; none is.
+
+**Rejected.** Listing `tools/agbcc/include/` as `include/` is listed (every file read on every run for nothing it can
+answer). Leaving the reconciliation as it was (right in practice, but its resolution would no longer be the
+`Makefile`'s). Rebuilding agbcc in `setup.sh` when `tools/agbcc/include` is missing beside a built compiler (the new
+cache key already prevents the one way that happens).
+
 ## Review findings index
 
 The findings of the four adversarial reviews of the architecture (17 October 2026) are indexed, one row per

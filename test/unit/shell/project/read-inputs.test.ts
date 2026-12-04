@@ -504,6 +504,36 @@ test('readHeaderTexts follows include/ and src/ that are themselves links; one t
   );
 });
 
+// D125: the Makefile preprocesses with -I include -I tools/agbcc/include. agbcc's headers are never listed; a name an
+// #include gives that the project does not hold is read from there, with what it includes in turn.
+test('readHeaderTexts reads from tools/agbcc/include only the headers an #include names that include/ does not hold', async () => {
+  const dir = await dirWith({
+    'include/global.h': '#include <string.h>\n#include <stdint.h>\n',
+    'include/stdint.h': 'project stdint',
+    'tools/agbcc/include/string.h': '#include <stddef.h>\n',
+    'tools/agbcc/include/stddef.h': 'agbcc stddef',
+    'tools/agbcc/include/stdint.h': 'agbcc stdint',
+    'tools/agbcc/include/stdio.h': 'never named',
+  });
+  const read = await readHeaderTexts(dir, new Map([['src/main.c', '#include "global.h"\n#include <limits.h>\n']]));
+  assert.ok(read.ok, read.ok ? '' : read.diagnostics.map((d) => d.message).join('; '));
+  assert.deepEqual(
+    [...read.value.texts],
+    [
+      ['include/global.h', '#include <string.h>\n#include <stdint.h>\n'],
+      ['include/stdint.h', 'project stdint'],
+      ['tools/agbcc/include/stddef.h', 'agbcc stddef'],
+      ['tools/agbcc/include/string.h', '#include <stddef.h>\n'],
+    ],
+    "the project's stdint.h wins; <limits.h> is nowhere and left out",
+  );
+  // Before ./setup.sh installs agbcc there is no tools/agbcc/include: the include is left out, as a missing one is.
+  const bare = await dirWith({ 'include/global.h': '#include <string.h>\n' });
+  const bareRead = await readHeaderTexts(bare, new Map([['src/main.c', '#include "global.h"\n']]));
+  assert.ok(bareRead.ok);
+  assert.deepEqual([...bareRead.value.texts.keys()], ['include/global.h']);
+});
+
 // Phase 6 (roadmap "Carried from phase 4": D89 a, D90 a, gate-honesty-d2-2, correctness-d2-1, architecture-d2-1,
 // gate-honesty-e1-1): the files an #include names are read as cpp -nostdinc -I include opens them, from the including
 // file's real directory, and behind a link the walk does not enter, exactly those.
