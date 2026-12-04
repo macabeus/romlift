@@ -167,6 +167,13 @@ export function cSourceOf(name: string): string {
 /** The include directory of a project: the Makefile's `-I include`, through which `src/<module>.c` finds its header. */
 export const INCLUDE_DIR = 'include';
 
+/**
+ * agbcc's system headers (libc's and the compiler's own: `<string.h>`, `<stddef.h>`, `<stdint.h>`), which `setup.sh`
+ * installs with agbcc's `install.sh`: the Makefile's second include directory, `-I include -I tools/agbcc/include`, as
+ * every agbcc project passes it, so a project header of the same name comes first (D125).
+ */
+export const AGBCC_INCLUDE_DIR = 'tools/agbcc/include';
+
 /** The header that defines INCLUDE_ASM, as `src/<module>.c` includes it (relative to INCLUDE_DIR). */
 export const INCLUDE_ASM_HEADER_NAME = 'include_asm.h';
 

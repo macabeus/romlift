@@ -12,6 +12,7 @@ import {
   includeAsmStatement,
 } from '../../../src/foundation/asm/dialect.ts';
 import {
+  AGBCC_INCLUDE_DIR,
   INCLUDE_ASM_HEADER_PATH,
   INCLUDE_DIR,
   NONMATCHINGS_ROOT,
@@ -29,15 +30,16 @@ test('includeAsmStatement spells the stub of a chunk file in its module director
   assert.equal(`${NONMATCHINGS_ROOT}/m`, nonmatchingDir('m'), 'the directory the function writer writes to');
 });
 
-test('the C stub header includes include_asm.h through -I include, the include directory the Makefile passes', () => {
+test('the C stub header includes include_asm.h through -I include, the first include directory the Makefile passes', () => {
   assert.equal(INCLUDE_ASM_HEADER_PATH, 'include/include_asm.h');
   assert.equal(C_STUB_HEADER, '#include "include_asm.h"\n\n');
   const makefile = readFileSync(new URL('../../../templates/Makefile', import.meta.url), 'utf8');
   assert.match(
     makefile,
-    new RegExp(`^CPPFLAGS := .* -I ${INCLUDE_DIR}$`, 'm'),
-    'the scaffold preprocesses with -I <INCLUDE_DIR>',
+    new RegExp(`^CPPFLAGS := .* -I ${INCLUDE_DIR} -I ${AGBCC_INCLUDE_DIR}$`, 'm'),
+    "the scaffold preprocesses with -I <INCLUDE_DIR>, then agbcc's system headers (D125)",
   );
+  assert.equal(AGBCC_INCLUDE_DIR, 'tools/agbcc/include');
 });
 
 test("stubNameOf is chunkFileOf's inverse: the base name an INCLUDE_ASM statement names", () => {

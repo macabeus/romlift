@@ -42,8 +42,8 @@
 // `#include "include_asm.h"` gains that include too (C_STUB_HEADER), above its first line of code: the file a user
 // writes with only the C E_C_DEFINITION_MOVED sent there; since fix round 10 (correctness-c2-1) what decides is what
 // defines the macro: the file's own lines, the src/*.c fragments it includes and the headers their includes reach,
-// quoted or angle, as `cpp -nostdinc -I include` finds them, transitively (IncludeAsmWanted.headers; fix round 11,
-// correctness-d0-1, d0-2), behind symbolic links too (IncludeAsmWanted.headerRealPaths, phase 6), so a `global.h` that defines INCLUDE_ASM itself is never paired with a second definition
+// quoted or angle, as `cpp -nostdinc -I include -I tools/agbcc/include` finds them (D125), transitively
+// (IncludeAsmWanted.headers; fix round 11, correctness-d0-1, d0-2), behind symbolic links too (IncludeAsmWanted.headerRealPaths, phase 6), so a `global.h` that defines INCLUDE_ASM itself is never paired with a second definition
 // that would include `macros.inc` twice. A src/*.c fragment the file `#include`s at file scope
 // (IncludeAsmWanted.fragments) defines its functions there, at the `#include` line; a quoted include of a file romlift
 // does not read that is no `.h` refuses every insertion (E_C_STUB_UNPLACED), since the fragment may define the
@@ -156,8 +156,9 @@ export interface IncludeAsmWanted {
    * The text of every file under `include/` and of every `.h` under `src/`, by project path (fix round 10,
    * correctness-c2-1; `src/` since fix round 11, correctness-d0-2): what decides whether a file that gains a stub needs
    * `#include "include_asm.h"`. The includes of the file and of the src/*.c fragments it includes (`fragments`, fix
-   * round 11, correctness-d0-1) are resolved as the scaffold's `cpp -nostdinc -I include` resolves them (a quoted one
-   * from the including file's own directory first, then from `include/`; an angle one from `include/` alone) and
+   * round 11, correctness-d0-1) are resolved as the scaffold's `cpp -nostdinc -I include -I tools/agbcc/include`
+   * resolves them (a quoted one from the including file's own directory first, then from `include/`, then from agbcc's
+   * system headers, D125; an angle one from `include/`, then agbcc's) and
    * followed, transitively and each file once: a file one of them `#define`s INCLUDE_ASM in, or that includes
    * `include_asm.h`, gets its macro from there (a `global.h` that defines it and includes `macros.inc` itself, whose
    * second inclusion would break the assembler). Read only with `path` given. Undefined: no header is followed, and

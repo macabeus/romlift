@@ -1464,7 +1464,8 @@ only `update --write` and `rename` patch the TOML.
   spell a `ScaffoldVars` value as `@@<placeholder>@@`; `<name>.sha1`, `package.json`, `.gitmodules`,
   `include/macros.inc` and `include/include_asm.h` are rendered by romlift, not from a template; the compiler
   fragments land at `mk/<id>.mk`. A C module `src/<m>.c` is preprocessed by the host C compiler (`-E -x c -nostdinc
-  -undef -I include`), compiled by `tools/agbcc/bin/<compiler>` with its flags and the module's `cflags` into
+  -undef -I include -I tools/agbcc/include`: the project's headers first, then agbcc's system headers, which
+  `setup.sh` installs and the CI caches with `tools/agbcc/bin`, D125), compiled by `tools/agbcc/bin/<compiler>` with its flags and the module's `cflags` into
   `build/src/<m>.s` and assembled to `build/src/<m>.o`; asm and data units build to `build/<m>.o`. `modules.mk` holds
   `OBJS` (every unit object in link order), `C_OBJS`, and per C object `build/src/<m>.o: CC1 := …` and
   `build/src/<m>.o: CFLAGS := …`, and per module with a hand-written `source` (D109) `SOURCE_build/<m>.o := <source>`
@@ -1775,9 +1776,10 @@ not exactly as cpp follows links, D89 a: a `..` in an include behind a linked di
 path, not its target; a link whose target is the project directory, or a directory the walk is already inside (one of
 the link's own parent directories), is not entered; a link to a directory above the project is entered, all of it but
 the project directory below it, and every file there is read, D90 a), and since fix round 11
-(D87 a, b) those of the `src/*.c` fragments it includes too, resolved as the scaffold's `cpp -nostdinc -I include`
-does (`#include "…"` from the including file's own directory first, then `include/`; `#include <…>` from `include/`
-alone), transitively and each file once, and adds nothing when the file, a fragment or one of those headers
+(D87 a, b) those of the `src/*.c` fragments it includes too, resolved as the scaffold's `cpp -nostdinc -I include
+-I tools/agbcc/include` does (`#include "…"` from the including file's own directory first, then `include/`, then
+`tools/agbcc/include/`; `#include <…>` from `include/`, then `tools/agbcc/include/`; D125: agbcc's directory is never
+listed, only the files an `#include` names there are read), transitively and each file once, and adds nothing when the file, a fragment or one of those headers
 `#define`s `INCLUDE_ASM` or includes `include_asm.h`; an `#if` around an `#include`, an `#include` spelled with a
 macro and an include directory added to `CPPFLAGS` are not evaluated, nor are those two link layouts resolved as cpp
 resolves them (the scaffold's `AGENTS.md` names the remedy, deleting the added line). Which `#include` the file has decides nothing by itself (D85 a: a `global.h` of types alone still
@@ -2594,7 +2596,7 @@ one is missing.
 | `g4.worktree` | ci and real | in a fresh `git worktree` of an initialised project, `./setup.sh` copies the ROM from the main checkout and `make` ends at the SHA-1 |
 | `g4.toml-canonical` | ci | `serialize∘parse` is the identity on canonical files; patches keep comments and re-parse |
 | `g4.c-data-fails-loud` | ci | §6.6 |
-| `g4.multi-compiler` | ci | the multi-compiler fixture builds with two compilers from `modules.mk`; `make debug` then builds the ELF with debug information, whose bytes are the ROM's (D124) |
+| `g4.multi-compiler` | ci | the multi-compiler fixture builds with two compilers from `modules.mk`; `make debug` then builds the ELF with debug information, whose bytes are the ROM's (D124); both C modules include agbcc's `<stddef.h>`, `<stdint.h>` and `<string.h>` through a project header, and `decomp.yaml`'s preprocessor line reads them too (D125) |
 | `g4.cli-contract` | ci | every command runs with stdin closed; `--json` output parses line by line; exit codes follow §2.1 |
 | `g4.checks-fail` | ci | mutation tests of the lock, the journal (failure after the k-th op) and the patch planner |
 | `g6.signatures-judged` | real | the signatures family of §8.4, with the PoC's table as floor on its five ROMs (Klonoa 94/6/20/10 and so on, `bench/baseline/poc-2026-10-16.json`); tmc by the ELF checks with no floor |

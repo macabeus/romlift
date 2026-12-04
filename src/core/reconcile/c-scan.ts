@@ -22,10 +22,11 @@
 // compiledDefinitions is the one rule for what a file defines for the default build (a definition outside every
 // conditional, or in every branch of one with an `#else`). withFragments adds what the src/*.c fragments a file
 // `#include`s at file scope hold, at the `#include` line; macroProvided says whether INCLUDE_ASM is defined by the
-// file, a fragment it includes or a header either reaches, as `cpp -nostdinc -I include` finds them, behind symbolic
-// links too (headerCandidates: a quoted include from the including file's real directory, phase 6; include-asm.ts's
-// module comment says how the planner uses each).
+// file, a fragment it includes or a header either reaches, as `cpp -nostdinc -I include -I tools/agbcc/include` finds
+// them (D125), behind symbolic links too (headerCandidates: a quoted include from the including file's real directory,
+// phase 6; include-asm.ts's module comment says how the planner uses each).
 import {
+  AGBCC_INCLUDE_DIR,
   INCLUDE_ASM_HEADER_NAME,
   INCLUDE_ASM_HEADER_PATH,
   INCLUDE_DIR,
@@ -261,8 +262,8 @@ function quotedInclude(text: string): string | undefined {
 
 /**
  * The path an `#include "…"` (`angle` false) or `#include <…>` (`angle` true) line spells, or undefined for any other
- * line (fix round 11, correctness-d0-2: the scaffold's `cpp -nostdinc -I include` finds an angle include under
- * `include/`).
+ * line (fix round 11, correctness-d0-2: the scaffold's `cpp -nostdinc -I include -I tools/agbcc/include` finds an
+ * angle include under `include/`, then under agbcc's system headers, D125).
  */
 export function includeSpelling(text: string): IncludeSpelling | undefined {
   const quoted = includeOf(text, '"', '"');
@@ -725,12 +726,14 @@ function includeJoin(base: string, spelled: string): string {
 }
 
 /**
- * The keys an `#include` of the file keyed `from` names, in the order the scaffold's `cpp -nostdinc -I include` tries
- * them (phase 6, cpp-exact behind symbolic links; roadmap "Carried from phase 4", D89 a, D90 a): an absolute include as
- * written; a quoted include from the real directory of the including file first (`realPaths`, its directory's real path; a file with no entry is
- * where its key says), then from `include/`, as the system finds it through a linked `include/`; an angle include from
- * `include/` alone. The first that is a file is the one cpp reads; the shell reads it under that key
- * (readHeaderTexts), so headerPath finds it.
+ * The keys an `#include` of the file keyed `from` names, in the order the scaffold's `cpp -nostdinc -I include -I
+ * tools/agbcc/include` tries them (phase 6, cpp-exact behind symbolic links; roadmap "Carried from phase 4", D89 a,
+ * D90 a; D125): an absolute include as written; a quoted include from the real directory of the including file first
+ * (`realPaths`, its directory's real path; a file with no entry is where its key says), then the search directories; an
+ * angle include from the search directories alone. The search directories are `include/`, as the system finds it
+ * through a linked `include/`, then agbcc's system headers (AGBCC_INCLUDE_DIR), last, so a project header always wins
+ * and only a name the project does not hold (`<string.h>`) resolves there. The first that is a file is the one cpp
+ * reads; the shell reads it under that key (readHeaderTexts), so headerPath finds it.
  */
 export function headerCandidates(
   from: string,
@@ -740,10 +743,9 @@ export function headerCandidates(
 ): readonly string[] {
   // An absolute include is opened as written, searched nowhere.
   if (spelled.startsWith('/')) return [includeJoin('/', spelled)];
-  const rooted = includeJoin('', `${INCLUDE_DIR}/${spelled}`);
-  if (angle) return [rooted];
-  const own = includeJoin(directoryOf(realPaths?.get(from) ?? from), spelled);
-  return own === rooted ? [own] : [own, rooted];
+  const searched = [INCLUDE_DIR, AGBCC_INCLUDE_DIR].map((dir) => includeJoin('', `${dir}/${spelled}`));
+  const own = angle ? [] : [includeJoin(directoryOf(realPaths?.get(from) ?? from), spelled)];
+  return [...new Set([...own, ...searched])];
 }
 
 /**
@@ -761,9 +763,8 @@ export function headerPath(
 ): string | undefined {
   const candidates = headerCandidates(from, spelled, angle, realPaths);
   if (headers !== undefined) return candidates.find((c) => headers.has(c));
-  return !angle && (realPaths?.get(from) ?? from).startsWith(`${INCLUDE_DIR}/`)
-    ? candidates[0]
-    : candidates[candidates.length - 1];
+  if (!angle && (realPaths?.get(from) ?? from).startsWith(`${INCLUDE_DIR}/`)) return candidates[0];
+  return spelled.startsWith('/') ? candidates[0] : includeJoin('', `${INCLUDE_DIR}/${spelled}`);
 }
 
 /**

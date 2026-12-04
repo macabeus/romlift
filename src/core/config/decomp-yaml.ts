@@ -7,8 +7,8 @@
 // @match-kit/decomp-yaml's pure validators (parseDecompYaml, toolBlock) exactly as loadConfig will; readDecompYaml
 // is that reader, with E_DECOMP_YAML_INVALID for a file that fails the spec or the block. Ported from the PoC's
 // project.ts (decompYamlText, romliftBlock, the region table); the asmlift compiler line follows the C build of
-// D74 f (host preprocessor, the compiler and flags of the function's objdiff.json unit, arm-none-eabi-as; D122). Pure: the reader
-// returns diagnostics, never throws; the renderer's output always validates, and an output that did not would be
+// D74 f (host preprocessor, with the project's headers then agbcc's, D125; the compiler and flags of the function's
+// objdiff.json unit, arm-none-eabi-as; D122). Pure: the reader returns diagnostics, never throws; the renderer's output always validates, and an output that did not would be
 // a bug in romlift (RomliftInvariantError), since every value it writes is quoted.
 import { DecompYamlError, parseDecompYaml, toolBlock } from '@match-kit/decomp-yaml';
 import type { LoadedConfig } from '@match-kit/decomp-yaml';
@@ -16,7 +16,7 @@ import { z } from 'zod';
 
 import { RomliftInvariantError, diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
-import { NONMATCHINGS_ROOT } from '../../foundation/util/project-files.ts';
+import { AGBCC_INCLUDE_DIR, INCLUDE_DIR, NONMATCHINGS_ROOT } from '../../foundation/util/project-files.ts';
 import { BASEROM_FILE, DECOMP_YAML_FILE, ROMLIFT_CONFIG_FILE } from '../../foundation/util/project-files.ts';
 import { ConfigCodes } from './codes.ts';
 import type { ConfigCode } from './codes.ts';
@@ -169,7 +169,7 @@ tools:
     # function's unit in objdiff.json (\`make expected\` builds the objects asmlift finds the unit by).
     compiler: |
       set -e
-      cc -E -x c -nostdinc -undef -I include {{inputPath}} -o {{outputPath}}.i
+      cc -E -x c -nostdinc -undef -I ${INCLUDE_DIR} -I ${AGBCC_INCLUDE_DIR} {{inputPath}} -o {{outputPath}}.i
       ./${BUILD_COMPILER_DIR}/{{cc}} {{outputPath}}.i -o {{outputPath}}.s {{flags}}
       arm-none-eabi-as -mcpu=arm7tdmi {{outputPath}}.s -o {{outputPath}}
 
