@@ -8,7 +8,7 @@
 // which is where ld puts a word-aligned object; a switch from Thumb to ARM state pads to a word with
 // zeros, as GNU as does; an `.align` without a fill byte is accepted only where it pads nothing. Pass 2
 // encodes: an instruction text through foundation/isa `parse` and `assemble` (the encoder that agrees
-// with GNU as, g1.encoder-agrees), `.inst*` words, data values, `.align` fill, `.incbin` bytes.
+// with GNU as, g1.corpus), `.inst*` words, data values, `.align` fill, `.incbin` bytes.
 //
 // Symbols: a local label stands for its address; in a data value, a label defined in Thumb state that
 // `.thumb_func` precedes or `.type name, %function` names is a Thumb function, and a data value naming a symbol

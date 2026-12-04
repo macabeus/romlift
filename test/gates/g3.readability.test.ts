@@ -6,6 +6,8 @@
 // symbolicBranchShare = symbolicBranches / branches, symbolicPoolShare = symbolicPoolLoads / poolLoads, each
 // 1 when its denominator is 0.
 //
+// `bench run --json` runs once per `bench gates` run, shared with g2.baseline-rows, g2.entries and g2.extents (cx.npmShared, D127).
+//
 // The command (architecture §8.5; aligned to the frozen API by the phase-3 lead, D62):
 //   npm run bench -- run --json   exit 0; the last stdout line is romlift/bench-run@1; --json writes no
 //   committed file. Per tuning ROM in `roms[]` this gate reads
@@ -43,7 +45,7 @@ gate({
   inputs: ['roms', 'elfs'],
   needs: ['buildModel', 'emitTree', 'printChunk'],
   async run(cx) {
-    const run = await cx.npm('bench', ['run', '--json']);
+    const run = await cx.npmShared('bench', ['run', '--json']);
     if (run.code !== 0) throw new Error(`bench run --json exited ${run.code}:\n${tail(run)}`);
     const result = cx.lastJson<BenchRun>(run.stdout);
     if (result.schema !== 'romlift/bench-run@1') throw new Error(`bench run printed schema '${String(result.schema)}'`);

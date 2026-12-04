@@ -1,7 +1,7 @@
 // The PoC pinned by content (architecture §4.5, D50): the sha256 of every file under its src/,
 // signatures/ and bench/dataset/ and of its package-lock.json, plus one digest over the sorted
-// `path\0sha256\n` list. bench/baseline/poc-source.json holds the pinned value; export-poc,
-// doctor-real and poc-check refuse a checkout that differs from it.
+// `path\0sha256\n` list. bench/baseline/poc-source.json holds the pinned value; export-poc and
+// doctor-real refuse a checkout that differs from it, and `bench run` a committed PoC row of another source.
 import { join } from 'node:path';
 import { compareCodeUnits } from 'romlift';
 import { sha256Of } from 'romlift/node';

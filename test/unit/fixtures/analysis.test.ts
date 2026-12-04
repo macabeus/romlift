@@ -1,8 +1,10 @@
 // The merged analysis on the committed synthetic fixtures (architecture §8.1, §4.3, §4.4, §8.4): each
-// fixture's expect.json holds under agbcc (what g2.synthetic-analysis asserts), the dummy profile runs on
-// every fixture (g2.second-profile), two runs give one canonical analysis (the in-process half of
-// g2.determinism; the two-process half is the gate's own), and the suppressed split of
-// unreferenced-leaf is a glued miss for the held-out classifier.
+// fixture's expect.json holds under agbcc, negative fixtures included (g2.synthetic-analysis's check until D127 folded
+// that gate in here), a second profile runs on every fixture (R6; g2.second-profile's check until D127: the dummy of
+// test/helpers/dummy-profile.ts, which the typecheck of test/architecture.test.ts holds to CompilerProfile, and the
+// dummy that gate derived from agbcc by itself), two runs give one canonical analysis (the in-process half of
+// g2.determinism; the two-process half is the gate's own), and the suppressed split of unreferenced-leaf is a glued
+// miss for the held-out classifier.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -46,20 +48,56 @@ function fixture(name: string): SyntheticFixture {
 
 const digest = (result: AnalysisResult): string => [...encodeAnalysis(result)].join('');
 
+/**
+ * The second profile g2.second-profile derived from agbcc through the entry points (D37) before D127: other numbers
+ * (density, pointer-table run, tiny-function size) and its last two validity rules swapped, every other field agbcc's.
+ */
+function derivedDummy(agbccProfile: CompilerProfile): CompilerProfile {
+  const validity = [...agbccProfile.pipeline.validity];
+  const last = validity.length - 1;
+  const a = validity[last - 1];
+  const b = validity[last];
+  if (a !== undefined && b !== undefined) [validity[last - 1], validity[last]] = [b, a];
+  return {
+    ...agbccProfile,
+    id: 'dummy',
+    pipeline: { ...agbccProfile.pipeline, validity },
+    density: {
+      ...agbccProfile.density,
+      minHoles: agbccProfile.density.minHoles * 2,
+      holeShift: agbccProfile.density.holeShift + 1,
+    },
+    pointerTableRun: agbccProfile.pointerTableRun + 1,
+    tinyFunctionInsns: agbccProfile.tinyFunctionInsns + 1,
+  };
+}
+
+test('the committed fixtures are found', () => {
+  assert.ok(FIXTURES.length > 0, 'no committed fixture under bench/dataset/synthetic');
+});
+
 test('every fixture holds its expect.json under the agbcc profile', () => {
   const profile = agbcc();
   for (const f of FIXTURES)
     assert.deepEqual(expectProblems(readExpect(f), analyze(readFixtureRom(f), profile, OPTIONS)), [], f.name);
 });
 
-test('the dummy profile runs on every fixture and records its id, with the functions in entry order', () => {
-  for (const f of FIXTURES) {
-    const result = analyze(readFixtureRom(f), DUMMY_PROFILE, OPTIONS);
-    assert.equal(result.schema, 'romlift/analysis@1', f.name);
-    assert.equal(result.profile, 'dummy', f.name);
-    assert.ok(result.functions.length > 0, f.name);
-    for (let i = 1; i < result.functions.length; i++)
-      assert.ok((result.functions[i - 1]?.entry ?? 0) < (result.functions[i]?.entry ?? 0), `${f.name}: entry order`);
+test('both dummy profiles run on every fixture and record their id, with the functions in entry order', () => {
+  for (const [which, profile] of [
+    ['helper', DUMMY_PROFILE],
+    ['derived', derivedDummy(agbcc())],
+  ] as const) {
+    for (const f of FIXTURES) {
+      const result = analyze(readFixtureRom(f), profile, OPTIONS);
+      assert.equal(result.schema, 'romlift/analysis@1', `${f.name} (${which})`);
+      assert.equal(result.profile, 'dummy', `${f.name} (${which})`);
+      assert.ok(result.functions.length > 0, `${f.name} (${which})`);
+      for (let i = 1; i < result.functions.length; i++)
+        assert.ok(
+          (result.functions[i - 1]?.entry ?? 0) < (result.functions[i]?.entry ?? 0),
+          `${f.name} (${which}): entry order`,
+        );
+    }
   }
 });
 

@@ -9,6 +9,9 @@
 // list behind its median, and `runs.analysis`, the fewest of them) to be nine, so a bench that measured fewer cannot
 // pass it (D77 g). The verdict is test/gates/speed-verdict.ts's, which a unit test holds (fix round 3, D78 e).
 //
+// `bench speed --json` runs once per `bench gates` run, shared with g3.speed-budget (cx.npmShared, D127): one measurement,
+// which each gate judges against its own limits.
+//
 // Expected output, for the phase-2 lead to align (architecture §8.5):
 //   npm run bench -- speed --json   exit 0; serial, one ROM at a time, a warm-up then the median of 9
 //   (process.cpuUsage; the calibration a warm-up then the median of 5); the last stdout line is
@@ -30,7 +33,7 @@ gate({
   inputs: ['roms'],
   needs: ['analyze'],
   async run(cx) {
-    const run = await cx.npm('bench', ['speed', '--json']);
+    const run = await cx.npmShared('bench', ['speed', '--json']);
     if (run.code !== 0) throw new Error(`bench speed --json exited ${run.code}:\n${tail(run)}`);
     const speed = cx.lastJson<SpeedLine>(run.stdout);
     // The verdict is speed-verdict.ts's (D77 g; tested by test/unit/gates/speed-verdict.test.ts).

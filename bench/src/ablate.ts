@@ -128,7 +128,7 @@ function expectAddr(value: unknown, where: string): number {
   return n;
 }
 
-/** Reads a fixture's expect.json (the shape g2.synthetic-analysis freezes). */
+/** Reads a fixture's expect.json (the shape g2.synthetic-analysis froze until D127; test/helpers/fixtures.ts). */
 export function parseFixtureExpect(value: unknown, where: string): FixtureExpect {
   if (!isRecord(value) || !Array.isArray(value['entries'])) throw new BenchError(`${where}: expected {entries: [...]}`);
   const entries = value['entries'].map((e: unknown, i: number): ExpectEntry => {
@@ -154,7 +154,7 @@ export function parseFixtureExpect(value: unknown, where: string): FixtureExpect
   };
 }
 
-/** Whether a result meets a fixture's expectation (as g2.synthetic-analysis judges it). */
+/** Whether a result meets a fixture's expectation (as test/unit/fixtures/analysis.test.ts judges it). */
 export function expectHolds(expect: FixtureExpect, result: Pick<AnalysisResult, 'functions' | 'codeEnd'>): boolean {
   const found = new Map(result.functions.map((f) => [f.entry, f]));
   for (const e of expect.entries) {

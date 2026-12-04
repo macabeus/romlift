@@ -13,7 +13,6 @@ import { cpuProfPath, topSelfTime } from '../../../bench/src/cpu-prof.ts';
 import { datasetCheck } from '../../../bench/src/dataset-check.ts';
 import { LOCKSTEP_SETS, PARITY_EVIDENCE_SCHEMA } from '../../../bench/src/parity-evidence.ts';
 import { resultParityDigest } from '../../../bench/src/parity.ts';
-import { pocCheck } from '../../../bench/src/poc-check.ts';
 import { pocSourceDigest } from '../../../bench/src/poc-source.ts';
 import { provenanceChecks, provenanceInputs } from '../../../bench/src/provenance.ts';
 import { benchRun } from '../../../bench/src/run.ts';
@@ -29,7 +28,6 @@ import {
   runWith,
   syntheticTier,
   tinyDeps,
-  tinyDump,
   tinyResult,
 } from './harness.ts';
 
@@ -150,28 +148,17 @@ test('with a built signature file the run judges it on the scored run: the row m
   });
 });
 
-test("bench run refuses to write when a committed row compares with the PoC's dump and the dump is missing (clean-clone-r1-1)", async () => {
-  await withTempDir('romlift-run-dump-', async (root) => {
-    const cx = await syntheticTier(root);
-    await benchRun(cx, runWith());
-    const path = join(cx.repoRoot, 'bench', 'results.json');
-    // The committed row of tiny as a revealed ROM's (tmc's) would read: compared with the PoC's own dump.
-    const committed = JSON.parse(await readFile(path, 'utf8')) as { roms: { poc: { tp: number; source: string } }[] };
-    for (const r of committed.roms) r.poc = { ...r.poc, source: 'dump' };
-    const text = `${JSON.stringify(committed, null, 2)}\n`;
-    await writeFile(path, text);
-    await rm(join(cx.repoRoot, 'bench', '.local', 'poc'), { recursive: true });
-    await assert.rejects(
-      benchRun(cx, runWith()),
-      /not writing bench\/results\.json: .*PoC's dump, and .*tiny\/scored\.json is missing; run npm run export-poc -- --mode scored/,
-    );
-    assert.equal(await readFile(path, 'utf8'), text, 'nothing is written');
-    // A --json run writes no artifact and is not refused.
-    await benchRun(cx, { ...runWith(), json: true });
+test('a ROM revealed after the PoC baseline is compared with its committed PoC row, no dump needed (D127)', async () => {
+  await withTempDir('romlift-run-pinned-', async (root) => {
+    const cx = await syntheticTier(root, { pinned: {} });
+    const { results } = await benchRun(cx, runWith());
+    assert.equal(results?.roms[0]?.poc?.source, 'dump');
+    assert.equal(results?.roms[0]?.poc?.tp, 2);
+    await assert.rejects(readFile(join(cx.repoRoot, 'bench', '.local', 'poc', 'tiny', 'scored.json')), /ENOENT/);
   });
 });
 
-test('bench run records a non-deterministic analysis and a missing dump', async () => {
+test('bench run records a non-deterministic analysis, and needs no bench/.local', async () => {
   await withTempDir('romlift-run-nondet-', async (root) => {
     const cx = await syntheticTier(root);
     const { report } = await benchRun(cx, {
@@ -179,7 +166,7 @@ test('bench run records a non-deterministic analysis and a missing dump', async 
       json: true,
     });
     assert.equal(report.roms[0]?.deterministic, false);
-    await rm(join(cx.repoRoot, 'bench', '.local'), { recursive: true });
+    await rm(join(cx.repoRoot, 'bench', '.local'), { recursive: true, force: true });
     const { results } = await benchRun(cx, runWith());
     assert.equal(results?.roms[0]?.scaffold, undefined);
     assert.deepEqual(results?.meta.families, {
@@ -188,14 +175,20 @@ test('bench run records a non-deterministic analysis and a missing dump', async 
   });
 });
 
-test('bench run refuses a ROM or an ELF whose digest differs from the dataset, and a dump of another PoC', async () => {
+test('bench run refuses a ROM or an ELF whose digest differs from the dataset, and a PoC row of another PoC', async () => {
   await withTempDir('romlift-run-refuse-', async (root) => {
     const sha = await syntheticTier(join(root, 'a'), { datasetOverrides: { sha1: '1'.repeat(40) } });
     await assert.rejects(benchRun(sha, runWith()), /refusing tiny\/tiny\.gba: SHA-1/);
     const elf = await syntheticTier(join(root, 'b'), { datasetOverrides: { elfSha256: '2'.repeat(64) } });
     await assert.rejects(benchRun(elf, runWith()), /refusing tiny\/tiny\.elf: sha256/);
-    const poc = await syntheticTier(join(root, 'c'), { dump: tinyDump({ pocSourceDigest: '3'.repeat(64) }) });
-    await assert.rejects(benchRun(poc, runWith()), /not the pinned/);
+    const poc = await syntheticTier(join(root, 'c'), { pinned: { pocSourceDigest: '3'.repeat(64) } });
+    await assert.rejects(benchRun(poc, runWith()), /the pinned PoC row is of PoC source 3{64}.*re-pin/);
+    // A dataset changed since the row was pinned is not the row's dataset.
+    const changed = await syntheticTier(join(root, 'd'), { pinned: {} });
+    const file = join(changed.repoRoot, 'bench', 'dataset', 'real', 'tiny.json');
+    const d = JSON.parse(await readFile(file, 'utf8')) as { untyped: unknown[] };
+    await writeFile(file, JSON.stringify({ ...d, untyped: [] }));
+    await assert.rejects(benchRun(changed, runWith()), /the pinned PoC row was made on dataset .*re-pin/);
   });
 });
 
@@ -381,25 +374,9 @@ test('a written artifact keeps the PoC-parity evidence an earlier run recorded',
   });
 });
 
-test('poc-check, dataset-check and provenance pass on the synthetic tier', async () => {
+test('dataset-check and provenance pass on the synthetic tier', async () => {
   await withTempDir('romlift-checks-', async (root) => {
     const cx = await syntheticTier(root);
-    const report = await pocCheck(cx);
-    assert.deepEqual(report, {
-      ok: true,
-      roms: [
-        {
-          name: 'tiny',
-          rowsEqual: true,
-          pocRowEqual: true,
-          baselineRow: true,
-          diffs: [],
-          scaffoldOk: true,
-          deterministic: true,
-          pocSourceDigestOk: true,
-        },
-      ],
-    });
     assert.deepEqual(await datasetCheck(cx, RUNNER), { ok: true, problems: [] });
     await benchRun(cx, runWith());
     assert.ok(provenanceChecks(await provenanceInputs(cx)).every((c) => c.ok));
@@ -407,23 +384,6 @@ test('poc-check, dataset-check and provenance pass on the synthetic tier', async
     await writeFile(join(cx.repoRoot, 'src', 'index.ts'), 'export const changed = 1;\n');
     const [digest] = provenanceChecks(await provenanceInputs(cx));
     assert.equal(digest?.ok, false);
-  });
-});
-
-test('poc-check reports a dump whose rescored row differs from the baseline', async () => {
-  await withTempDir('romlift-pocdiff-', async (root) => {
-    const base = tinyDump();
-    const cx = await syntheticTier(root, {
-      dump: { ...base, analysis: { ...base.analysis, codeRange: ['0x08000000', '0x08000020'] }, digests: ['a', 'b'] },
-    });
-    const [r] = (await pocCheck(cx)).roms;
-    assert.equal(r?.rowsEqual, false);
-    assert.equal(r?.deterministic, false);
-    assert.deepEqual(r?.diffs, [
-      'row codeEnd.delta: expected 0, got 4',
-      'row codeEnd.found: expected "0x0800001C", got "0x08000020"',
-      'row deterministic: expected true, got false',
-    ]);
   });
 });
 
@@ -439,7 +399,6 @@ test('the CLI dispatches the phase-2 commands and prints the frozen --json lines
     'explain',
     'gates',
     'large-rom',
-    'poc-check',
     'provenance',
     'regression',
     'run',
@@ -457,20 +416,6 @@ test('the CLI dispatches the phase-2 commands and prints the frozen --json lines
     assert.equal(await main([], cx, (io = capture()), TINY_DEPS), 2);
     assert.equal(await main(['run'], cx, (io = capture()), TINY_DEPS), 0);
     assert.match(io.lines.at(-1) ?? '', /^wrote bench\/results\.json \(1 rows, 0 sealed/);
-
-    assert.equal(await main(['poc-check', '--json'], cx, (io = capture()), TINY_DEPS), 0);
-    const poc = JSON.parse(io.lines.at(-1) ?? '') as { ok: boolean; roms: Record<string, unknown>[] };
-    assert.equal(poc.ok, true);
-    assert.deepEqual(Object.keys(poc.roms[0] ?? {}), [
-      'name',
-      'rowsEqual',
-      'pocRowEqual',
-      'baselineRow',
-      'diffs',
-      'scaffoldOk',
-      'deterministic',
-      'pocSourceDigestOk',
-    ]);
 
     assert.equal(await main(['dataset-check', '--json'], cx, (io = capture()), TINY_DEPS), 0);
     assert.deepEqual(JSON.parse(io.lines.at(-1) ?? ''), { ok: true, problems: [] });

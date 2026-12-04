@@ -1,7 +1,7 @@
 // `bench adopt <rom>` (architecture §8.5, D25): seeds a new tuning dataset's exception lists from
 // romlift's discover run of it. Every miss the lists lack becomes a `labels` row and every false entry
 // an `untyped` row, each with category `unreviewed` and a note saying what the run reported, so
-// g2.no-unreviewed holds the dataset until a person has classified every row (with bench explain). Rows
+// test/unit/bench/vocabulary.test.ts holds the dataset until a person has classified every row (with bench explain). Rows
 // already listed are kept as they are. A sealed dataset is refused (adoptRefusal): its lists stay empty
 // until it is revealed. The command prints the `Bench-Exception:` trailers the commit adding the rows
 // needs (bench regression).

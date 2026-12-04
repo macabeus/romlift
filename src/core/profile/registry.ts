@@ -1,5 +1,5 @@
 // The compiler profiles romlift ships, by id (architecture §4.3). Only agbcc ships in release 1; a
-// second profile is a new object here, and g2.second-profile proves one runs.
+// second profile is a new object here, and test/unit/fixtures/analysis.test.ts proves one runs (R6).
 import { AGBCC } from './agbcc.ts';
 import type { CompilerProfile, ProfileId } from './types.ts';
 

@@ -74,7 +74,7 @@ test('outcomeOf moves with an entry, a mode, an extent or the code end, and noth
   );
 });
 
-test('expect.json is read as g2.synthetic-analysis reads it, and judged the same way', () => {
+test('expect.json is read as test/helpers/fixtures.ts reads it, and judged the same way', () => {
   const expect = parseFixtureExpect(
     {
       negative: true,

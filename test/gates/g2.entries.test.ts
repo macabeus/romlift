@@ -1,10 +1,17 @@
 // g2.entries (architecture §8.4 "Entries (tuning)", §13; roadmap phase-2 thresholds): on every tuning ROM
 // the dataset-against-ELF check passes, every miss is a `labels` row, every false entry an `untyped` row,
 // raw precision is at least 99.7%, the raw true-positive count is at least the PoC's, and no listed row is
-// stale (the lists only shrink).
+// stale (the lists only shrink). The tuning datasets are exactly the six of docs/benchmark-roms.md: dataset-check
+// pins them to the PoC baseline plus the revealed held-out datasets, and this gate to the names below, so a tuning
+// dataset flipped to `heldout`, or a held-out one revealed without updating them, fails here. The dataset-check half
+// and the names were g1.dataset-elf's until D127 retired it as contained in this gate.
+//
+// `bench run --json` runs once per `bench gates` run, shared with g2.baseline-rows, g2.extents and g3.readability
+// (cx.npmShared, D127).
 //
 // Expected output, for the phase-2 lead to align (architecture §8.5):
-//   npm run bench -- dataset-check --json   the last line {ok, problems: []}   (frozen in phase 1)
+//   npm run bench -- dataset-check --json   the last line {ok, problems: []}   (frozen in phase 1; each problem names
+//                                           its dataset, list and address)
 //   npm run bench -- run --json             exit 0; the last stdout line is romlift/bench-run@1; --json
 //   writes no committed file. Per tuning ROM in `roms[]` this gate reads
 //     name
@@ -52,6 +59,9 @@ interface DatasetCheck {
 
 const MIN_PRECISION = 0.997;
 
+/** The tuning set of docs/benchmark-roms.md: the five of the PoC baseline and tmc, revealed (D60). */
+const TUNING = ['fe7j', 'klonoa', 'pokeemerald', 'sa2', 'sa3', 'tmc'];
+
 function tail(run: ExecResult, lines = 30): string {
   return `${run.stdout}${run.stderr}`.trimEnd().split('\n').slice(-lines).join('\n');
 }
@@ -70,11 +80,17 @@ gate({
     const check = await cx.npm('bench', ['dataset-check', '--json']);
     if (check.code !== 0) throw new Error(`bench dataset-check --json exited ${check.code}:\n${tail(check)}`);
     const datasetCheck = cx.lastJson<DatasetCheck>(check.stdout);
-    if (!datasetCheck.ok || datasetCheck.problems.length > 0) {
-      throw new Error(`the dataset-against-ELF check fails: ${JSON.stringify(datasetCheck.problems.slice(0, 10))}`);
+    if (datasetCheck.problems.length > 0) {
+      throw new Error(
+        `${datasetCheck.problems.length} dataset rows disagree with their ELF: ${JSON.stringify(datasetCheck.problems.slice(0, 10))}`,
+      );
     }
+    if (!datasetCheck.ok) throw new Error('bench dataset-check reported ok false with no problem');
+    const names = cx.datasets.map((d) => d.name).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    if (names.join(',') !== TUNING.join(','))
+      throw new Error(`the tuning datasets are ${names.join(', ')}, expected ${TUNING.join(', ')}`);
 
-    const run = await cx.npm('bench', ['run', '--json']);
+    const run = await cx.npmShared('bench', ['run', '--json']);
     if (run.code !== 0) throw new Error(`bench run --json exited ${run.code}:\n${tail(run)}`);
     const result = cx.lastJson<BenchRun>(run.stdout);
     if (result.schema !== 'romlift/bench-run@1') throw new Error(`bench run printed schema '${String(result.schema)}'`);

@@ -1,4 +1,4 @@
-// Fault injection into the dataset check (g1.checks-fail, architecture §8.3, §10): each fault, injected
+// Fault injection into the dataset check (inventory.test.ts, architecture §8.3, §10): each fault, injected
 // into the synthetic real tier, makes `bench dataset-check --json` exit 1 and report exactly the
 // expected problem for the faulty row.
 import assert from 'node:assert/strict';

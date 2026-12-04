@@ -1,5 +1,5 @@
-// The PoC's results frozen as bench/baseline/poc-2026-10-16.json (D11) and the field-by-field
-// comparison poc-check makes against it.
+// The PoC's results frozen as bench/baseline/poc-2026-10-16.json (D11), and the field-by-field
+// comparison of JSON values (jsonDiffs).
 import { join } from 'node:path';
 import { type JsonValue, canonicalJson, compareCodeUnits } from 'romlift';
 

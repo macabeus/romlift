@@ -1,4 +1,4 @@
-// Fault injection into the text-layout self-check (g3.checks-fail, architecture §6.4, §10, D49): on a
+// Fault injection into the text-layout self-check (inventory.test.ts, architecture §6.4, §10, D49): on a
 // consistent stream, a flipped byte in a FileEntry's text, a wrong `.align` and a missing include each fail
 // with E_SELF_CHECK_TEXT naming the file, the line and the address, and the stream's report is not ok; with the
 // fixture's main module a C unit (phase 4, D74 g), a stub that lists a chunk twice or out of ROM order fails too.

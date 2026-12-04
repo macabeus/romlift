@@ -1,4 +1,4 @@
-// Fault injection into the TOML patch planner (g4.checks-fail, architecture §6.5, §10, D23). A project on disk is
+// Fault injection into the TOML patch planner (inventory.test.ts, architecture §6.5, §10, D23). A project on disk is
 // loaded and patched as `update --write` will do it (loadConfig, planPatch, saveConfig only when the patch
 // is accepted): a hand-restructured [functions.0x…] table is E_TOML_PATCH_REFUSED and romlift.toml is left byte for
 // byte as it was. Then two mutants show that the re-parse comparison carries weight: a planner that skips it
@@ -73,7 +73,7 @@ const rename = (addr: number, name: string): Proposal => ({
   source: { kind: 'signature', library: 'gate', version: '0', rule: 'sig.unique-fit' },
 });
 
-/** The planner with the re-parse comparison skipped: the mutant g4.checks-fail requires this test to catch. */
+/** The planner with the re-parse comparison skipped: the mutant this test must catch. */
 const skipsComparison: Planner = (text, config, proposals) => {
   const planned = planLineEdits(text, config, proposals);
   return planned.ok ? { ok: true, text: planned.text, diagnostics: [] } : planned;

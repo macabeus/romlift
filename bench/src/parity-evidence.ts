@@ -1,8 +1,8 @@
-// The PoC-parity evidence of bench/results.json (architecture §4.5 milestone M1, §8.2, g2.poc-parity):
-// what the lead's run under the PoC's LIFO worklist measured, kept as written once 'poc-lifo' is deleted
-// and the gate is historical. Per tuning ROM: the parity digest of romlift's run against the committed
-// PoC digest (bench/baseline/poc-digests.json), whether its bench rows equal the PoC baseline, and the
-// lockstep summary of each family set (bench/src/lockstep.ts): the families computed by romlift's rules,
+// The PoC-parity evidence of bench/results.json (architecture §4.5 milestone M1, §8.2): what the lead's run
+// under the PoC's LIFO worklist measured, kept as written once 'poc-lifo' was deleted; test/local/poc-parity.test.ts
+// and poc-lockstep.test.ts check it (g2.poc-parity, which checked it too, was retired by D127). Per tuning ROM: the
+// parity digest of romlift's run against the committed PoC digest (bench/baseline/poc-digests.json), whether its bench
+// rows equal the PoC baseline, and the lockstep summary of each family set (bench/src/lockstep.ts): the families computed by romlift's rules,
 // the others answered from the PoC's log, with the record counts and the first divergence, if any.
 import { compareCodeUnits } from 'romlift';
 

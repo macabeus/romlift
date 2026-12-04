@@ -3,7 +3,7 @@
 // signatures.ts) and with `scaffold` reduced to its verdict, plus the phase-2 fields the gates read when romlift's own analysis is scored (D24): the
 // analysis digest, the PoC baseline's true positives, the dataset rows the run no longer needs, the
 // extents that stopped agreeing, and the diff of the rows against the PoC baseline. A row rescored from
-// a PoC dump (poc-check) carries none of the phase-2 fields, so it stays comparable with the baseline.
+// a PoC dump (score.ts scoreRun) carries none of the phase-2 fields, so it stays comparable with the baseline.
 import type { MissReason, Origin } from 'romlift';
 
 import type { ListName } from './dataset.ts';
@@ -113,7 +113,7 @@ export interface BenchRow {
   readonly poc?: { readonly tp: number; readonly source?: PocSource };
   readonly staleExceptions?: readonly StaleException[];
   readonly baselineRows?: BaselineRows;
-  /** The parity digest of the run against the PoC's (romlift rows only; g2.poc-parity). */
+  /** The parity digest of the run against the PoC's (romlift rows only; the M1 parity of architecture §4.5). */
   readonly parity?: RowParity;
   /** The signatures family judged on the scored run (phase 6, romlift rows, when built signature files are present). */
   readonly signatures?: SignaturesMember;

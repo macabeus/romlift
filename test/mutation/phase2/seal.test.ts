@@ -1,4 +1,4 @@
-// Fault injection into the seal (g2.checks-fail, architecture §8.4 "Held-out runs", §8.6, §10, D25): on
+// Fault injection into the seal (inventory.test.ts, architecture §8.4 "Held-out runs", §8.6, §10, D25): on
 // the synthetic real tier with one sealed dataset, a clean `bench run` passes the provenance checks;
 // then a row of the sealed dataset injected into bench/results.json fails the heldout-rows check,
 // `bench adopt` on the sealed dataset exits 1 with its refusal and leaves the dataset as it was, and a

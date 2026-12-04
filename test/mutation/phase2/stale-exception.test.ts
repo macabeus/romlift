@@ -1,4 +1,4 @@
-// Fault injection into the stale-exception check (g2.checks-fail, architecture §8.3, §10): the exception
+// Fault injection into the stale-exception check (inventory.test.ts, architecture §8.3, §10): the exception
 // lists must stay exact, so a `labels` or `untyped` row the run no longer needs is a failure. On the
 // synthetic real tier, romlift's run is changed so that it no longer reports the listed false entry
 // (or no longer misses a listed label): the bench scorer reports the row in `staleExceptions`, the rule

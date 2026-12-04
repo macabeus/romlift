@@ -5,7 +5,10 @@
 // 99.94%. It's a benchmark row that we can improve later"): its rows that the dataset lists with a category
 // are accepted and printed, and its tp 8,631 of 8,636 is a floor (baseline-rows-verdict.ts); the record is
 // bound to tmc's ROM and ELF, and fails as stale when tmc is not a tuning dataset or its PoC reference is
-// not the PoC's own run of it (staleBenchmarkRows, as g2.poc-parity and g2.confirm-equals-discover do).
+// not the PoC's own run of it (staleBenchmarkRows). tmc's PoC row is committed in bench/baseline/poc-dump-rows.json
+// (D127).
+//
+// `bench run --json` runs once per `bench gates` run, shared with g2.entries, g2.extents and g3.readability (cx.npmShared, D127).
 //
 // Expected output, for the phase-2 lead to align (architecture §8.5):
 //   npm run bench -- run --json   exit 0; the last stdout line is romlift/bench-run@1; --json writes no
@@ -41,7 +44,7 @@ gate({
   inputs: ['roms', 'elfs'],
   needs: ['analyze', 'discover'],
   async run(cx) {
-    const run = await cx.npm('bench', ['run', '--json']);
+    const run = await cx.npmShared('bench', ['run', '--json']);
     if (run.code !== 0) throw new Error(`bench run --json exited ${run.code}:\n${tail(run)}`);
     const result = cx.lastJson<BenchRun>(run.stdout);
     if (result.schema !== 'romlift/bench-run@1') throw new Error(`bench run printed schema '${String(result.schema)}'`);

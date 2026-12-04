@@ -4,8 +4,493 @@
     "tmc": {
       "datasetDigest": "9d840f51d5cda239451b1aa3faadee12e2a37243a4639aa0ccf8159efd99e853",
       "rowDigest": "cbce3136f794b40d6c0ffbc9a31dbbe5b20be9474a25bac2215ca0057dc6d8cb",
-      "tp": 8582
+      "tp": 8582,
+      "row": {
+        "name": "tmc",
+        "sha1": "b4bd50e4131b027c334547b4524e2dbbd4227130",
+        "elfCommit": "6fb6dfb",
+        "elfFunctions": 8636,
+        "entries": 8589,
+        "startup": {
+          "end": "0x08000108",
+          "pieces": 2,
+          "elfFunctions": 1
+        },
+        "thumb": 8586,
+        "arm": 3,
+        "tp": 8582,
+        "precision": 0.9991850040749797,
+        "recall": 0.9937471051412691,
+        "misses": [
+          {
+            "addr": "0x08000288",
+            "name": "GetTileAtEntityPos",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x0800028C",
+            "name": "sub_080B19D8",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000290",
+            "name": "sub_080B19EC",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000294",
+            "name": "sub_080B19FC",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000298",
+            "name": "sub_080B1A04",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000E92",
+            "name": "sub_08000E92",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000F02",
+            "name": "_call_via_r8",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000F04",
+            "name": "_call_via_r9",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000F06",
+            "name": "_call_via_sl",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000F08",
+            "name": "_call_via_fp",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000F0A",
+            "name": "_call_via_ip",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000F0C",
+            "name": "_call_via_sp",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x08000F0E",
+            "name": "_call_via_lr",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x080043B0",
+            "name": "CreateSwampDrownFx",
+            "size": 0,
+            "reason": "inside-code",
+            "listed": false
+          },
+          {
+            "addr": "0x08007DCE",
+            "name": "sub_08007DCE",
+            "size": 0,
+            "reason": "inside-code",
+            "listed": false
+          },
+          {
+            "addr": "0x0801637C",
+            "name": "CreateDustFromScript",
+            "size": 0,
+            "reason": "unanchored",
+            "listed": false
+          },
+          {
+            "addr": "0x080AF3F0",
+            "name": "sub_080AF3F0",
+            "size": 0,
+            "reason": "inside-code",
+            "listed": true,
+            "category": "mixer-internal"
+          },
+          {
+            "addr": "0x080AF40E",
+            "name": "sub_080AF40E",
+            "size": 0,
+            "reason": "inside-code",
+            "listed": true,
+            "category": "mixer-internal"
+          },
+          {
+            "addr": "0x080AF6B0",
+            "name": "sub_080AF6B0",
+            "size": 0,
+            "reason": "inside-code",
+            "listed": true,
+            "category": "mixer-internal"
+          },
+          {
+            "addr": "0x080AF900",
+            "name": "sub_080AF900",
+            "size": 0,
+            "reason": "inside-code",
+            "listed": true,
+            "category": "split-after-returning-call"
+          },
+          {
+            "addr": "0x080B19CC",
+            "name": "arm_GetTileAtEntityPos",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1A0C",
+            "name": "arm_GetTileTypeRelativeToEntity",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1A60",
+            "name": "arm_GetTileTypeAtTilePos",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1A8C",
+            "name": "arm_GetActTileRelativeToEntity",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1AF0",
+            "name": "arm_GetCollisionDataRelativeTo",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1B54",
+            "name": "arm_GetActTileForTileType",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1B68",
+            "name": "arm_sub_080B1B68",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1B84",
+            "name": "arm_sub_080B1B84",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1BA4",
+            "name": "arm_sub_080B1BA4",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1BCC",
+            "name": "sub_080B1BCC",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1C54",
+            "name": "UpdateCollision",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1C7C",
+            "name": "arm_CollideAll",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1D98",
+            "name": "arm_CalcCollision",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1F30",
+            "name": "arm_sub_080B1F30",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1F5C",
+            "name": "arm_sub_080B1F5C",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1F88",
+            "name": "arm_sub_080B1F88",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1FA4",
+            "name": "arm_sub_080B1FA4",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B1FE4",
+            "name": "arm_sub_080B1FE4",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B201C",
+            "name": "IntrMain",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B20AC",
+            "name": "sub_080B20AC",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": true,
+            "category": "split-after-returning-call"
+          },
+          {
+            "addr": "0x080B20EC",
+            "name": "arm_CheckBits",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B2124",
+            "name": "arm_MakeFadeBuff256",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B21CC",
+            "name": "arm_UpdateEntities",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B227C",
+            "name": "arm_sub_080B227C",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B237C",
+            "name": "arm_CalcCollisionDirection",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B23F0",
+            "name": "arm_DrawEntities",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B2448",
+            "name": "sub_080B2448",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B2478",
+            "name": "ResolveOamDrawPriority",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B2534",
+            "name": "sub_080B2534",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B255C",
+            "name": "sub_080B255C",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B27F4",
+            "name": "sub_080B27F4",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B280C",
+            "name": "arm_DrawDirect",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B2874",
+            "name": "sub_080B2874",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          },
+          {
+            "addr": "0x080B299C",
+            "name": "sub_080B299C",
+            "size": 0,
+            "reason": "arm-unreached",
+            "listed": false
+          }
+        ],
+        "falseEntries": [
+          {
+            "addr": "0x080040F2",
+            "origin": "call",
+            "size": 118,
+            "listed": true,
+            "category": "local-subroutine"
+          },
+          {
+            "addr": "0x0800432A",
+            "origin": "call",
+            "size": 44,
+            "listed": true,
+            "category": "local-subroutine"
+          },
+          {
+            "addr": "0x08007DCC",
+            "origin": "gap-scan",
+            "size": 10,
+            "listed": false
+          },
+          {
+            "addr": "0x08008936",
+            "origin": "call",
+            "size": 12,
+            "listed": true,
+            "category": "local-subroutine"
+          },
+          {
+            "addr": "0x08008A60",
+            "origin": "tiled-hole",
+            "size": 6,
+            "listed": true,
+            "category": "unreached-tail"
+          },
+          {
+            "addr": "0x08008B30",
+            "origin": "tiled-hole",
+            "size": 8,
+            "listed": false
+          },
+          {
+            "addr": "0x080AF75E",
+            "origin": "call",
+            "size": 26,
+            "listed": true,
+            "category": "second-entry"
+          }
+        ],
+        "extents": {
+          "sized": 8388,
+          "agree": 8388,
+          "mismatches": []
+        },
+        "codeEnd": {
+          "found": "0x080B197A",
+          "elf": "0x080B299C",
+          "delta": -4130
+        },
+        "deterministic": true,
+        "datasetProblems": [
+          "tmc.labels: 0x080AF900 has unknown category split-after-returning-call",
+          "tmc.labels: 0x080B20AC has unknown category split-after-returning-call",
+          "tmc.untyped: 0x08008A60 has unknown category unreached-tail",
+          "tmc.untyped: 0x08008B2E has unknown category unreached-tail",
+          "tmc.untyped: 0x080AF75E has unknown category second-entry",
+          "tmc.untyped: 0x080B197C has unknown category pointer-entry",
+          "tmc.untyped: 0x080B1AA8 has unknown category pointer-entry",
+          "tmc.untyped: 0x080B1B0C has unknown category pointer-entry",
+          "tmc.untyped: 0x080B21B0 has unknown category pointer-entry",
+          "labels: 0x080B20AC is not inside a found function's code",
+          "untyped: 0x08008B2E is no longer reported; remove it from the list",
+          "untyped: 0x080B197C is no longer reported; remove it from the list",
+          "untyped: 0x080B1AA8 is no longer reported; remove it from the list",
+          "untyped: 0x080B1B0C is no longer reported; remove it from the list",
+          "untyped: 0x080B21B0 is no longer reported; remove it from the list",
+          "untyped: 0x080B2718 is no longer reported; remove it from the list",
+          "untyped: 0x080B27E4 is no longer reported; remove it from the list"
+        ],
+        "scaffold": {
+          "ok": true,
+          "summary": "1 pieces in asm/crt0.s, 8587 functions and 2319 gaps in 20 code module(s) (m4a: 2 functions, version 2001; m4a_2: 22 functions, version 2001; m4a_3: 8 functions, version 2001; m4a_4: 4 functions, version 2001; m4a_5: 1 functions, version 2001; m4a_6: 2 functions, version 2001; m4a_7: 1 functions, version 2001; m4a_8: 3 functions, version 2001; m4a_9: 12 functions, version 2001; libagbsyscall: 13 functions, version agb), 10 data symbols, data from 080B197C; 2 entries inside another function's extent were folded into it; regenerated: 1 pieces in asm/crt0.s, 8587 functions and 2319 gaps in 20 code module(s) (m4a: 2 functions, version 2001; m4a_2: 22 functions, version 2001; m4a_3: 8 functions, version 2001; m4a_4: 4 functions, version 2001; m4a_5: 1 functions, version 2001; m4a_6: 2 functions, version 2001; m4a_7: 1 functions, version 2001; m4a_8: 3 functions, version 2001; m4a_9: 12 functions, version 2001; libagbsyscall: 13 functions, version agb), 10 data symbols, data from 080B197C; 2 entries inside another function's extent were folded into it"
+        }
+      }
     }
   },
-  "schema": "romlift-bench/poc-dump-rows@1"
+  "schema": "romlift-bench/poc-dump-rows@2"
 }

@@ -2,14 +2,15 @@
 // names the file. The c-data fixture is initialised and built to its SHA-1 first (the control: the scaffold
 // alone links); then its overlay, a src/<module>.c that defines a `const` array, is copied over the project
 // as a decompiler would write it, and `make` must fail with the ldscript's ASSERT message
-//   src/<module>.c defines data; see AGENTS.md (romlift does not place C data yet)
-// for that module; the ROM the control built is removed first, and the failed link must not leave one.
+//   src/<module>.c defines data; see AGENTS.md (only read-only data is placed, in a data range: data_start)
+// for that module (core/model/c-data-assert.ts cDataAssertLine; the gate matches its first part,
+// `src/<module>.c defines data; see AGENTS.md`); the ROM the control built is removed first, and the failed link must not leave one.
 //
 // Interfaces, frozen by D74 (as in g4.e2e-fixtures, plus):
 //   bench/dataset/synthetic/c-data/overlay/src/<module>.c   the decompiled C file with its const array (p4-fixtures)
 //   ldscript.txt, per C module (p4-c-modules):
 //     .c_data_<module> (NOLOAD) : { *src/<module>.o(.rodata* .data* .bss* COMMON) }
-//     ASSERT(SIZEOF(.c_data_<module>) == 0, "src/<module>.c defines data; see AGENTS.md (romlift does not place C data yet)")
+//     ASSERT(SIZEOF(.c_data_<module>) == 0, "src/<module>.c defines data; see AGENTS.md (only read-only data is placed, in a data range: data_start)")
 import { createHash } from 'node:crypto';
 import { copyFile, cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';

@@ -85,6 +85,11 @@ export interface GateEntry {
   readonly verdict: string;
   readonly inputs: Readonly<Record<string, string>>;
   readonly detail: string;
+  /**
+   * The gate's wall time in milliseconds (D127), so the slowest gates of a real-tier run can be named. Absent only in an
+   * artifact written before D127, which `bench provenance` no longer accepts.
+   */
+  readonly ms?: number;
 }
 
 export interface Results {
@@ -97,7 +102,7 @@ export interface Results {
   readonly roms: readonly BenchRow[];
   /** The sealed held-out ROMs, counts and verdicts only. */
   readonly sealed?: readonly SealedEntry[];
-  /** The PoC-parity evidence (milestone M1, g2.poc-parity), kept as written once the run cannot recompute it. */
+  /** The PoC-parity evidence (milestone M1, test/local/poc-parity.test.ts), kept as written once the run cannot recompute it. */
   readonly parity?: ParityEvidence;
 }
 
@@ -493,11 +498,15 @@ function parseGateEntry(value: unknown, where: string): GateEntry {
   const inputs: Record<string, string> = {};
   if (isRecord(value['inputs']))
     for (const [k, v] of Object.entries(value['inputs'])) if (typeof v === 'string') inputs[k] = v;
+  const ms = value['ms'];
+  if (ms !== undefined && (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0))
+    fail(`${where}.ms`, 'must be a number of milliseconds');
   return {
     id: value['id'],
     verdict: value['verdict'],
     inputs,
     detail: typeof value['detail'] === 'string' ? value['detail'] : '',
+    ...(ms === undefined ? {} : { ms }),
   };
 }
 

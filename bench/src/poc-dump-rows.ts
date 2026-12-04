@@ -1,11 +1,13 @@
-// bench/baseline/poc-dump-rows.json (D60, review findings gate-honesty-r1-5 and code-quality-r1-4): the
-// PoC's own row of each tuning ROM revealed after the PoC baseline was pinned (tmc), pinned by content as
-// the baseline pins the rows of the five. That row is the ROM's PoC reference (g2.entries' floor,
-// g2.extents' lost, g2.baseline-rows' diffs), and it comes from a run of the pinned PoC source on the
-// dataset romlift handed it (ROMLIFT_POC_DATASET), so both are recorded: the digest of the dataset as
-// handed over and the digest of the row. `bench run` and `bench poc-check` refuse a dump whose dataset or
-// row differs from the pinned one; `export-poc --mode scored` checks a fresh dump against it and writes it
-// only with `--pin`, so the diff of this file in Git is the review of a new reference.
+// bench/baseline/poc-dump-rows.json (D60, review findings gate-honesty-r1-5 and code-quality-r1-4, D127): the
+// PoC's own row of each tuning ROM revealed after the PoC baseline was pinned (tmc), committed as the baseline
+// commits the rows of the five. That row is the ROM's PoC reference (g2.entries' floor, g2.extents' lost,
+// g2.baseline-rows' diffs), and it comes from a run of the pinned PoC source on the dataset romlift handed it
+// (ROMLIFT_POC_DATASET), so the file records the digest of the dataset as handed over, the row itself (without
+// POC_ROW_EXCLUDED) and its digest. `bench run` reads the row from here and refuses it when the dataset has changed
+// since it was pinned or the PoC source is no longer the pinned one; until D127 it read the row from the gitignored
+// dump bench/.local/poc/<rom>/scored.json, checked against the digest pinned here, so a clone without the dump had no
+// reference for tmc. `export-poc --mode scored` checks a fresh dump against this file and writes it only with
+// `--pin`, so the diff of this file in Git is the review of a new reference.
 import { join } from 'node:path';
 import { type JsonValue, canonicalJson, compareCodeUnits } from 'romlift';
 import { sha256Stream } from 'romlift/node';
@@ -15,7 +17,7 @@ import { type BenchContext, baselineDir } from './context.ts';
 import type { Dataset } from './dataset.ts';
 import { BenchError, exists, isRecord, prettyJson, readJson } from './files.ts';
 
-export const POC_DUMP_ROWS_SCHEMA = 'romlift-bench/poc-dump-rows@1';
+export const POC_DUMP_ROWS_SCHEMA = 'romlift-bench/poc-dump-rows@2';
 
 /** The PoC's own row is compared on everything but its volatile seconds and the signatures (phase 6). */
 export const POC_ROW_EXCLUDED: readonly string[] = ['seconds', 'signatures'];
@@ -27,6 +29,8 @@ export interface PinnedDumpRow {
   readonly rowDigest: string;
   /** The row's true positives, for the reader of the diff. */
   readonly tp: number;
+  /** The PoC's row itself, without POC_ROW_EXCLUDED: the ROM's PoC reference (D127). */
+  readonly row: JsonRecord;
 }
 
 export interface PocDumpRows {
@@ -77,6 +81,13 @@ export function pocRowDigest(row: JsonRecord): string {
   return sha256Stream(canonicalJson(withoutPaths(row, POC_ROW_EXCLUDED) as JsonValue));
 }
 
+/** The pinned entry of a PoC row: the row as committed (without POC_ROW_EXCLUDED), its digest and its tp. */
+export function pinnedDumpRow(datasetDigest: string, pocRow: JsonRecord): PinnedDumpRow {
+  const row = withoutPaths(pocRow, POC_ROW_EXCLUDED);
+  const tp = row['tp'];
+  return { datasetDigest, rowDigest: pocRowDigest(row), tp: typeof tp === 'number' ? tp : 0, row };
+}
+
 function hex64(value: unknown, where: string): string {
   if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value))
     throw new BenchError(`${where}: expected a sha256 in hex`);
@@ -91,12 +102,18 @@ export function parsePocDumpRows(value: unknown, where: string): PocDumpRows {
   const out: Record<string, PinnedDumpRow> = {};
   for (const name of Object.keys(roms).sort(compareCodeUnits)) {
     const r = roms[name];
-    if (!isRecord(r) || typeof r['tp'] !== 'number')
-      throw new BenchError(`${where}: roms.${name} must hold datasetDigest, rowDigest and tp`);
+    if (!isRecord(r) || typeof r['tp'] !== 'number' || !isRecord(r['row']))
+      throw new BenchError(`${where}: roms.${name} must hold datasetDigest, rowDigest, tp and row`);
+    const row = r['row'];
+    const rowDigest = hex64(r['rowDigest'], `${where}: roms.${name}.rowDigest`);
+    if (pocRowDigest(row) !== rowDigest)
+      throw new BenchError(`${where}: roms.${name}.row has digest ${pocRowDigest(row)}, rowDigest says ${rowDigest}`);
+    if (row['tp'] !== r['tp']) throw new BenchError(`${where}: roms.${name}.tp is not its row's tp`);
     out[name] = {
       datasetDigest: hex64(r['datasetDigest'], `${where}: roms.${name}.datasetDigest`),
-      rowDigest: hex64(r['rowDigest'], `${where}: roms.${name}.rowDigest`),
+      rowDigest,
       tp: r['tp'],
+      row,
     };
   }
   return {
@@ -115,7 +132,7 @@ export function pocDumpRowsText(doc: PocDumpRows): string {
   const roms: Record<string, PinnedDumpRow> = {};
   for (const name of Object.keys(doc.roms).sort(compareCodeUnits)) {
     const r = doc.roms[name];
-    if (r !== undefined) roms[name] = { datasetDigest: r.datasetDigest, rowDigest: r.rowDigest, tp: r.tp };
+    if (r !== undefined) roms[name] = { datasetDigest: r.datasetDigest, rowDigest: r.rowDigest, tp: r.tp, row: r.row };
   }
   return prettyJson({ pocSourceDigest: doc.pocSourceDigest, roms, schema: doc.schema });
 }
@@ -147,4 +164,28 @@ export function dumpRowMismatch(
   if (digest !== p.rowDigest)
     return `${d.name}: the PoC's row in the dump has digest ${digest.slice(0, 12)}…, the pinned one ${p.rowDigest.slice(0, 12)}…`;
   return undefined;
+}
+
+/**
+ * The committed PoC row of `d` (D127), or why it is not `d`'s reference: none is pinned, it is of another PoC source than
+ * the pinned one (bench/baseline/poc-source.json), or it was made on another dataset than `d` as it is now.
+ */
+export function committedPocRow(
+  d: Dataset,
+  pinned: PocDumpRows | undefined,
+  pinnedPocSourceDigest: string,
+): { readonly row: JsonRecord } | { readonly problem: string } {
+  const p = pinned?.roms[d.name];
+  if (pinned === undefined || p === undefined)
+    return { problem: `${d.name}: no pinned PoC row in bench/baseline/poc-dump-rows.json` };
+  if (pinned.pocSourceDigest !== pinnedPocSourceDigest)
+    return {
+      problem: `${d.name}: the pinned PoC row is of PoC source ${pinned.pocSourceDigest}, bench/baseline/poc-source.json pins ${pinnedPocSourceDigest}: re-pin with npm run export-poc -- --mode scored --pin`,
+    };
+  const now = pocDatasetDigest(d);
+  if (p.datasetDigest !== now)
+    return {
+      problem: `${d.name}: the pinned PoC row was made on dataset ${p.datasetDigest.slice(0, 12)}…, the dataset is now ${now.slice(0, 12)}…: re-pin with npm run export-poc -- --mode scored --pin`,
+    };
+  return { row: p.row };
 }

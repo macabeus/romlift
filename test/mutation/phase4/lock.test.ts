@@ -1,4 +1,4 @@
-// Fault injection into the project lock (g4.checks-fail, architecture §6.4 step 4, §10, D17): withProjectLock
+// Fault injection into the project lock (inventory.test.ts, architecture §6.4 step 4, §10, D17): withProjectLock
 // (src/shell/project/lock.ts) on temporary project directories. A second run on a locked project is
 // E_PROJECT_LOCKED, an error (a command exits `errors`, 1); a lock whose pid is gone on the same host is taken over
 // with W_STALE_LOCK; a lock from another host is never taken. Each fault is a source mutant of lock.ts (mutant.ts),

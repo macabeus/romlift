@@ -1,12 +1,14 @@
 // `bench gates [--require <n>] [--tier ci|real] [--dir <gates dir>]` (architecture §10, D29): runs every
 // gate test file with node --test, one at a time, collects the NDJSON verdict lines test/gates/gate.ts
-// appends to $ROMLIFT_GATE_REPORT, and prints every gate sorted by id with its verdict, detail and
-// input digests. With --require n it fails when a gate of phase <= n in the selected tier is pending,
+// appends to $ROMLIFT_GATE_REPORT, and prints every gate sorted by id with its verdict, time, detail and
+// input digests. The gate processes share one scratch directory, $ROMLIFT_GATE_SHARED, where a command that
+// several gates read (`bench run --json`, `bench speed --json`) is run once for the whole run (gate.ts
+// sharedResult, D127). With --require n it fails when a gate of phase <= n in the selected tier is pending,
 // fail or unavailable, or when a gate file of phase <= n that runs in that tier left no record. With
 // --tier real the records become the gate record of bench/results.json, unless a real-tier gate of a
 // landed phase (or of phase <= n) is `unavailable`: a run that could not see its inputs measured
-// nothing, so the committed record is kept and the run says so.
-import { mkdtemp, rm } from 'node:fs/promises';
+// nothing, so the committed record is kept and the run says so. Each record keeps the gate's wall time in ms.
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compareCodeUnits } from 'romlift';
@@ -19,7 +21,7 @@ import { runProcess } from './process.ts';
 import { readLanded } from './provenance.ts';
 
 export type Tier = 'ci' | 'real';
-const VERDICTS: ReadonlySet<string> = new Set(['pass', 'fail', 'pending', 'unavailable', 'historical']);
+const VERDICTS: ReadonlySet<string> = new Set(['pass', 'fail', 'pending', 'unavailable']);
 
 /** One line of the gate report, as test/gates/gate.ts formats it. */
 export interface GateReportLine {
@@ -30,6 +32,8 @@ export interface GateReportLine {
   readonly detail: string;
   readonly inputs: Readonly<Record<string, string>>;
   readonly missing: readonly string[];
+  /** The gate's wall time, rounded to the millisecond. */
+  readonly ms: number;
 }
 
 /** Parses the NDJSON report; the last record of an id wins. Malformed lines throw. */
@@ -60,6 +64,9 @@ export function parseGateReport(text: string): GateReportLine[] {
     const missing = Array.isArray(value['missing'])
       ? value['missing'].filter((m): m is string => typeof m === 'string')
       : [];
+    const ms = value['ms'];
+    if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0)
+      throw new BenchError(`gate report line ${i + 1} has no time (ms)`);
     byId.set(value['id'], {
       id: value['id'],
       phase: value['phase'],
@@ -68,6 +75,7 @@ export function parseGateReport(text: string): GateReportLine[] {
       detail: typeof value['detail'] === 'string' ? value['detail'] : '',
       inputs,
       missing,
+      ms: Math.round(ms),
     });
   }
   return Array.from(byId.values()).sort((a, b) => compareCodeUnits(a.id, b.id));
@@ -83,7 +91,7 @@ export function requireFailures(
   const failures: string[] = [];
   const recorded = new Set(records.map((r) => r.id));
   for (const r of records) {
-    if (r.phase <= require && r.tier === tier && r.verdict !== 'pass' && r.verdict !== 'historical')
+    if (r.phase <= require && r.tier === tier && r.verdict !== 'pass')
       failures.push(`${r.id} is ${r.verdict}: ${r.detail}`);
   }
   for (const f of files) {
@@ -99,12 +107,17 @@ export function blindRecords(records: readonly GateReportLine[], upTo: number): 
   return records.filter((r) => r.tier === 'real' && r.verdict === 'unavailable' && r.phase <= upTo);
 }
 
+/** A gate's time as printed: seconds with one decimal. */
+export function formatMs(ms: number): string {
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
 export function formatGateLine(r: GateReportLine): string {
   const inputs = Object.keys(r.inputs)
     .sort(compareCodeUnits)
     .map((k) => `${k}=${r.inputs[k] ?? ''}`)
     .join(' ');
-  return `${r.id.padEnd(32)} ${r.verdict.padEnd(11)} ${r.detail}${inputs === '' ? '' : `  [${inputs}]`}`;
+  return `${r.id.padEnd(32)} ${r.verdict.padEnd(11)} ${formatMs(r.ms).padStart(9)}  ${r.detail}${inputs === '' ? '' : `  [${inputs}]`}`;
 }
 
 export interface GatesOptions {
@@ -127,6 +140,8 @@ export async function runGates(cx: BenchContext, options: GatesOptions): Promise
   const files = await discoverGateFiles(options.dir);
   const scratch = await mkdtemp(join(tmpdir(), 'romlift-gates-'));
   const report = join(scratch, 'report.ndjson');
+  const shared = join(scratch, 'shared');
+  await mkdir(shared);
   let records: GateReportLine[] = [];
   let runnerOutput = '';
   try {
@@ -140,6 +155,7 @@ export async function runGates(cx: BenchContext, options: GatesOptions): Promise
           env: {
             ROMLIFT_GATE_TIER: options.tier,
             ROMLIFT_GATE_REPORT: report,
+            ROMLIFT_GATE_SHARED: shared,
             ROMLIFT_BENCH_ROOT: cx.benchRoot,
             ROMLIFT_POC: cx.pocRoot,
             NODE_TEST_CONTEXT: undefined,
@@ -168,7 +184,7 @@ export async function runGates(cx: BenchContext, options: GatesOptions): Promise
     } else {
       const real: GateEntry[] = records
         .filter((r) => r.tier === 'real')
-        .map((r) => ({ id: r.id, verdict: r.verdict, inputs: r.inputs, detail: r.detail }));
+        .map((r) => ({ id: r.id, verdict: r.verdict, inputs: r.inputs, detail: r.detail, ms: r.ms }));
       await writeResultsFile(options.resultsPath, { ...artifact, gates: { real } });
       options.log(`wrote ${real.length} real-tier gate record(s) into ${options.resultsPath}`);
     }

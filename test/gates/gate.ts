@@ -1,9 +1,6 @@
 // The gate framework (architecture §10, D29, D50). Every `test/gates/gN.<name>.test.ts` calls `gate()`
 // once; `gate()` registers one node:test test named by the gate id and decides its verdict:
 //
-//   historical   a PoC-parity gate once phase.json.landed >= historicalAfter whose `run` still returns:
-//                a frozen gate keeps running its own check (gateStep), and its failure makes the verdict
-//                `fail`
 //   pending      a name in `needs` is exported by none of romlift, romlift/node, romlift/internal and the
 //                instruction set, @match-kit/isa/armv4t (D121)
 //   unavailable  a declared local input (`inputs`, plus `realInputs` on the real tier) is missing or its
@@ -12,6 +9,9 @@
 //
 // Each recorded verdict is appended as one NDJSON line to $ROMLIFT_GATE_REPORT; `bench gates` parses
 // those lines, so their shape is frozen. The pure decisions are exported for test/unit/gates.
+//
+// The `historical` verdict (a PoC-parity gate frozen once its phase landed) was retired with g2.poc-parity, the one
+// gate that used it (D127).
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ export { byCodeUnit } from './order.ts';
 
 export type GateTier = 'ci' | 'real';
 export type GateInput = 'roms' | 'elfs' | 'objects' | 'poc' | 'toolchain';
-export type Verdict = 'pass' | 'fail' | 'pending' | 'unavailable' | 'historical';
+export type Verdict = 'pass' | 'fail' | 'pending' | 'unavailable';
 /** The phases that have gates; phase 5 was skipped by the owner and has none (D92). */
 export type GatePhase = 1 | 2 | 3 | 4 | 6;
 
@@ -45,12 +45,6 @@ export interface GateSpec {
    * in the ci tier and adds the local ROMs in the real tier, so its ci verdict must not need them.
    */
   readonly realInputs?: readonly GateInput[];
-  /**
-   * PoC-parity gates: recorded as `historical` instead of `pass` once this phase has landed. `run` still
-   * runs, and its failure still records `fail`, so landing cannot freeze a gate that was failing (D60,
-   * gate-honesty-r1-3, r2-1, code-quality-r0-6).
-   */
-  readonly historicalAfter?: 2;
   /** Throws on failure. */
   run(cx: GateContext): Promise<void>;
 }
@@ -116,6 +110,12 @@ export interface GateContext {
   exec(command: string, args: readonly string[], options?: ExecOptions): Promise<ExecResult>;
   /** `npm run --silent <script> -- <args>` in repoRoot with ROMLIFT_BENCH_ROOT and ROMLIFT_POC set. */
   npm(script: string, args?: readonly string[], options?: NpmOptions): Promise<ExecResult>;
+  /**
+   * `npm(script, args)`, run once per `bench gates` run: the first gate that asks runs it, and every later gate of the
+   * run that asks with the same script, arguments and input digests gets the same result (sharedResult, D127). A gate
+   * run on its own, outside `bench gates`, runs it itself.
+   */
+  npmShared(script: string, args?: readonly string[]): Promise<ExecResult>;
   /** Parses the last non-empty line of a command's output as JSON. */
   lastJson<T>(stdout: string): T;
   /** Parses every non-empty line of a command's NDJSON output. */
@@ -198,19 +198,10 @@ export interface InputCheck {
 }
 
 export type Precondition =
-  | { readonly verdict: 'historical'; readonly detail: string }
   | { readonly verdict: 'pending'; readonly detail: string; readonly missing: readonly string[] }
   | { readonly verdict: 'unavailable'; readonly detail: string; readonly missing: readonly string[] };
 
-type DecisionSpec = Pick<GateSpec, 'needs' | 'inputs' | 'historicalAfter'>;
-
-/** `historical` once the phase named by `historicalAfter` has landed. */
-export function decideHistorical(spec: DecisionSpec, landed: number): Precondition | undefined {
-  if (spec.historicalAfter !== undefined && landed >= spec.historicalAfter) {
-    return { verdict: 'historical', detail: `frozen since phase ${spec.historicalAfter} landed` };
-  }
-  return undefined;
-}
+type DecisionSpec = Pick<GateSpec, 'needs' | 'inputs'>;
 
 /** `pending` while a name in `needs` is exported by no entry point. */
 export function decidePending(spec: DecisionSpec, exported: ReadonlySet<string>): Precondition | undefined {
@@ -240,38 +231,15 @@ export function decideInputs(
   return undefined;
 }
 
-/** The whole precondition: `historical`, `pending`, `unavailable` in that order, or undefined to run. */
+/** The whole precondition: `pending`, then `unavailable`, or undefined to run. */
 export function decideVerdict(
   spec: DecisionSpec,
   facts: {
-    readonly landed: number;
     readonly exported: ReadonlySet<string>;
     readonly checks: Readonly<Partial<Record<GateInput, InputCheck>>>;
   },
 ): Precondition | undefined {
-  return (
-    decideHistorical(spec, facts.landed) ?? decidePending(spec, facts.exported) ?? decideInputs(spec, facts.checks)
-  );
-}
-
-/**
- * What the harness does once the precondition is known: record a `pending` or `unavailable` verdict
- * without running anything; else run `run`, recording `pass` when it returns, or `historical` for a frozen
- * gate, and `fail` when it throws, so a frozen gate's verdict still comes from its own check
- * (gate-honesty-r2-1, code-quality-r0-6).
- */
-export function gateStep(precondition: Precondition | undefined):
-  | {
-      readonly kind: 'record';
-      readonly verdict: 'pending' | 'unavailable';
-      readonly detail: string;
-      readonly missing: readonly string[];
-    }
-  | { readonly kind: 'run'; readonly onReturn: 'pass' | 'historical'; readonly detail?: string } {
-  if (precondition === undefined) return { kind: 'run', onReturn: 'pass' };
-  if (precondition.verdict === 'historical')
-    return { kind: 'run', onReturn: 'historical', detail: precondition.detail };
-  return { kind: 'record', verdict: precondition.verdict, detail: precondition.detail, missing: precondition.missing };
+  return decidePending(spec, facts.exported) ?? decideInputs(spec, facts.checks);
 }
 
 /** How a verdict shows in node:test: passed, skipped with `<verdict>: <detail>`, or failed. */
@@ -279,7 +247,7 @@ export function testOutcome(
   verdict: Verdict,
   detail: string,
 ): { readonly kind: 'pass' } | { readonly kind: 'skip'; readonly message: string } | { readonly kind: 'fail' } {
-  if (verdict === 'pass' || verdict === 'historical') return { kind: 'pass' };
+  if (verdict === 'pass') return { kind: 'pass' };
   if (verdict === 'pending' || verdict === 'unavailable') return { kind: 'skip', message: `${verdict}: ${detail}` };
   return { kind: 'fail' };
 }
@@ -911,17 +879,73 @@ function message(error: unknown): string {
 }
 
 /**
- * The problem of a bench row with no PoC reference (`poc.source` 'none': no baseline row and no PoC dump),
- * shared by g2.entries, g2.extents and g2.baseline-rows, which must fail rather than judge against a
- * vacuous 0; undefined when the row has one.
+ * The problem of a bench row with no PoC reference (`poc.source` 'none': no row in the PoC baseline and no committed PoC
+ * row in bench/baseline/poc-dump-rows.json), shared by g2.entries, g2.extents and g2.baseline-rows, which must fail rather
+ * than judge against a vacuous 0; undefined when the row has one.
  */
 export function noPocReference(
   rom: { readonly name: string; readonly poc?: { readonly source?: string } },
   what = '',
 ): string | undefined {
   return rom.poc?.source === 'none'
-    ? `${rom.name}: no PoC reference (no baseline row and no PoC dump)${what}: run npm run export-poc -- --mode scored`
+    ? `${rom.name}: no PoC reference (no baseline row and no committed PoC row)${what}: pin one with npm run export-poc -- --mode scored --pin`
     : undefined;
+}
+
+/**
+ * The directory `bench gates` gives its gate processes for the results they share (D127): created empty for one run and
+ * removed after it, so nothing outlives the sources and inputs that run judged. Unset when a gate runs on its own.
+ */
+export const SHARED_DIR_ENV = 'ROMLIFT_GATE_SHARED';
+
+/**
+ * The key of a shared result: the command with its arguments, and the digests of the inputs the gate checked (`roms`,
+ * `elfs`, …), so two gates share a result only when they ran the same command on the same inputs.
+ */
+export function sharedKey(command: readonly string[], inputs: Readonly<Record<string, string>>): string {
+  const sorted = Object.keys(inputs)
+    .sort(byCodeUnit)
+    .map((k) => [k, inputs[k] ?? '']);
+  return createHash('sha256')
+    .update(JSON.stringify({ command, inputs: sorted }))
+    .digest('hex');
+}
+
+function isExecResult(value: unknown): value is ExecResult {
+  return (
+    isRecord(value) &&
+    typeof value['code'] === 'number' &&
+    typeof value['stdout'] === 'string' &&
+    typeof value['stderr'] === 'string'
+  );
+}
+
+/**
+ * `run`'s result, computed once per `dir` and `key`: the first caller runs it and writes the result to `<dir>/<key>.json`
+ * under a lock, and every later caller, in this process or another gate's, reads that file. A nonzero exit is shared
+ * like any other result, so each gate judges exactly what it would have judged running the command itself. Without a
+ * directory (a gate run outside `bench gates`) `run` runs every time.
+ */
+export async function sharedResult(
+  dir: string | undefined,
+  key: string,
+  run: () => Promise<ExecResult>,
+): Promise<ExecResult> {
+  if (dir === undefined || dir === '') return run();
+  return withLock(`shared-${key}`, async () => {
+    const file = path.join(dir, `${key}.json`);
+    let cached: unknown;
+    try {
+      cached = JSON.parse(await readFile(file, 'utf8'));
+    } catch {
+      cached = undefined;
+    }
+    if (isExecResult(cached)) return cached;
+    const result = await run();
+    await mkdir(dir, { recursive: true });
+    await writeFile(file, JSON.stringify(result));
+    return result;
+  });
 }
 
 /**
@@ -965,15 +989,10 @@ export function gate(spec: GateSpec): void {
     try {
       environment ??= loadEnvironment();
       env = await environment;
-      precondition = decideHistorical(spec, env.landed);
-      if (precondition === undefined) {
-        exportsLoaded ??= loadExports();
-        exported = await exportsLoaded;
-        if (exported.error !== undefined && spec.needs.length > 0) throw new Error(exported.error);
-        precondition = decidePending(spec, exported.names);
-      } else {
-        exported = { names: new Set(), values: new Map() };
-      }
+      exportsLoaded ??= loadExports();
+      exported = await exportsLoaded;
+      if (exported.error !== undefined && spec.needs.length > 0) throw new Error(exported.error);
+      precondition = decidePending(spec, exported.names);
       if (precondition === undefined) {
         const declared = inputsFor(spec, selected);
         const checks: Partial<Record<GateInput, InputCheck>> = {};
@@ -989,15 +1008,28 @@ export function gate(spec: GateSpec): void {
       throw error;
     }
 
-    // A historical gate still runs `run`, and records `historical` when it holds.
-    const step = gateStep(precondition);
-    if (step.kind === 'record') {
-      const outcome = testOutcome(record(step.verdict, step.detail, step.missing), step.detail);
+    if (precondition !== undefined) {
+      const outcome = testOutcome(
+        record(precondition.verdict, precondition.detail, precondition.missing),
+        precondition.detail,
+      );
       if (outcome.kind === 'skip') t.skip(outcome.message);
       return;
     }
 
     const temporary: string[] = [];
+    const npm = (script: string, args: readonly string[] = [], options: NpmOptions = {}): Promise<ExecResult> => {
+      const npmEnv: Record<string, string> = {
+        ROMLIFT_BENCH_ROOT: env.benchRoot,
+        ROMLIFT_POC: env.pocRoot,
+        ...options.env,
+      };
+      const execOptions: ExecOptions =
+        options.timeoutMs === undefined
+          ? { cwd: env.repoRoot, env: npmEnv }
+          : { cwd: env.repoRoot, env: npmEnv, timeoutMs: options.timeoutMs };
+      return exec('npm', ['run', '--silent', script, '--', ...args], execOptions);
+    };
     const cx: GateContext = {
       tier: selected,
       repoRoot: env.repoRoot,
@@ -1012,17 +1044,10 @@ export function gate(spec: GateSpec): void {
         return exported.values.get(name) as T;
       },
       exec,
-      npm(script, args = [], options = {}) {
-        const npmEnv: Record<string, string> = {
-          ROMLIFT_BENCH_ROOT: env.benchRoot,
-          ROMLIFT_POC: env.pocRoot,
-          ...options.env,
-        };
-        const execOptions: ExecOptions =
-          options.timeoutMs === undefined
-            ? { cwd: env.repoRoot, env: npmEnv }
-            : { cwd: env.repoRoot, env: npmEnv, timeoutMs: options.timeoutMs };
-        return exec('npm', ['run', '--silent', script, '--', ...args], execOptions);
+      npm,
+      npmShared(script, args = []) {
+        const key = sharedKey(['npm', script, ...args], inputs);
+        return sharedResult(process.env[SHARED_DIR_ENV], key, () => npm(script, args));
       },
       lastJson,
       jsonLines,
@@ -1047,7 +1072,6 @@ export function gate(spec: GateSpec): void {
     } finally {
       for (const dir of temporary) await rm(dir, { recursive: true, force: true });
     }
-    if (step.onReturn === 'historical') record('historical', [step.detail ?? '', ...notes].join('; '), []);
-    else record('pass', notes.join('; '), []);
+    record('pass', notes.join('; '), []);
   });
 }

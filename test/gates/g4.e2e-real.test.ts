@@ -1,7 +1,9 @@
 // g4.e2e-real (architecture §1, §8.4 "Scaffold", §13, R1): in a directory that holds only the ROM,
 // `romlift init <rom> && ./setup.sh && make` ends at the ROM's SHA-1 with no file edited by hand, on all six
-// tuning ROMs (D60: the roadmap's "five" reads as the six since tmc's reveal, D62 h, D74). Sealed held-out ROMs run the same command and report counts only (how many reach their
-// SHA-1); nothing of their output is printed or recorded, and they do not decide the verdict.
+// tuning ROMs (D60: the roadmap's "five" reads as the six since tmc's reveal, D62 h, D74). The sealed held-out ROMs are
+// built the same way by `bench run --scaffold`, whose sealed entries in bench/results.json record each step's exit and
+// whether the SHA-1 matched (counts only); this gate built them again and counted them without letting them decide its
+// verdict until D127 dropped that repetition.
 //
 // Interfaces, frozen by D74 (as in g4.e2e-fixtures):
 //   romlift init <rom> --json                            exit 0; NDJSON, last line {"type":"summary",...}
@@ -90,16 +92,15 @@ interface Runner {
   readonly bin: string;
 }
 
-/** init, setup.sh and make; returns the failure (with output unless `sealed`), or undefined at the SHA-1. */
+/** init, setup.sh and make; returns the failure with its output, or undefined at the SHA-1. */
 async function build(
   cx: GateContext,
   runner: Runner,
   dataset: DatasetRef,
   dir: string,
   agbcc: string | undefined,
-  sealed: boolean,
 ): Promise<string | undefined> {
-  const shown = (run: ExecResult): string => (sealed ? '(output withheld: sealed)' : `\n${tail(run)}`);
+  const shown = (run: ExecResult): string => `\n${tail(run)}`;
   const cli = runner.bin;
   await mkdir(dir, { recursive: true });
   await copyFile(path.resolve(cx.benchRoot, dataset.rom), path.join(dir, ROM_FILE));
@@ -123,15 +124,12 @@ async function build(
   if ((await readFile(path.join(dir, 'romlift.toml'), 'utf8')) !== toml) return 'setup.sh or make changed romlift.toml';
   const target = await sha1File(dir);
   if (target === undefined) return 'the project has no single <name>.sha1 in sha1sum format';
-  if (target.sha1 !== dataset.sha1)
-    return sealed
-      ? 'the .sha1 file records another SHA-1'
-      : `the .sha1 file records ${target.sha1}, the dataset ${dataset.sha1}`;
+  if (target.sha1 !== dataset.sha1) return `the .sha1 file records ${target.sha1}, the dataset ${dataset.sha1}`;
   const built = path.join(dir, target.file);
   if (!(await exists(built))) return 'make built no ROM';
   const actual = sha1(await readFile(built));
   if (actual === dataset.sha1) return undefined;
-  return sealed ? 'the built ROM differs' : `make built SHA-1 ${actual}, expected ${dataset.sha1}`;
+  return `make built SHA-1 ${actual}, expected ${dataset.sha1}`;
 }
 
 gate({
@@ -154,7 +152,7 @@ gate({
     };
     for (const dataset of cx.datasets) {
       const dir = path.join(base, 'tuning', dataset.name);
-      const failure = await build(cx, source, dataset, dir, agbcc, false);
+      const failure = await build(cx, source, dataset, dir, agbcc);
       if (failure !== undefined) problems.push(`${dataset.name}: ${failure}`);
       else cx.note(`${dataset.name} reaches ${dataset.sha1}`);
       await remember(dir);
@@ -168,20 +166,10 @@ gate({
         dataset,
         path.join(base, 'packed', 'install', 'projects', dataset.name),
         agbcc,
-        false,
       );
       if (failure !== undefined) problems.push(`${dataset.name} from the tarball: ${failure}`);
       else cx.note(`${dataset.name} reaches ${dataset.sha1} from the installed tarball`);
     }
-    let sealedOk = 0;
-    for (let i = 0; i < cx.sealed.length; i++) {
-      const dataset = cx.sealed[i];
-      if (dataset === undefined) continue;
-      if ((await build(cx, source, dataset, path.join(base, 'sealed', String(i)), agbcc, true)) === undefined)
-        sealedOk++;
-    }
-    if (cx.sealed.length > 0)
-      cx.note(`sealed: ${sealedOk} of ${cx.sealed.length} held-out ROMs reach their SHA-1 (counts only)`);
     if (problems.length > 0) throw new Error(`end to end on the tuning ROMs: ${problems.join(' | ')}`);
     cx.note(
       `all ${cx.datasets.length} tuning ROMs reach their SHA-1 from init, setup.sh and make, from the source tree and from the installed tarball`,

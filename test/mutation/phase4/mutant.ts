@@ -1,4 +1,4 @@
-// Source mutants for the phase-4 mutation tests of the lock and the journal (g4.checks-fail, architecture §6.4,
+// Source mutants for the phase-4 mutation tests of the lock and the journal (inventory.test.ts, architecture §6.4,
 // §10). A checker here is a module of the shell or the write plan itself, so a fault is injected into its source: a
 // mutant is a copy of one or more source files with one exact text replaced, written to a temporary directory with
 // its relative imports turned into absolute file URLs. The test file is then run again in a child process whose

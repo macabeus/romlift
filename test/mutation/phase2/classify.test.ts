@@ -1,4 +1,4 @@
-// Fault injection into the held-out classifier (g2.checks-fail, architecture §8.4 "Held-out runs", §10,
+// Fault injection into the held-out classifier (inventory.test.ts, architecture §8.4 "Held-out runs", §10,
 // D25): a split the analysis should make is suppressed, and the classifier must call the resulting miss
 // `glued`, which fails the sealed ROM. The fault is real: the committed unreferenced-leaf fixture is
 // analysed with gap.forward-chain disabled (the only rule that finds its Leaf), and the classifier input

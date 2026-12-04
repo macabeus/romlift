@@ -13,12 +13,11 @@ built, who owns which file, and the exact exit commands of each phase are in [ro
 It starts from what a user runs and from the six gates of the plan, and works back to the modules.
 Four principles drive it:
 
-- **Every gate is an executable test from the first commit.** A gate reports one of five verdicts:
-  `pass`, `fail`, `pending` (its exports are not public yet), `unavailable` (a local input such as a
-  ROM, an ELF or the PoC checkout is missing; the input is named) and `historical` (a PoC-parity gate
-  frozen after phase 2 lands, its evidence committed; its `run` still runs and fails the gate when its
-  check fails). A phase lands when every gate of that phase and
-  of all earlier phases is `pass` or `historical` on both tiers (D29, D50).
+- **Every gate is an executable test from the first commit.** A gate reports one of four verdicts:
+  `pass`, `fail`, `pending` (its exports are not public yet) and `unavailable` (a local input such as a
+  ROM, an ELF or the PoC checkout is missing; the input is named). A phase lands when every gate of that phase and
+  of all earlier phases is `pass` on both tiers (D29, D50). A fifth, `historical`, froze the one PoC-parity gate
+  after phase 2 landed, until D127 retired that gate and the verdict with it.
 - **Nothing ships before its phase.** A command, a TOML key or a writer appears in the phase that
   gates it. Nothing is stubbed early.
 - **The core is pure.** Bytes and plain data in, plain data out. Files, processes, clocks, hashing and
@@ -41,7 +40,7 @@ extent and code-end gates of §8. Requirements R1–R9 of the plan apply unchang
 | R3 | One TOML; `generate` never writes it | `generate` runs in confirm mode and takes every name, extent and border from the TOML (D8, D9); `g4.no-toml-write` |
 | R4 | Generated `.s` regenerated and gitignored; two runs identical | one emission stream, one write plan, a manifest (§6.3, §6.4); `g3.tree-determinism` with a varied environment (D30); the scaffold's `.gitignore` ignores every generated root and a fresh clone or worktree gets the tree from `setup.sh`'s duty 5 (the owner's answer to phase-4 Q9, D79 b; `g4.worktree`) |
 | R5 | Byte-exact, self-checked, proven by the build | four self-checks before any write, including the text-layout check that re-reads every emitted file (§6.4, D49); the link of `g3.link`; the SHA-1 after `make` |
-| R6 | No ROM-specific constant in code | every analysis constant is a named `CompilerProfile` field and the rule order is profile data (D12); per-ROM facts live in the TOML; `g2.second-profile` |
+| R6 | No ROM-specific constant in code | every analysis constant is a named `CompilerProfile` field and the rule order is profile data (D12); per-ROM facts live in the TOML; a second profile runs on every fixture (`test/unit/fixtures/analysis.test.ts`, `g2.second-profile` until D127) |
 | R7 | Pure core, small modules, typed boundaries | four layers, one file per rule, ESLint with `eslint.config.js` and `lint/` (D3, D5, D7, D117); `g1.architecture` |
 | R8 | Agent-friendly | no prompts, NDJSON diagnostics, `explain`; `g4.cli-contract`, `g4.worktree` |
 | R9 | `generate` touches C only on `INCLUDE_ASM` lines | `reconciled` file ownership: `TextEdit`s only (§6.3), `g6.reconciler` |
@@ -54,10 +53,10 @@ that make each gate pass are in [roadmap.md](roadmap.md).
 
 | Phase | Delivers | Gate test ids |
 | --- | --- | --- |
-| 1 Decoder | ISA table, decoder, encoder, formatter, parser, raw fallback, the shared assembler dialect, bench harness over the PoC's runs, all gate files | `g1.architecture`, `g1.runtime-deps`, `g1.thumb-roundtrip`, `g1.bl-sample`, `g1.arm-sample`, `g1.encoder-agrees`, `g1.context-corpus`, `g1.bench-harness`, `g1.dataset-elf`, `g1.provenance`, `g1.checks-fail` |
-| 2 Analysis | Rules, the driver ported from the PoC's control flow, the profile, `explain` (analysis part), fixtures, held-out runs | `g2.poc-parity`, `g2.baseline-rows`, `g2.entries`, `g2.extents`, `g2.code-end`, `g2.no-unreviewed`, `g2.confirm-equals-discover`, `g2.determinism`, `g2.synthetic-analysis`, `g2.rule-registry`, `g2.rule-coverage`, `g2.vocabulary-emitted`, `g2.second-profile`, `g2.held-out`, `g2.speed`, `g2.regression`, `g2.checks-fail` |
-| 3 Emission | Model, module inference without libraries, printer-driven writers, write plan, the model's NDJSON | `g3.self-check`, `g3.text-layout`, `g3.raw-link`, `g3.link`, `g3.readability`, `g3.tree-determinism`, `g3.golden-writers`, `g3.speed-budget`, `g3.large-rom`, `g3.checks-fail` |
-| 4 One shot | Config on disk, scaffold, C stubs, per-module compilers, `init`, `generate`, `update` | `g4.e2e-fixtures`, `g4.e2e-real`, `g4.packed-e2e`, `g4.generate-idempotent`, `g4.toml-mutations`, `g4.no-toml-write`, `g4.worktree`, `g4.toml-canonical`, `g4.c-data-fails-loud`, `g4.multi-compiler`, `g4.cli-contract`, `g4.checks-fail` |
+| 1 Decoder | ISA table, decoder, encoder, formatter, parser, raw fallback, the shared assembler dialect, bench harness over the PoC's runs, all gate files | `g1.architecture`, `g1.runtime-deps`, `g1.corpus`, `g1.provenance` |
+| 2 Analysis | Rules, the driver ported from the PoC's control flow, the profile, `explain` (analysis part), fixtures, held-out runs | `g2.baseline-rows`, `g2.entries`, `g2.extents`, `g2.confirm-equals-discover`, `g2.determinism`, `g2.rule-registry`, `g2.rule-coverage`, `g2.vocabulary-emitted`, `g2.held-out`, `g2.speed`, `g2.regression` |
+| 3 Emission | Model, module inference without libraries, printer-driven writers, write plan, the model's NDJSON | `g3.raw-link`, `g3.link`, `g3.readability`, `g3.tree-determinism`, `g3.golden-writers`, `g3.speed-budget`, `g3.large-rom` |
+| 4 One shot | Config on disk, scaffold, C stubs, per-module compilers, `init`, `generate`, `update` | `g4.e2e-fixtures`, `g4.e2e-real`, `g4.packed-e2e`, `g4.generate-idempotent`, `g4.toml-mutations`, `g4.no-toml-write`, `g4.worktree`, `g4.toml-canonical`, `g4.c-data-fails-loud`, `g4.multi-compiler`, `g4.cli-contract` |
 | 5 Migration | Skipped by the owner (D92, "We don't need it. Skip phase 5"): it never runs or lands; legacy import and the Klonoa switch-over are dropped, and rename, the reconciler, `expected/`, `objdiff.json`, the C data ranges and the objdiff gate move to phase 6 | none (skipped, D92) |
 | 6 Evidence | Signatures (build, match, propose), serial and BIOS-stub signatures, the proposal screen, code run from RAM through hand-written `runs_at` overrides (the gba-kit trace is dropped, D91), full `explain`; from phase 5 (D92) the reconciler and `rename`, `expected/`, `objdiff.json`, matchings, C data ranges and the objdiff gate | `g6.signatures-judged`, `g6.signatures-rebuild`, `g6.signatures-heldout`, `g6.signatures-loo`, `g6.no-heldout-references`, `g6.ram-code-mapped`, `g6.evidence-conflict`, `g6.explain-coverage`, `g6.reconciler`, `g6.rename`, `g6.expected-bytes`, `g6.objdiff`, `g6.c-data-ranges`, `g6.build-flags` |
 
@@ -246,7 +245,8 @@ romlift/
     dataset/real/<rom>.json         tuning and held-out datasets (§8.2)
     dataset/synthetic/<name>/       fixture sources, build.mk, expect.json, build/ (committed)
     baseline/                       poc-2026-10-16.json (the PoC's rows), poc-dump-rows.json (the pinned PoC
-                                    rows of ROMs revealed later, D60), poc-digests.json, poc-source.json,
+                                    rows of ROMs revealed later, D60, committed whole since D127),
+                                    poc-digests.json, poc-source.json,
                                     accepted-diffs.json, speed.json, objdiff-ceiling.json (g6.objdiff's
                                     ceilings, D102)
     overrides/                      klonoa.json: the hand-written [[overrides]] of a tuning ROM's RAM code, which
@@ -258,11 +258,11 @@ romlift/
     golden/                         printer, writers, config serializer and patcher, reconciler, explain
     corpus/                         generate.ts (the as round-trip corpus driver over runCorpus; output never
                                     committed; imports only the entry points and bench/src/args.ts, D55)
-    mutation/                       fault injection into every checker (§10); phase1/architecture.test.ts, one fault per lint rule
+    mutation/                       fault injection into every checker (§10); phase1/architecture.test.ts, one fault per lint rule;
+                                    inventory.test.ts, the files each phase must keep (D127)
     gates/                          g1.*.test.ts … g6.*.test.ts, gate.ts, phase.json, and the pure helpers the
                                     gates call and test/unit/gates tests: held-out-verdict.ts (g2.held-out's
-                                    cross-ROM verdict and the D60 waiver), poc-parity-check.ts
-                                    (g2.poc-parity's one check, run before and after landing),
+                                    cross-ROM verdict and the D60 waiver),
                                     baseline-rows-verdict.ts, confirm-differences.ts, dataset-binding.ts
                                     (the tmc scopings' binding, D61 f), speed-verdict.ts (g2.speed's
                                     verdict, D78 e), order.ts (byCodeUnit)
@@ -1075,8 +1075,10 @@ export function profileById(id: ProfileId): CompilerProfile | undefined;
 `maxTargetSpan` 0x10000, `minHoles` 8, `holeShift` 4, `pointerTableRun` 3, `tinyFunctionInsns` 3,
 `backwardWindow` 4096, `fillSlack` 3, `armFrontPoolWords` 16, and so on) and the PoC's slot orders.
 Rules read the profile only through `v.profile`; the lint (`lint/edges.ts`) forbids a rule file to import
-`agbcc.ts` or `registry.ts`. `g2.second-profile` builds a dummy profile in `test/helpers/` with different
-numbers and a reordered `validity` slot, and requires it to typecheck and run on every fixture.
+`agbcc.ts` or `registry.ts`. `test/unit/fixtures/analysis.test.ts` builds a dummy profile (`test/helpers/` and one
+derived from agbcc through the entry points) with different numbers and a reordered `validity` slot, and requires it to
+run on every fixture; `tsc` over the repository (`test/architecture.test.ts`) typechecks it (`g2.second-profile` until
+D127 folded it into `npm test`).
 
 The profile also says how the compiler's optimisation levels show in its code (D126): `setsFramePointer` and
 `levelIdiomAt`, with `buildLevels`, are read by `core/workflow/build-flags.ts` to infer a C module's build flags, never
@@ -1119,7 +1121,9 @@ over the sorted list. `bench/tools/export-poc.ts` refuses to run when the checko
 
 - `scored.json` (phase 1): the bench's `ScoredRun` (entries, modes, extents, origins, miss diagnoses,
   code end), the PoC's scaffold built with `make` and its SHA-1 verdict, and a second run's digest for
-  determinism;
+  determinism. `--pin` commits the scored row of a ROM revealed after the baseline (tmc) into
+  `bench/baseline/poc-dump-rows.json`, which is what `bench run` compares tmc's row with (D127; it read the
+  gitignored dump until then). Nothing else reads the dump since D127 retired `bench poc-check` and `g1.bench-harness`;
 - `parity.json` (phase 2): the parity view, the canonical JSON of the fields both implementations produce:
   per function the entry, mode, extent, code end, code spans, pools, tables, far jumps, never-returning
   sites and origin; the claim runs; the startup region; the code end. Its sha256 per ROM is committed in
@@ -1143,7 +1147,7 @@ is still written and re-read through its validating reader; nothing replays it.
 
 1. **M1 Parity.** `worklist: 'poc-lifo'`, `cache: 'epoch'`, no oracle: the parity view of each tuning
    ROM hashes to the committed PoC digest, and `bench run` reproduces `bench/baseline/poc-2026-10-16.json`
-   row for row (`g2.poc-parity`).
+   row for row (`g2.poc-parity`, retired by D127; `test/local/poc-parity.test.ts` checks the committed evidence).
 2. **M2 Performance, profile-driven** (D13). `bench run --cpu-prof <rom>` writes the top self-time
    functions. Step (a): compute `codeEnd`, `end` and the extent once per immutable reading. The review
    measured the PoC with `node --cpu-prof`: on sa3, `looksLikePointerTable` takes 17.35 s of 18.6 s
@@ -1176,24 +1180,20 @@ when the dataset lists it with a category (a `labels` or `untyped` row), and is 
 unlisted or uncategorised row and a stale accepted diff still fail; and its tp 8,631 of 8,636 (recall
 99.94%) is a floor. The five original ROMs are judged exactly as above.
 
-The tmc scopings (`BENCHMARK_ROWS` here and `SCOPED_OUT` of `g2.poc-parity` below; `KNOWN_DIFFERENCES` of §4.2
-until D114 removed it) are one mechanism (D61 f, `test/gates/dataset-binding.ts`): each holds tmc by name, ROM SHA-1 and ELF
+The tmc scopings (`BENCHMARK_ROWS` here; `SCOPED_OUT` of `g2.poc-parity` until D127 retired that gate, and
+`KNOWN_DIFFERENCES` of §4.2 until D114 removed it) are one mechanism (D61 f, `test/gates/dataset-binding.ts`): each holds tmc by name, ROM SHA-1 and ELF
 SHA-256 as the owner's answers were given on (`TMC_AT_D61`, pinned to `bench/dataset/real/tmc.json` by
 `test/unit/gates/dataset-binding.test.ts`), as `g2.held-out`'s waiver holds the sealed pair. A dataset of
 that name with another ROM or ELF ends the scoping, which fails as stale, and tmc is judged as without it;
 a record whose ROM is not a tuning dataset fails as stale too, and so does a benchmark row whose ROM's PoC
 reference is not the pinned PoC's own run of it (`staleBenchmarkRows`).
 
-`'poc-lifo'` was deleted by the phase-2 integration and the oracle in its fix round (D59); `g2.poc-parity`
-checks the committed evidence (the digests and the lockstep summary in `results.json`, tied to the commit
-it names) and becomes `historical` when phase 2 lands. It is never re-run. One check
-(`test/gates/poc-parity-check.ts` `parityCheck`) decides it before and after landing: once historical the
-harness still runs the gate's `run` and records `historical` only when it passes, so raising `phase.json`
-cannot freeze a fail (D60, gate-honesty-r1-3, r2-1; a separate `historicalCheck` was removed in fix round 1
-of D61, code-quality-r0-6). Its scope is the five ROMs of the
-M1 evidence: the owner's answer to Q1 of phase-2.md (D61 c), "Keep tmc as 99.94%. It's a benchmark row that
-we can improve later", scopes tmc out (its M1 evidence cannot exist: the lockstep ran under `poc-lifo`
-before tmc was revealed), and the gate prints "tmc: not applicable, no M1 lockstep run".
+`'poc-lifo'` was deleted by the phase-2 integration and the oracle in its fix round (D59). `g2.poc-parity`
+checked the committed evidence (the digests and the lockstep summary in `results.json`, tied to the commit
+it names) and was `historical` once phase 2 landed, its `run` still running (D60, D61 c: scoped to the five
+ROMs of the M1 evidence, tmc not applicable). D127 retired it: the evidence it read is frozen, and
+`test/local/poc-parity.test.ts` and `poc-lockstep.test.ts` check the same digests, rows, lockstep sets and the
+evidence's commit (an ancestor of HEAD) on every `npm run test:local`.
 
 ## 5. The printer
 
@@ -1244,13 +1244,14 @@ the dialect preamble. For each case, labels are defined at the computed targets 
   covered exhaustively and the ones covered only by sampling.
 
 The corpus is assembled with `arm-none-eabi-as` and compared byte for byte. Assertions: every printed
-mnemonic assembles to its original bytes (`g1.thumb-roundtrip`, `g1.bl-sample`, `g1.arm-sample`),
-`assemble` agrees with `as` on every printed text (`g1.encoder-agrees`), and every address-dependent form
-agrees at both alignments and every extreme (`g1.context-corpus`). The corpus text is never committed; the
+mnemonic assembles to its original bytes, `assemble` agrees with `as` on every printed text, and every
+address-dependent form agrees at both alignments and every extreme (`g1.corpus`, one gate for the five
+checks `g1.thumb-roundtrip`, `g1.bl-sample`, `g1.arm-sample`, `g1.encoder-agrees` and `g1.context-corpus`
+made until D127). The corpus text is never committed; the
 summary (round-trip share, raw count per `RawReason`, coverage classes) goes to the printer family of
 `bench/results.json`. CI runs it on Ubuntu's apt binutils (D108). The same check on whole writer output (a Thumb function at
-2-mod-4, ARM after `bx pc`, a pool after `.align 2, 0`) runs from phase 3 as part of `g3.text-layout` and
-`g3.link`.
+2-mod-4, ARM after `bx pc`, a pool after `.align 2, 0`) runs from phase 3 as part of `g3.link` (with
+`g3.text-layout` until D127).
 
 **Printing beyond one instruction** (`core/emit/print/`):
 
@@ -2175,8 +2176,8 @@ dataset concern, and live in `bench/src/vocabulary.ts`. A unit test fails on an 
 exception category that no dataset row and no classifier carries. A listed row the run no longer needs
 fails as `stale-exception`, so lists stay exact.
 
-**Dataset against ELF** (`bench/src/dataset-check.ts`, `g1.dataset-elf`, a precondition of
-`g2.entries`): every `labels` address must be a `FUNC` symbol inside a function the run found, and every
+**Dataset against ELF** (`bench/src/dataset-check.ts`, a precondition `g2.entries` runs; `g1.dataset-elf`
+ran it too until D127): every `labels` address must be a `FUNC` symbol inside a function the run found, and every
 `untyped` address must not be a `FUNC` symbol.
 
 Phase 2 milestone M5 retires the six `unreviewed` rows with the classification the 16 October review
@@ -2200,11 +2201,11 @@ message states the reason, as the working rule requires.
 | Printer | 100% round-trip; raw share never rises; both alignments and every offset extreme agree | 1 |
 | Entries (tuning) | dataset-against-ELF check passes; every miss in `labels`, every false entry in `untyped`; raw precision ≥ 99.7% on every ROM; raw true-positive count never drops; lists only shrink; zero `unreviewed` | 2 |
 | Extents | no agreeing function stops agreeing; ≥ 99.9% of sized functions agree | 2 |
-| Code end | within 16 bytes of the ELF's code end (`bench/src/truth.ts` `elfCodeEnd`): the largest end of its functions, a sized function at addr + size and an unsized one (hand-written asm without `.size`) at the `$d` mapping symbol or typed symbol that closes its last code run before the next typed symbol (an inline pool followed by more of its code does not end it), one convention for every ROM, tuning and sealed, in every scorer, the rescoring of the PoC's own dumps included (the owner's answer to Q5, "Use $d for every ROM", D61 a). The PoC's pinned rows keep the PoC's own convention (`pocCodeEnd`, addr + size): `bench poc-check` compares the rescored row with them as the scorer measures them and checks separately that they carry the PoC's convention | 2 |
+| Code end | within 16 bytes of the ELF's code end (`bench/src/truth.ts` `elfCodeEnd`): the largest end of its functions, a sized function at addr + size and an unsized one (hand-written asm without `.size`) at the `$d` mapping symbol or typed symbol that closes its last code run before the next typed symbol (an inline pool followed by more of its code does not end it), one convention for every ROM, tuning and sealed, in every scorer, the rescoring of the PoC's own dumps included (the owner's answer to Q5, "Use $d for every ROM", D61 a). The PoC's pinned rows keep the PoC's own convention (`pocCodeEnd`, addr + size), which `bench poc-check` checked until D127 retired it. `g2.regression` holds the 16 bytes on every tuning ROM (`g2.code-end` until D127) | 2 |
 | Held-out | per sealed ROM: raw precision ≥ 99.7%, raw recall ≥ 99.46%, zero `glued` misses, label candidates ≤ 11, extents ≥ 99.9%, code end within 16 bytes; at least two sealed ROMs pass, from at least two codebase families, one of them absent from the tuning set (both family conditions waived by the owner, the fresh-family one by the decision of D60 and the two-families one by the answer to Q4, "Waive both" (D61 b), for the sealed pokefirered and pokeruby and the tuning families of D60, and for nothing else) | 2 |
 | Determinism | two processes with a varied environment, identical analysis and tree digests | 2, 3 |
 | Speed | median CPU time of the analysis, over nine serial runs, ≤ 1.5 × `bench/baseline/speed.json` per ROM (`g2.speed`; nine since the owner's answer to Q2 of phase 4, D76 b); ≤ 3 s CPU analysis per tuning ROM (the median of the first five of those runs, the five it was measured over before D76 b, D77 f), `generate` ≤ 10 s and `init` ≤ 15 s on Emerald (`g3.speed-budget`); both scaled by the calibration ratio on another machine | 2, 3 |
-| Scaffold | the PoC's scaffold reproduces the SHA-1 on all five (phase-1 harness); the raw printer links to the SHA-1 on every tuning ROM and every fixture (`g3.raw-link`); the readable printer on every fixture and at least three tuning ROMs, target all six (`g3.link`, D62 h); `init`, `setup.sh`, `make` on every fixture and every tuning ROM (`g4.e2e-*`); build time recorded per ROM in `timings.json` | 1, 3, 4 |
+| Scaffold | the PoC's scaffold reproduced the SHA-1 on all five (phase-1 harness, until D127); the raw printer links to the SHA-1 on every tuning ROM and every fixture (`g3.raw-link`); the readable printer on every fixture and all six tuning ROMs, after the model and text-layout self-checks pass on each (`g3.link`; at least three, target all six, D62 h, until D127); `init`, `setup.sh`, `make` on every fixture and every tuning ROM (`g4.e2e-*`); build time recorded per ROM in `timings.json` | 1, 3, 4 |
 | Readability | per-ROM shares of mnemonics, symbolic branches and symbolic pool loads only increase, computed on every tuning ROM (from phase 3); objdiff's gated differences at or below each tuning ROM's ceiling (below; `g6.objdiff`, moved to phase 5 by the owner's answer to Q1 of phase-3.md, D68 a, into phase 6 with the `expected/` writers when he skipped phase 5, D92, and amended by his answers to Q6 and Q15 of phase-6.md, D102; phase 3 records the classified counts) | 3, 6 |
 | Memory | `init` and `generate` on the deterministic 32 MiB synthetic ROM complete under the `romlift` bin's heap cap (`--max-old-space-size=1024`, the owner's answer to Q7 of phase-3.md, D72, replacing Q6's 384) with peak RSS below 1,536 MiB, the budget set again from the recorded runs under that cap with a 25% margin (`g3.large-rom`, D68 b, D72 b); the six tuning ROMs and the code-dense doubled ROM are measured under the same cap and recorded; the bin's own commands complete on the synthetic ROM under the cap (`test/local/large-rom-bin.test.ts`, D70 b; not a gate) | 3 |
 | Signatures | every placement at an ELF `FUNC` or a listed untyped address; every table an `OBJECT` of that size or a label; every proposed `size` equals the ELF size (4-byte padding allowance), every proposed size is equal, differs or is `unjudged` (no ELF size, a zero ELF size, or a FUNC spanning another FUNC: nothing to compare with, accepted and reported per ROM, the owner's rule, phase-6.md Q13, D98 b); on a reference ROM every placed member's symbol (its `MemberId` before '@') equals that reference's own symbol, a reviewed display name being reported, not gated (the owner's rule, Q14, D98 b); the PoC's placements as a floor on its five ROMs, and on tmc the owner's floor, libagbsyscall 13 functions, m4a 55 functions and 10 tables, 68 placements with 0 wrong (Q9, D98 c); leave-one-reference-out adds or moves no placement, a member that leaving its reference out renames counting as its counterpart (the owner's rule, Q8, D94 d, D98 b); sealed held-out counts | 6 |
@@ -2288,7 +2289,7 @@ per-ROM thresholds and "at least two sealed ROMs pass" still decide.
 | `dataset-check` | the dataset-against-ELF check |
 | `doctor-real` | checks every ROM, ELF, object directory, the PoC checkout and the toolchain against their recorded digests, before a run |
 | `web [--port 4173] [--base]` | serves the report |
-| `gates [--require <phase>] [--tier ci\|real]` | runs the gate tests and prints every gate with its verdict and input digests; `--tier real` writes the gate record into `results.json` |
+| `gates [--require <phase>] [--tier ci\|real]` | runs the gate tests and prints every gate with its verdict, its wall time and its input digests; `--tier real` writes the gate record, each gate's time (`ms`) included, into `results.json`; gates that read one command's output (`bench run --json`, `bench speed --json`) share a single run of it per invocation, through the directory it passes as `ROMLIFT_GATE_SHARED` (D127) |
 | `signatures [--only <rom>] [--loo] [--json]` | phase 6: the signatures family (§8.4) after a seedless discover run, per tuning ROM (`romlift/bench-signatures@1`), sealed ROMs by counts only; `--loo` rebuilds each multi-reference version without each reference (`romlift/bench-signatures-loo@1`); `g6.signatures-judged`, `-heldout`, `-loo` read it |
 | `build-flags [--only <rom>] [--json]` | the build flags inferred on each tuning ROM after a seedless discover run, per object of the reference map (each made one `c` module) and per `init` module (`romlift/bench-build-flags@1`); sealed datasets are never read; `g6.build-flags` reads it (D126) |
 
@@ -2306,7 +2307,7 @@ and the PoC), `build` (`dist/`).
 `bench/baseline/**`, `test/gates/**`, `test/corpus/**` (D55), `package.json`, `package-lock.json` and
 `tsconfig*.json`, plus the Node major version. `provenance.yml` recomputes it at the PR head and fails with "re-run the real
 tier" when it differs from the committed artifact. It also fails when a real-tier gate of a phase ≤
-`phase.json.landed` is not `pass` or `historical` in the artifact's gate record, when a family gated at
+`phase.json.landed` is not `pass` in the artifact's gate record or has no time (`ms`, D127), when a family gated at
 the current phase is absent from `meta.families` for a tuning ROM, when a dataset row has no matching row
 in the artifact, or when the artifact holds rows of a held-out dataset. `commit` and `dirty` are kept as
 information.
@@ -2454,9 +2455,9 @@ item (roadmap.md, phase 4, "Carried from phase 3"); its raw tree links to its SH
 | Architecture: layer edges, globals allowlist, Map iteration, rule-file isolation, barrels | `test/architecture.test.ts` | no | yes |
 | Golden: printer text, every writer, TOML serializer and patcher, reconciler (C in, C out), setup.sh duties, explain | `test/golden/**`; `UPDATE_GOLDEN=1` rewrites, the diff is the review | committed fixtures | yes |
 | Property (seeded, no dependency): `decode∘encode` identity per row; `roundTrips` or raw for every decoded word; seed and TOML order permutation gives the same analysis digest (after M4); random legal TOML edits keep the self-checks and the link green (`g4.toml-mutations`) | `test/unit/**/*.prop.test.ts`, gates | no | yes |
-| Mutation: each checker is shown to fail on an injected fault (tiling overlap, a flipped byte in a `FileEntry`, a dataset row the run no longer needs, a held-out row in `results.json`, `bench adopt` on a sealed dataset, a reconciled file whose sha1 changed, a stale digest, an illegal import) with the exact code and exit code | `test/mutation/**`; gates `g1.checks-fail`, `g2.checks-fail`, `g3.checks-fail`, `g4.checks-fail` | no | yes |
+| Mutation: each checker is shown to fail on an injected fault (tiling overlap, a flipped byte in a `FileEntry`, a dataset row the run no longer needs, a held-out row in `results.json`, `bench adopt` on a sealed dataset, a reconciled file whose sha1 changed, a stale digest, an illegal import) with the exact code and exit code | `test/mutation/**`, whose `inventory.test.ts` requires each phase's files (the four `gN.checks-fail` gates until D127) | no | yes |
 | Round-trip corpus against `as` | `printer.yml` | no | yes |
-| Synthetic analysis and end to end | `fixtures.yml`, `packed.yml`, `g2.synthetic-analysis`, `g4.e2e-fixtures` | committed fixtures | yes |
+| Synthetic analysis and end to end | `fixtures.yml`, `packed.yml`, `test/unit/fixtures/analysis.test.ts` (`g2.synthetic-analysis` until D127), `g4.e2e-fixtures` | committed fixtures | yes |
 | Local: the PoC decoder differential, the committed PoC-parity evidence, cache modes | `test/local/**` | local ROMs and the PoC | no |
 | Real tier and real gates | `bench run`, `bench gates --tier real` | local ROMs | provenance and gate record only |
 
@@ -2469,16 +2470,15 @@ export interface GateSpec {
   readonly tier: 'ci' | 'real';
   readonly needs: readonly string[];      // public exports the gate calls, e.g. ['analyze', 'explain']
   readonly inputs?: readonly ('roms' | 'elfs' | 'objects' | 'poc' | 'toolchain')[];   // 'klonoa' went with phase 5's gates (D92)
-  readonly historicalAfter?: 2;           // PoC-parity gates: `historical` once that phase lands; run still runs
   run(cx: GateContext): Promise<void>;    // throws on failure
 }
-export type Verdict = 'pass' | 'fail' | 'pending' | 'unavailable' | 'historical';
+export type Verdict = 'pass' | 'fail' | 'pending' | 'unavailable';   // 'historical' retired by D127
 ```
 
 `gate()` reports `pending` when a name in `needs` is not exported yet, and `unavailable` (with the
 missing input named) when an input is absent or its digest differs from the dataset's (D50). `bench gates
 --require N --tier T` fails when any gate of phase ≤ N and tier T is `pending`, `fail` or `unavailable`;
-its output lists every gate with its verdict and input digests. `test/gates/phase.json` holds
+its output lists every gate with its verdict, wall time and input digests. `test/gates/phase.json` holds
 `{ "landed": N }`; raising it is the act that closes a phase, so a later phase can never regress an
 earlier gate. Capability is detected inside the test, so the product API carries nothing for tests
 (D29).
@@ -2545,7 +2545,7 @@ in roadmap.md pass. The gates per phase are those of §1.
    rounds 1 and 2 of D60 withdrew every gate reading the decision did not cover and asked the owner five
    questions (phase-2.md, Q1 to Q5); **the owner answered them on 18 October 2026** (D61): Q1 and Q2,
    "Keep tmc as 99.94%. It's a benchmark row that we can improve later" (`g2.poc-parity` scoped to the five
-   ROMs of the M1 evidence, tmc printed as not applicable; tmc a benchmark row in `g2.baseline-rows`, its
+   ROMs of the M1 evidence, tmc printed as not applicable, until D127 retired that gate; tmc a benchmark row in `g2.baseline-rows`, its
    rows listed with a category accepted and tp 8,631 a floor); Q3, "Build resettle, else accept" (the
    `resettle` stage was built, changed rows on the other ROMs and the sealed pair, and was reverted; tmc's
    six differences of Q3 are a printed known limitation); Q4, "Waive both" (both family conditions of
@@ -2563,7 +2563,7 @@ in roadmap.md pass. The gates per phase are those of §1.
    Linux only (D108).
 8. The Transmuter block in `decomp.yaml`. Built default: none is written (D106 e).
 9. Which compiler built the other Klonoa GBA games, which decides whether a second analysis profile
-   belongs in release 1. Built default: the agbcc profile only (`g2.second-profile` keeps the seam).
+   belongs in release 1. Built default: the agbcc profile only (a dummy second profile keeps the seam, `test/unit/fixtures/analysis.test.ts`; `g2.second-profile` until D127).
 10. The phase-3 owner questions (phase-3.md, Q1 to Q8), **answered by the owner on 19 October 2026** (D68, D69, D72, D73):
     Q1, "Move gate to phase 5" (`g3.objdiff` is `g5.objdiff`, `g6.objdiff` since D92; phase 3 records the classified counts and keeps the
     classifier); Q2, "Measure under a heap cap" (the `romlift` bin and `g3.large-rom` run Node with
@@ -2594,44 +2594,28 @@ one is missing.
 | --- | --- | --- |
 | `g1.architecture` | ci | import edges of §2 (type-only imports included), globals allowlist, Map/Set iteration, rule-file isolation, barrel shape; `tsc --noEmit` passes |
 | `g1.runtime-deps` | ci | `dependencies` is exactly smol-toml, zod, @match-kit/decomp-yaml; no install script, `.node` or `binding.gyp` in the production tree |
-| `g1.thumb-roundtrip` | ci | every printed Thumb mnemonic of the corpus assembles to its bytes |
-| `g1.bl-sample` | ci | the same for the `bl` pair corpus |
-| `g1.arm-sample` | ci | the same for the ARM corpus, with per-row coverage classes recorded |
-| `g1.encoder-agrees` | ci | `assemble` equals `as` on every printed text |
-| `g1.context-corpus` | ci | every PC-relative and branch form agrees with `as` at both alignments and at its offset extremes, under the shared dialect preamble |
-| `g1.bench-harness` | real | rescoring the PoC's `scored.json` reproduces `bench/baseline/poc-2026-10-16.json` row for row; the PoC's scaffold reproduces the SHA-1 on all five; two PoC runs give one digest |
-| `g1.dataset-elf` | real | every `labels` row is an ELF `FUNC` inside a found function, every `untyped` row is not a `FUNC` |
+| `g1.corpus` | ci | the `as` round-trip corpus (one gate for the five checks below since D127): every printed Thumb mnemonic, `bl` pair and ARM mnemonic assembles to its bytes, with per-row ARM coverage classes recorded; `assemble` equals `as` on every printed text; every PC-relative and branch form agrees with `as` at both alignments and at its offset extremes, under the shared dialect preamble |
 | `g1.provenance` | ci | the source digest, gate record, family and held-out checks of §8.6 run and agree with the committed artifact |
-| `g1.checks-fail` | ci | mutation tests of the phase-1 checkers (architecture, corpus comparator, dataset check, provenance) |
-| `g2.poc-parity` | real (historical after phase 2) | M1: parity-view digests equal `poc-digests.json`; rows equal the PoC baseline; the same check runs once historical; scope the five M1 ROMs, tmc not applicable (D61 c) |
 | `g2.baseline-rows` | real | rows equal the baseline except the improvements in `accepted-diffs.json`; no stale improvement; tmc a benchmark row (rows listed with a category accepted, tp 8,631 a floor; D61 d) |
-| `g2.entries` | real | the entries family of §8.4 |
+| `g2.entries` | real | the entries family of §8.4, the dataset-against-ELF check (§8.3) and the six tuning datasets by name included |
 | `g2.extents` | real | the extents family |
-| `g2.code-end` | real | the code-end family |
-| `g2.no-unreviewed` | real | no dataset row has category `unreviewed` |
 | `g2.confirm-equals-discover` | real | §4.2; tmc's eight differences of Q3 and Q6 a known phase-2 limitation, printed, nothing else accepted (D61 e) |
-| `g2.determinism` | ci and real | two processes with a varied environment give one analysis digest; both Node versions agree |
-| `g2.synthetic-analysis` | ci | every fixture's `expect.json` holds, negative fixtures included |
+| `g2.determinism` | ci and real | two processes with a varied environment give one analysis digest (Node 24 only since D115) |
 | `g2.rule-registry` | ci | §4.1 registry checks |
 | `g2.rule-coverage` | ci | every analysis rule is cited as decisive in at least one fixture trail, and `bench ablate <rule> --tier synthetic` changes at least one fixture outcome, or a decision record names why the rule stays |
 | `g2.vocabulary-emitted` | ci | every miss reason and origin is emitted by some rule |
-| `g2.second-profile` | ci | the dummy profile of §4.3 typechecks and runs on every fixture |
 | `g2.held-out` | real (sealed) | the held-out family of §8.4 |
 | `g2.speed` | real | `bench speed` within 1.5 × `baseline/speed.json` (calibrated), each ROM's analysis the median of nine serial runs, nine samples measured per ROM (D76 b, D77 g) |
 | `g2.regression` | ci | `bench regression` against the merge-base passes on the committed artifacts and datasets |
-| `g2.checks-fail` | ci | mutation tests of the classifier, seal, stale-exception and regression reporters (the lockstep reporter was deleted with the oracle, D59) |
-| `g3.self-check` | ci and real | tiling, re-encode and module-size checks pass on every fixture and tuning ROM |
-| `g3.text-layout` | ci and real | the text-layout check, and the paths check of the same pass, pass on every fixture and tuning ROM |
 | `g3.raw-link` | ci and real | the raw printer links to the SHA-1 on every fixture and every tuning ROM |
-| `g3.link` | ci and real | the readable printer links to the SHA-1 on every fixture and on at least three tuning ROMs (target all six, D62 h) |
+| `g3.link` | ci and real | the tiling, re-encode, module-size, text-layout and paths checks pass and the readable printer links to the SHA-1 on every fixture and on all six tuning ROMs (D127, amending D62 h's floor of three) |
 | `g3.readability` | real | readability shares only increase, on every tuning ROM |
-| `g3.tree-determinism` | ci and real | two processes with a varied environment give one tree digest; no generated file contains the project path; both Node versions agree |
+| `g3.tree-determinism` | ci and real | two processes with a varied environment give one tree digest; no generated file contains the project path (Node 24 only since D115) |
 | `g3.golden-writers` | ci | every writer's output on every fixture equals its golden |
 | `g3.speed-budget` | real | the budgets of §9.3 (calibrated); the analysis budget reads the median of the first five of `g2.speed`'s nine runs, as many as before D76 b (D77 f) |
 | `g3.large-rom` | ci | §9.4: under the `romlift` bin's heap cap, 1,024 MiB (D68 b, D72) |
-| `g3.checks-fail` | ci | mutation tests of the four self-checks and of `planWrites` |
 | `g4.e2e-fixtures` | ci | in a directory holding only the fixture ROM, `npx romlift init <rom> && ./setup.sh && make` ends at the SHA-1; the composite fixture's illegal border fails with `E_MODULE_BORDER`; the composite's assembly-only module builds from the fixture's own `hand.s` through `[[modules]] source`, renamed with `romlift rename`, to the SHA-1 (D109) |
-| `g4.e2e-real` | real | the same command on every tuning ROM; sealed ROMs report counts only |
+| `g4.e2e-real` | real | the same command on every tuning ROM, from the source tree and from the installed tarball (the sealed ROMs' counts are `bench run --scaffold`'s, D127) |
 | `g4.packed-e2e` | ci | the same command from the packed and installed tarball (`packed.yml`) |
 | `g4.generate-idempotent` | ci and real | `generate` right after `init` gives an identical tree on every fixture and every tuning ROM |
 | `g4.toml-mutations` | ci and real | seeded random legal TOML edits (move a module start to another legal border, rename, delete a listed function, add an override that changes the model: a `data` override over a listed function's trailing pool words, the owner's answer to phase-6.md Q11, D98 d, D104 a; split a module; split an `asm` module inside it, D109) keep the self-checks and the link green; each illegal edit (unaligned start, duplicate key, bad key spelling, an odd Thumb `[functions]` key) gives its documented code and writes nothing |
@@ -2641,7 +2625,6 @@ one is missing.
 | `g4.c-data-fails-loud` | ci | §6.6 |
 | `g4.multi-compiler` | ci | the multi-compiler fixture builds with two compilers from `modules.mk`; `make debug` then builds the ELF with debug information, whose bytes are the ROM's (D124); both C modules include agbcc's `<stddef.h>`, `<stdint.h>` and `<string.h>` through a project header, and `decomp.yaml`'s preprocessor line reads them too (D125) |
 | `g4.cli-contract` | ci | every command runs with stdin closed; `--json` output parses line by line; exit codes follow §2.1 |
-| `g4.checks-fail` | ci | mutation tests of the lock, the journal (failure after the k-th op) and the patch planner |
 | `g6.signatures-judged` | real | the signatures family of §8.4, with the PoC's table as floor on its five ROMs (Klonoa 94/6/20/10 and so on, `bench/baseline/poc-2026-10-16.json`); tmc by the ELF checks with no floor |
 | `g6.signatures-rebuild` | ci and real | building twice from the specs gives identical files; the local build equals the PoC's files converted to schema 3; the library fixture's file equals its golden |
 | `g6.signatures-heldout` | real (sealed) | on every sealed ROM, every placement is at an ELF `FUNC` or classified untyped, every table an `OBJECT` or a label; counts only |

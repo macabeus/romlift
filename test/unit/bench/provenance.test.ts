@@ -78,17 +78,43 @@ test('no artifact fails the digest and row checks', () => {
   assert.equal(v['heldout-rows'], true);
 });
 
-test('the gate record needs every real or both gate of a landed phase to pass or be historical', () => {
+test('the gate record needs every real or both gate of a landed phase to pass, with its time', () => {
   const passing = results([row()], {
     gates: {
       real: [
-        { id: 'g1.real-one', verdict: 'pass', inputs: {}, detail: '' },
-        { id: 'g1.both-one', verdict: 'historical', inputs: {}, detail: '' },
+        { id: 'g1.real-one', verdict: 'pass', inputs: {}, detail: '', ms: 12 },
+        { id: 'g1.both-one', verdict: 'pass', inputs: {}, detail: '', ms: 0 },
       ],
     },
     printer: printerSummary(),
   });
   assert.equal(verdicts(inputs({ artifact: passing, landed: 1 }))['gate-record'], true);
+  // A record written before D127 has no time and no longer passes.
+  const untimed = {
+    ...passing,
+    gates: {
+      real: [
+        { id: 'g1.real-one', verdict: 'pass', inputs: {}, detail: '' },
+        { id: 'g1.both-one', verdict: 'pass', inputs: {}, detail: '', ms: 0 },
+      ],
+    },
+  };
+  const timeCheck = provenanceChecks(inputs({ artifact: untimed, landed: 1 })).find((c) => c.id === 'gate-record');
+  assert.equal(timeCheck?.ok, false);
+  assert.match(timeCheck?.detail ?? '', /g1\.real-one's record has no time/);
+  const historical = {
+    ...passing,
+    gates: {
+      real: [
+        { id: 'g1.real-one', verdict: 'historical', inputs: {}, detail: '', ms: 1 },
+        { id: 'g1.both-one', verdict: 'pass', inputs: {}, detail: '', ms: 0 },
+      ],
+    },
+  };
+  const historicalCheck = provenanceChecks(inputs({ artifact: historical, landed: 1 })).find(
+    (c) => c.id === 'gate-record',
+  );
+  assert.equal(historicalCheck?.detail, 'g1.real-one is historical', 'the historical verdict was retired (D127)');
   const pending = {
     ...passing,
     gates: { real: [{ id: 'g1.real-one', verdict: 'unavailable', inputs: {}, detail: '' }] },

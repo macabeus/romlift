@@ -37,7 +37,6 @@ test('a bad option or value is a usage error: exit 2 with the message and the us
     [['gates', '--tier', 'staging'], '--tier must be ci or real'],
     [['gates', '--require', 'one'], '--require must be a non-negative integer'],
     [['gates', '--require'], '--require needs a value'],
-    [['poc-check', '--bogus'], 'unknown option --bogus'],
     [['run', 'extra'], 'unexpected argument extra'],
     [['baseline'], 'baseline needs a ROM name'],
     [['web', '--port', '-1'], '--port must be a non-negative integer'],
