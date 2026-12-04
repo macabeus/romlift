@@ -1,8 +1,8 @@
 {
   "meta": {
-    "commit": "34e877a918fa70a93840f2aa653dd73081a31403",
+    "commit": "e8bbb8c6372c09bf7a73329a60da72746004f485",
     "dirty": false,
-    "sourceDigest": "f5754bf4287fb3963c9d8c6c5c1ffdacda171033e5323e85e7ea4b3de38984b4",
+    "sourceDigest": "156bb5b0f247dac19383e05e09437c61ece044d488b1a17d93fa3f4eea34601c",
     "nodeMajor": 24,
     "romliftVersion": "0.0.0",
     "inputs": {
@@ -120,7 +120,7 @@
   },
   "printer": {
     "schema": "romlift/corpus-summary@1",
-    "inputsDigest": "b8e977734c230b79b2c96545110813636d03b6a6c961f44694a9ad23bc97f9a8",
+    "inputsDigest": "8c0e0c9be8d39ea8683769bd649b500326a5e257dbb4225eeec259c676499d70",
     "as": "GNU assembler (Arm GNU Toolchain 15.3.Rel1 (Build arm-15.149)) 2.45.1.20260126",
     "options": {
       "seed": 539365399,
@@ -1904,14 +1904,14 @@
       {
         "command": "init",
         "exitCode": 0,
-        "maxRssMiB": 1124.5,
+        "maxRssMiB": 1159.94,
         "maxOldSpaceSizeMiB": 1024,
         "treeDigest": "035a4fc0ba04688691d9f88a1daf85a8ae4ee426790f233e238775fcfc7ed6ad"
       },
       {
         "command": "generate",
         "exitCode": 0,
-        "maxRssMiB": 1093.47,
+        "maxRssMiB": 1131.09,
         "maxOldSpaceSizeMiB": 1024,
         "treeDigest": "035a4fc0ba04688691d9f88a1daf85a8ae4ee426790f233e238775fcfc7ed6ad"
       }
@@ -2025,7 +2025,7 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "median of 9 runs; calibration ratio 0.945; CPU/limit: fe7j 1133/12489 ms, klonoa 233/302 ms, pokeemerald 2325/4151 ms, sa2 694/770 ms, sa3 821/1468 ms, tmc 1407/1755 ms"
+        "detail": "median of 9 runs; calibration ratio 0.950; CPU/limit: fe7j 1115/12559 ms, klonoa 235/303 ms, pokeemerald 2304/4175 ms, sa2 669/775 ms, sa3 864/1477 ms, tmc 1426/1765 ms"
       },
       {
         "id": "g3.link",
@@ -2068,7 +2068,7 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "calibration ratio 0.945; fe7j analysis 1158/2835 ms, klonoa analysis 230/2835 ms, pokeemerald analysis 2188/2835 ms, pokeemerald generate 7945/9450 ms, pokeemerald init 10225/14174 ms, sa2 analysis 644/2835 ms, sa3 analysis 773/2835 ms, tmc analysis 1366/2835 ms"
+        "detail": "calibration ratio 0.936; fe7j analysis 1148/2809 ms, klonoa analysis 232/2809 ms, pokeemerald analysis 2296/2809 ms, pokeemerald generate 7955/9362 ms, pokeemerald init 10356/14043 ms, sa2 analysis 688/2809 ms, sa3 analysis 831/2809 ms, tmc analysis 1449/2809 ms"
       },
       {
         "id": "g3.text-layout",
