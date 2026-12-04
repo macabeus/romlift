@@ -23,3 +23,4 @@ export * from './api/signatures-build.ts';
 export * from './api/signatures-match.ts';
 export * from './api/rename.ts';
 export * from './api/proposals.ts';
+export * from './api/build-flags.ts';

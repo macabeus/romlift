@@ -363,3 +363,40 @@ test('the file: schema 3, every version in spec order, valid for parseSignatureF
   assert.ok(parsed.ok, parsed.ok ? '' : parsed.error);
   assert.deepEqual(parsed.value, first.file);
 });
+
+test("a version's ID string and build (D126) are copied into the file; a reference ROM without the ID string is refused", () => {
+  const withId = (rom: typeof ROM_A): ReferenceInput => {
+    const a = refA();
+    return { ...a, rom };
+  };
+  const spec: SignatureSpec = {
+    library: 'libt',
+    versions: [
+      {
+        id: '1',
+        idNote: 'the test version',
+        idString: 'LIBT_V001',
+        build: { compiler: 'old_agbcc', cflags: ['-O1'], note: 'the test build' },
+        references: [{ dataset: 'ref-a', objects: ['lib.a(*)', 'b.o'] }],
+      },
+    ],
+    reviewedNames: {},
+  };
+  const romWithId = testRom([
+    { at: 0x0800_0300, bytes: thumbAt(0x0800_0300)`movs r0, #1; bx lr; movs r0, #2; bx lr; movs r0, #3; bx lr; movs r0, #4; bx lr` },
+    { at: 0x0800_0400, bytes: words(0x0800_0301, 0x0000_0010, 0x0800_0305, 0x0800_0999) },
+    { at: 0x0800_0440, bytes: Uint8Array.from([...'LIBT_V001'].map((ch) => ch.charCodeAt(0)).concat([0])) },
+  ]);
+  const ok = built(extractSignatures(spec, [[withId(romWithId)]], '0'));
+  assert.equal(ok.version.idString, 'LIBT_V001');
+  assert.deepEqual(ok.version.build, { compiler: 'old_agbcc', cflags: ['-O1'], note: 'the test build' });
+  const parsed = parseSignatureFile(JSON.parse(signatureFileText(ok.file)));
+  assert.ok(parsed.ok, parsed.ok ? '' : parsed.error);
+  assert.deepEqual(parsed.value, ok.file);
+  const absent = extractSignatures(spec, [[withId(ROM_A)]], '0');
+  assert.equal(absent.ok, false);
+  assert.deepEqual(
+    absent.diagnostics.filter((d) => d.severity === 'error').map((d) => d.code),
+    ['E_SIGNATURE_ID_STRING_ABSENT'],
+  );
+});

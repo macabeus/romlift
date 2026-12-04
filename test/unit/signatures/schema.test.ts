@@ -132,3 +132,15 @@ test('a spec names a library, at least one version, references with objects, and
   assert.equal(specRefusal((s) => delete s['reviewedNames']), "spec: missing key 'reviewedNames'");
   assert.deepEqual(parseSignatureSpec('m4a'), { ok: false, error: 'spec: must be an object' });
 });
+
+test("a version's ID string and build (D126) decode; a build needs its flags and a note, its compiler is optional", () => {
+  const withBuild = clone(FILE) as unknown as Record<string, unknown> & { versions: Record<string, unknown>[] };
+  withBuild.versions[0]!['idString'] = 'EEPROM_V124';
+  withBuild.versions[0]!['build'] = { compiler: 'agbcc', cflags: ['-O1'], note: 'compiled' };
+  assert.equal(parseSignatureFile(withBuild).ok, true);
+  withBuild.versions[0]!['build'] = { cflags: ['-O1'], note: 'no compiler known' };
+  assert.equal(parseSignatureFile(withBuild).ok, true);
+  assert.match(refusal((f) => (f.versions[0]!['build'] = { compiler: 'agbcc', cflags: ['-O1'] })), /build: missing key 'note'/);
+  assert.match(refusal((f) => (f.versions[0]!['build'] = { cflags: ['-O1'], note: 'n', level: 1 })), /unknown key 'level'/);
+  assert.match(refusal((f) => (f.versions[0]!['idString'] = '')), /idString/);
+});

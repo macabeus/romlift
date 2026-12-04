@@ -18,15 +18,17 @@ test('a signature source is spelled sig:<library>@<version>', () => {
   );
 });
 
-test('the analysis and module inference are never persisted', () => {
+test('the analysis, module inference and build-flag inference are never persisted', () => {
   assert.equal(sourceKey({ kind: 'analysis', rule: 'seed.call' }), undefined);
   for (const reason of ['header', 'startup', 'asm-only', 'module-size', 'data'] as const)
     assert.equal(sourceKey({ kind: 'layout', reason }), undefined);
+  for (const rule of ['library', 'frame-pointer', 'level-idioms'] as const)
+    assert.equal(sourceKey({ kind: 'build', rule }), undefined);
 });
 
-test('the source kinds are exactly signature, analysis and layout', () => {
-  const kinds: Record<ProposalSource['kind'], true> = { signature: true, analysis: true, layout: true };
-  assert.deepEqual(Object.keys(kinds).sort(), ['analysis', 'layout', 'signature']);
+test('the source kinds are exactly signature, analysis, layout and build (D126)', () => {
+  const kinds: Record<ProposalSource['kind'], true> = { signature: true, analysis: true, layout: true, build: true };
+  assert.deepEqual(Object.keys(kinds).sort(), ['analysis', 'build', 'layout', 'signature']);
 });
 
 test('parseSourceKey reads back what sourceKey spells, and nothing else (architecture-12)', () => {

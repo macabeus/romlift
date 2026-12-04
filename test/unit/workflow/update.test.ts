@@ -597,3 +597,60 @@ test('signatures: a proposal the config contradicts (a data override over it) is
     'the other proposals stand',
   );
 });
+
+test("build flags (D126): a c module holding a library version whose build is known is proposed that build's keys, which --write patches in; a module that has them is left alone", () => {
+  const LIBFIX_BUILT: SignatureFile = {
+    ...LIBFIX,
+    versions: LIBFIX.versions.map((v) => ({
+      ...v,
+      build: { compiler: 'old_agbcc', cflags: ['-O1'], note: 'the test build' },
+    })),
+  };
+  const run = (text: string): ReturnType<typeof updateProject> => {
+    const parsed = parseConfig(text);
+    assert.ok(parsed.ok, parsed.ok ? '' : parsed.diagnostics.map((d) => d.message).join('; '));
+    return updateProject({
+      rom: fixtureRom('library-game'),
+      configText: text,
+      config: parsed.value,
+      signatureFiles: [LIBFIX_BUILT],
+    });
+  };
+  const { text } = gameProject();
+  const first = run(text);
+  assert.ok(first.ok);
+  assert.deepEqual(
+    first.proposals.filter((p) => p.kind === 'build'),
+    [],
+    'the library module init inserts is asm',
+  );
+  // The user makes the library's module C: update proposes its build.
+  const asC = first.text.replace(/(name = "libfix"\nstart = 0x080001B4\n)kind = "asm"/, '$1kind = "c"');
+  assert.notEqual(asC, first.text);
+  const second = run(asC);
+  assert.ok(second.ok, second.ok ? '' : second.diagnostics.map((d) => `${d.code} ${d.message}`).join('; '));
+  assert.deepEqual(
+    second.proposals.flatMap((p) =>
+      p.kind === 'build'
+        ? [[p.module, p.compiler, p.cflags, p.evidence, p.source.kind === 'build' ? p.source.rule : p.source.kind]]
+        : [],
+    ),
+    [['libfix', 'old_agbcc', ['-O1'], 'libfix@1.0: the libfix library', 'library']],
+  );
+  assert.match(
+    second.text,
+    /name = "libfix"\nstart = 0x080001B4\nkind = "c"\nlibrary = "libfix"\nversion = "1\.0"\ncompiler = "old_agbcc"\ncflags = \["-O1"\]\n/,
+  );
+  const third = run(second.text);
+  assert.ok(third.ok);
+  assert.equal(third.changed, false);
+  // A module the user configured is kept; its disagreement is reported.
+  const mine = asC.replace(/(name = "libfix"\nstart = 0x080001B4\nkind = "c"\n)/, '$1cflags = ["-O2"]\n');
+  const fourth = run(mine);
+  assert.ok(fourth.ok);
+  assert.deepEqual(
+    fourth.proposals.filter((p) => p.kind === 'build'),
+    [],
+  );
+  assert.ok(fourth.diagnostics.some((d) => d.code === 'W_BUILD_FLAGS_DISAGREE'));
+});

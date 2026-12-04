@@ -1,0 +1,16 @@
+{
+  "library": "agb_sram",
+  "versions": [
+    {
+      "id": "SRAM_F_V102",
+      "idNote": "Nintendo's SRAM save library, fast variant, as Fire Emblem 7 (Japan) links it (asm/agb-sram.o, 0x1A4 bytes); the id is the ID string the library embeds in its data, which names its version",
+      "idString": "SRAM_F_V102",
+      "build": {
+        "cflags": ["-O1"],
+        "note": "Fire Emblem 7J links this version from hand-written assembly (asm/agb-sram.s), so no local build compiles it and its compiler is unknown; its Makefile reserves -O1 for agb-sram.o, and every known build of Nintendo's save libraries is -O1"
+      },
+      "references": [{ "dataset": "fe7j", "objects": ["asm/agb-sram.o"] }]
+    }
+  ],
+  "reviewedNames": {}
+}

@@ -1072,6 +1072,10 @@ in its own Makefile.
 explicit rules already exist in that Makefile and keep working). Merging build compilers into the
 analysis profile (different concerns: how to build against how the code looks).
 
+**Revision (4 December 2026, D126).** `init` writes, and `update` proposes, the `compiler` and `cflags` a C module's
+code shows (a library version's own build, -O0's frame pointer, the idioms of -O1), never for a module whose config
+sets either. The profile now also says how the levels show in the code (`buildLevels`), read only by that inference.
+
 ## D48. The driver ports the PoC's control flow; rules are predicates and proposers at its call sites
 
 **Context.** The first version froze a stage pipeline (`harvest` steps, gap rules returning one
@@ -4271,6 +4275,10 @@ architecture-r2-2 and r2-3 from `p6-c-data-expected` and correctness-r0-5's rema
 readable-printer files outside 6.F's Owns (`src/core/emit/print/pool.ts`, `print/data.ts`, `src/core/model/resolver.ts`);
 roadmap.md "As executed (D93)" and phase-6.md "Deviations from the roadmap" record it.
 
+**Revision (4 December 2026, D126).** Schema 3 gains two optional keys on a version, `idString` and `build`, additive
+(a file without them decodes as before); the spec carries them, and the builder refuses a reference ROM without its
+version's ID string (`E_SIGNATURE_ID_STRING_ABSENT`).
+
 ## D94. Phase-6 closing round: four matcher refinements, and leave-one-out counted by counterpart
 
 **Context.** The wave-3 integration recorded that `g6.signatures-judged` and `g6.signatures-loo` fail on the real tier
@@ -5978,6 +5986,135 @@ in a header under `tools/agbcc/include/` would now be seen; none is.
 answer). Leaving the reconciliation as it was (right in practice, but its resolution would no longer be the
 `Makefile`'s). Rebuilding agbcc in `setup.sh` when `tools/agbcc/include` is missing beside a built compiler (the new
 cache key already prevents the one way that happens).
+
+## D126. romlift infers each C module's build flags: a library's own build, -O0's frame pointer, the idioms of -O1
+
+**Context.** A module's `compiler` and `cflags` (D47) were the user's to find. init wrote every C module at agbcc -O2,
+so a project whose code was built otherwise learnt it only when no C it wrote would match: kl2dct's EEPROM code, built
+at -O1, sat in a C module at -O2. Three things in a ROM tell a level apart. Nintendo's save libraries are built at
+-O1 in every decomp that builds them. -O0 sets up a frame pointer in every function. -O1 and -O2 spell some
+operations differently.
+
+**Measured before the decision.**
+
+- **The last `-O` wins**, on agbcc and on old_agbcc. A module's `cflags` follow its compiler's defaults
+  (`-mthumb-interwork -Wimplicit -Wparentheses -O2 -fhex-asm`), so `-O1` there replaces the -O2 only if cc1 takes the
+  last one. agbcc on tmc's preprocessed `eeprom.i`: the defaults then `-O1` give the same `.text` as `-O1` alone and as
+  tmc's own flags, and `-O1 … -O2` the -O2 result. old_agbcc on kleod's `eeprom.i`: the same. tmc's Makefile
+  (`-O2 … -O1`) and FE7J's (`CFLAGS += -O1`) already rely on it. Appending is enough; the level never has to replace
+  the default.
+- **Each version's compiler, by compiling.** Each reference's preprocessed C, compiled with both compilers, the
+  defaults and the Makefile's level, and compared by `.text` with the reference object (equal but for the 2-byte
+  pad after the last function):
+
+  | Version | Where | Makefile | Compiled `.text` equal with |
+  | --- | --- | --- | --- |
+  | `EEPROM_V121` | kleod `src/eeprom.c` | old_agbcc -O1 | old_agbcc -O1; agbcc -O1 differs |
+  | `EEPROM_V124` | tmc `src/eeprom.c` (kl2dct links it too) | -O1 | agbcc -O1; old_agbcc -O1 differs |
+  | `FLASH1M_V103` | pokeemerald `src/agb_flash*.c` | -O1 | agbcc -O1, all three; old_agbcc differs for two |
+  | `SIIRTC_V001` | pokeemerald `src/siirtc.c` | -O0 | agbcc -O0; old_agbcc -O0 differs |
+  | `SRAM_F_V102` | FE7J `asm/agb-sram.s` | old_agbcc -O1 | not compilable: FE7J's file is hand assembly |
+  | `FLASH512_V130`, `_V131` | sa2, sa3 `src/lib/agb_flash/` | agbcc -O1 | not compiled (no version of their own) |
+  | `FLASH_V126` | sa1 | -O1 | not compiled (sa1 is no reference) |
+
+- **The idioms.** Per object of the six tuning ROMs' maps (1,679 objects), the votes of the four sequences below:
+  514 objects vote only -O2, 1,157 not at all. 3 objects (tmc, sa2, fe7j) hold one stray -O1 vote in -O2 code, a
+  `movs` and a `cmn` with a branch between them; FE7J's -O0 code in `asm/` votes -O1 in 3 objects, since -O0 does not
+  negate either; sa3's `agb_flash.o`, real -O1 code, votes 4 for -O1 and none against; one FE7J object of mixed
+  code votes both. No C object built at -O2 votes -O1 twice with no -O2 vote.
+
+**Decision.**
+
+- **a. Three rules, per C module, the first with evidence decides** (`core/workflow/build-flags.ts`):
+  1. **Library.** Every function of the module lies in the region signatures placed of one library version whose
+     spec gives its `build`, or the module names the library (`library`, `version`). The save libraries' ID strings
+     (`EEPROM_V`, `FLASH_V`, `FLASH512_V`, `FLASH1M_V`, `SRAM_V`, `SRAM_F_V`, three digits and a NUL; not the tail
+     of a longer word; `core/signatures/library-ids.ts`) are the cheap check of which version the ROM holds: a placed
+     version whose ID string is not the ROM's, or a version no signature file has, gets its family's level with no
+     compiler. A library's code beside other code in one module is reported (`I_BUILD_FLAGS_MIXED`), never given the
+     library's flags. Only libraries whose build is known count, so m4a's code in a module says nothing.
+  2. **Frame pointer.** At least half of the module's Thumb functions set up `r7` from `sp` (`mov r7, sp` or
+     `add r7, sp, #0`) within their first four instructions, read from the entry only (a `bl` pair is one
+     instruction): -O0.
+  3. **Level idioms.** `movs t, #k; bics x, t` and `movs t, #k; cmn x, t` vote -O1; `movs t, #k; negs t, t; ands x,
+     t` and `movs t, #k; negs t, t; cmp x, t` vote -O2; `t` is one register throughout and never `x`. At least two
+     votes, all for one level, decide it; votes for two levels are reported (`I_BUILD_FLAGS_MIXED`), never proposed.
+     The rule comes after the frame pointer's because -O0 spells these as -O1 does.
+
+  The numbers and the two idiom readers live in the profile (`CompilerProfile.buildLevels`,
+  `idioms.setsFramePointer`, `idioms.levelIdiomAt`; D12), which the analysis never reads for them.
+- **b. Precedence.** A module whose config sets `compiler` or `cflags` is the user's: nothing is inferred for it, and
+  evidence that disagrees is `W_BUILD_FLAGS_DISAGREE`, the config kept. Library evidence beats the idioms; the
+  frame-pointer rule applies to any C module.
+- **c. Each version's build in its spec**, and so in the built file (schema 3, additive: `idString` and
+  `build: { compiler?, cflags, note }` on a version, the compiler left out when no local build shows it). The builder
+  refuses a reference ROM that does not hold its version's ID string (`E_SIGNATURE_ID_STRING_ABSENT`). New specs:
+  `agb_eeprom` (`EEPROM_V121` from kleod, old_agbcc -O1; `EEPROM_V124` from tmc, agbcc -O1) and `agb_sram`
+  (`SRAM_F_V102` from FE7J, -O1, compiler unknown). `agb_flash` 2004 carries `FLASH1M_V103` and agbcc -O1, `siirtc`
+  2004 `SIIRTC_V001` and agbcc -O0.
+- **d. A version with no evidence gets -O1, compiler unknown.** Every public decomp that overrides these libraries'
+  flags builds them at -O1 (or `-O`, the same level): kleod, tmc, FE7J, pokeemerald, sa2, sa3 and sa1. A level that
+  turns out wrong costs one line of the config; a compiler guessed wrong costs the same, and no evidence picks one.
+- **e. init and update.** init writes the keys that differ from the module's default build and prints why, one
+  `I_BUILD_FLAGS_INFERRED` each, such as `eeprom: -O1 (EEPROM_V124: Nintendo's EEPROM library)` or `main_9: -O1
+  (14 idiom votes for -O1, 0 against)`. update proposes them as a `build` proposal, printed as `build 0x080512F0 eeprom: cflags
+  = ["-O1"] (EEPROM_V124: …)`; `planPatch` adds the `compiler` and `cflags` lines after the block's last key, to a
+  module that has neither, and still refuses any other change to a listed module. The regions of every built
+  signature file count, listed in `[signatures] libraries` or not: a build names nothing. An ID string whose code no
+  module can be tied to is `I_LIBRARY_BUILD_UNLOCATED`, with the keys to set.
+- **f. `g6.build-flags`** (real tier). `bench build-flags` makes each object of a tuning ROM's map one C module and
+  infers over them, then runs init. The gate requires the objects whose Makefile level it knows to get it (Klonoa's
+  EEPROM old_agbcc -O1, tmc's -O1, FE7J's five -O0 files and its SRAM library, Emerald's flash and siirtc, sa2's and
+  sa3's `agb_flash.o`), no other C object to get flags, and no init module given flags to overlap an object built
+  otherwise.
+
+**Measured after it.** `npm test`: 2,845 pass. `g6.build-flags` passes on the six tuning ROMs:
+
+| ROM | Objects | Given flags | Notes |
+| --- | --- | --- | --- |
+| Klonoa | 34 | 1 | its EEPROM library, old_agbcc -O1 |
+| tmc | 614 | 1 | its EEPROM library, -O1 |
+| Emerald | 334 | 4 | its three flash files at -O1 and siirtc at -O0 |
+| FE7J | 177 | 11 | the five -O0 files and the SRAM library, all right; five `asm/` objects of -O0 code by their frame pointers, unjudged; one object mixed |
+| sa2, sa3 | 246, 274 | 1 each | `agb_flash.o` at -O1; the other flash objects get nothing; one object mixed each |
+
+No C object built at -O2 gets flags on any of the six. init gives flags only on FE7J: 11 of its 47 modules, all -O0, over the -O0 files and `asm/` code alone. Every other init puts the save library in an `asm` module.
+
+The new specs place 5 more members on FE7J (SRAM), 10 on Klonoa and 9 on tmc (EEPROM), none wrong. `bench run --scaffold` reaches every SHA-1. Every real-tier gate passes, `bench provenance` is clean and `bench regression` finds nothing.
+
+On a copy of kl2dct (its `romlift.toml` holds an `eeprom` C module at 0x080512F0 and no flags), `update` proposes `build 0x080512F0 eeprom: cflags = ["-O1"] (EEPROM_V124: Nintendo's EEPROM library)`. `--write` adds the one line, and `generate` rewrites `modules.mk` and `objdiff.json` with it. Without signature files, `update` gives `I_LIBRARY_BUILD_UNLOCATED` with the same keys instead.
+
+**Consequences.**
+
+- The flags reach every consumer through the config, as hand-written ones did: `modules.mk` (the build and
+  `make debug`), `objdiff.json`'s `scratch.c_flags`, and the asmlift line of `decomp.yaml`, which takes its unit's
+  compiler and flags from `objdiff.json`. `make expected` assembles and needs none. On a copy of kl2dct, the written
+  `cflags = ["-O1"]` gives `-mthumb-interwork -Wimplicit -Wparentheses -O2 -fhex-asm -O1` in all three.
+- **At -O1 agbcc writes each address a function loads into `.rodata` too**, as a word nothing reads (`.LC0: .word
+  gEepromConfig`), and the original builds did: kl2dct's ROM holds them after `EEPROM_V124`. A module at -O1 whose C
+  holds such a function therefore defines read-only data, and the link refuses it until the module has a data range
+  (`data_start`, D92). On a copy of kl2dct, the two functions of `src/eeprom.c` that take an address
+  (`IdentifyEeprom`, `VerifyEepromDword`), C that matched at -O2 by chance, had to go back to `INCLUDE_ASM` for the
+  link; with a data range they can stay. The scaffold's `AGENTS.md` says so.
+- A module init cuts at 64 KiB may hold objects of two levels; the idioms then abstain (`I_BUILD_FLAGS_MIXED`, an
+  info, since a stray vote is as likely as a real second level).
+- **Limits.** -O3 and -Os were not tested, and no rule proposes them. No real -O1 game code was at hand: the tuning
+  games build their own code at -O2, so the idioms are measured on -O1 library code and synthetic bytes, never on an
+  -O1 game. A library version none of the specs holds is known only by its ID string. sa2's and sa3's flash objects
+  past `agb_flash.o` get nothing, since no signature places them.
+
+**Rejected.**
+
+- **A learned -O1/-O2 classifier.** Mining instruction patterns from the tuning ROMs and judging them
+  leave-one-game-out: about 100 patterns that told the levels apart on the other games were wrong on 5% to 42% of the
+  held-out game's -O1 modules. A rule from codegen (what the compiler does at each level) holds where a statistic
+  of five games does not; the four sequences above are such rules.
+- **Asking asmlift.** Compiling each module's lifted C at each level and keeping the closest would need C for every
+  function first, which is what the flags are for, and its score measures the lifter as much as the level.
+- **Replacing the default `-O2` with the module's level** in the flag list (the last `-O` wins on both compilers, so
+  appending already gives the level, and a hand-written project's `cflags` keep their meaning).
+- **Placing a save library by the address of its ID string** (the string lies in the data, far from the code: kl2dct's
+  `EEPROM_V124` is at 0x081D5618, its code at 0x080512F0, and SRAM's code never reads its string).
 
 ## Review findings index
 

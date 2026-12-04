@@ -4,6 +4,12 @@
     {
       "id": "2004",
       "idNote": "the Seiko S-3511 real-time clock library Pokémon Emerald links (src/siirtc.o, 0x8C8 bytes, with its AgbLibRtcVersion string); no other tuning reference links it, so the id is Emerald's release year (2004), the earliest known release that ships these bytes, not an SDK label",
+      "idString": "SIIRTC_V001",
+      "build": {
+        "compiler": "agbcc",
+        "cflags": ["-O0"],
+        "note": "pokeemerald builds siirtc.o with agbcc and no -O (its Makefile: CFLAGS := -mthumb-interwork) and it matches the ROM; compiled again on 4 December 2026, agbcc with romlift's default flags then -O0 gives its code and old_agbcc -O0 does not"
+      },
       "references": [{ "dataset": "pokeemerald", "objects": ["src/siirtc.o"], "tables": ["AgbLibRtcVersion"] }]
     }
   ],

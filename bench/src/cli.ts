@@ -10,6 +10,7 @@ import { benchAdopt } from './adopt.ts';
 import { type AnalysisRunner, ROMLIFT_RUNNER, type RunTuning, benchProfile } from './analysis-run.ts';
 import { type ArgSpec, type BenchArgs, UsageError, parseArgs } from './args.ts';
 import { readResultsFile } from './artifact.ts';
+import { benchBuildFlags } from './build-flags.ts';
 import { type BenchContext, contextFromEnv, gatesDir, resultsPath } from './context.ts';
 import { datasetCheck } from './dataset-check.ts';
 import { doctorReal } from './doctor-real.ts';
@@ -182,6 +183,22 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
       const only = args.options['only'];
       const options = { ...(only === undefined ? {} : { only }), runner: deps.runner, log: io.out };
       const report = args.flags.has('loo') ? await benchSignaturesLoo(cx, options) : await benchSignatures(cx, options);
+      if (args.flags.has('json')) json(io, report);
+      return 0;
+    },
+  },
+  'build-flags': {
+    summary:
+      'build-flags [--only <rom>] [--json]  the build flags inferred on each tuning ROM after a seedless discover run, from the locally built signatures/*.json: ' +
+      "per object of the reference map, and per init module; g6.build-flags judges them against the reference Makefiles' flags (D126)",
+    args: { options: ['only'], flags: ['json'] },
+    async run(cx, args, io, deps) {
+      const only = args.options['only'];
+      const report = await benchBuildFlags(cx, {
+        ...(only === undefined ? {} : { only }),
+        runner: deps.runner,
+        log: io.out,
+      });
       if (args.flags.has('json')) json(io, report);
       return 0;
     },

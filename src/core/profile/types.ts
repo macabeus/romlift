@@ -72,6 +72,30 @@ export interface Pipeline {
   readonly passes: readonly ('patient' | 'impatient')[];
 }
 
+/**
+ * One operation the compiler spells differently per optimisation level (D126): the level whose spelling it is (`-O1`,
+ * `-O2`), which operation, and the instruction bytes it takes.
+ */
+export interface LevelIdiom {
+  readonly level: string;
+  readonly operation: 'and-not' | 'equals-negative';
+  readonly size: number;
+}
+
+/**
+ * How the compiler's optimisation levels show in its Thumb code (D126), read by core/workflow/build-flags.ts and never
+ * by the analysis: the numbers of the two rules over a module's functions, and the flags each one proposes.
+ */
+export interface BuildLevels {
+  /**
+   * The level whose code sets up a frame pointer in every function: its flags, the share of a module's Thumb functions
+   * that must set one up, and how many instructions from the entry are read.
+   */
+  readonly framePointer: { readonly cflags: readonly string[]; readonly share: number; readonly insns: number };
+  /** An idiom count decides a level only with at least this many votes, all for that level. */
+  readonly minVotes: number;
+}
+
 export interface CompilerProfile {
   readonly id: ProfileId;
   readonly pipeline: Pipeline;
@@ -123,6 +147,8 @@ export interface CompilerProfile {
     readonly pool: number;
     readonly object: number;
   };
+  /** The optimisation levels as the code shows them (D126). */
+  readonly buildLevels: BuildLevels;
   readonly idioms: {
     /** The entry opens with a pushed frame: Thumb `push {.., lr}` on a word boundary, ARM `stmdb sp!, {.., lr}`. */
     isPrologue(rom: Rom, a: Addr, mode: Mode): boolean;
@@ -134,5 +160,12 @@ export interface CompilerProfile {
     matchTableJump(insns: readonly Insn[], cursor: number, rom: RomBytes): JumpTableMatch | undefined;
     /** Whether a `bl` may be a jump (call verdicts aside): its distance and the caller's frame. */
     matchFarJump(site: BlSite, caller: ReadingSummary): boolean;
+    /**
+     * The Thumb function at `entry` sets up a frame pointer (`mov r7, sp` or `add r7, sp, #0`) within its first `insns`
+     * instructions, all before `end` (a `bl` pair is one instruction); D126.
+     */
+    setsFramePointer(rom: Rom, entry: Addr, end: Addr, insns: number): boolean;
+    /** The level idiom the Thumb instructions at `a` spell, all before `end`, or undefined (D126). */
+    levelIdiomAt(rom: Rom, a: Addr, end: Addr): LevelIdiom | undefined;
   };
 }

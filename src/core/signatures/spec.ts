@@ -9,8 +9,8 @@ import { z } from 'zod';
 
 import { compareCodeUnits } from '../../foundation/util/sorted.ts';
 import { firstIssue } from './issues.ts';
-import { isMemberId } from './schema.ts';
-import type { MemberId } from './schema.ts';
+import { isMemberId, libraryBuildSchema } from './schema.ts';
+import type { LibraryBuild, MemberId } from './schema.ts';
 import { anyText, exactObject, listOf, nonEmptyText } from './zod-helpers.ts';
 
 /** One reference of a version: a dataset, the objects whose FUNC symbols become function members, and named tables. */
@@ -26,6 +26,10 @@ export interface SignatureSpecReference {
 export interface SignatureSpecVersion {
   readonly id: string;
   readonly idNote: string;
+  /** The ID string the version embeds (`EEPROM_V124`), copied into the built file; every reference ROM must hold it (D126). */
+  readonly idString?: string;
+  /** How the version is built when its module is C, copied into the built file (D126). */
+  readonly build?: LibraryBuild;
   readonly references: readonly SignatureSpecReference[];
 }
 
@@ -52,7 +56,13 @@ const referenceSchema = exactObject({
   tables: listOf(nonEmptyText).exactOptional(),
 });
 
-const versionSchema = exactObject({ id: nonEmptyText, idNote: anyText, references: listOf(referenceSchema).min(1, { error: 'names no reference' }) });
+const versionSchema = exactObject({
+  id: nonEmptyText,
+  idNote: anyText,
+  idString: nonEmptyText.exactOptional(),
+  build: libraryBuildSchema.exactOptional(),
+  references: listOf(referenceSchema).min(1, { error: 'names no reference' }),
+});
 
 const reviewedSchema = z
   .record(z.string(), exactObject({ name: nonEmptyText, reason: nonEmptyText }), { error: 'must be an object' })

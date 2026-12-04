@@ -1,7 +1,8 @@
 // Library signature files, schema 3 (architecture §7.1, D31, D40, D93): the masked byte patterns of a library's
 // members, per version, with the references they were built from and each reference's link order; and the placement
 // the matcher reports for one member on a ROM. Frozen by the phase-6 lead (D93); `extract.ts` (p6-signatures-build)
-// writes these files and `match.ts` (p6-signatures-match) reads them. Plain readonly data (D19).
+// writes these files and `match.ts` (p6-signatures-match) reads them. Plain readonly data (D19). D126 added a
+// version's ID string and build, both optional, so a file without them decodes as before.
 //
 // `parseSignatureFile` validates with zod, as core/config validates romlift.toml (architecture §2, D95 d; it was a
 // hand-written, exception-driven decoder until architecture-3). It accepts exactly the shape below and never throws:
@@ -63,11 +64,25 @@ export interface SignatureTable {
   readonly names?: readonly (MemberId | null)[];
 }
 
+/**
+ * How a library version is built when its module is C (D126): the build compiler (a key of core/config/compilers.ts,
+ * left out when no local build shows it) and the flags appended to the compiler's defaults, with what they rest on.
+ */
+export interface LibraryBuild {
+  readonly compiler?: string;
+  readonly cflags: readonly string[];
+  readonly note: string;
+}
+
 /** One version of a library: the earliest known release that ships these bytes (D31). */
 export interface LibraryVersion {
   readonly id: string;
   /** What the id rests on. */
   readonly idNote: string;
+  /** The ID string the version embeds in its data (`EEPROM_V124`), when it has one (D126). */
+  readonly idString?: string;
+  /** How the version is built (D126). */
+  readonly build?: LibraryBuild;
   readonly references: readonly SignatureReference[];
   /** Per reference (its dataset name), the members it links, in link order with their addresses. */
   readonly linkOrder: readonly { readonly reference: string; readonly members: readonly LinkOrderMember[] }[];
@@ -161,9 +176,18 @@ const tableSchema = exactObject({
     if (table.names !== undefined && table.names.length !== words) ctx.addIssue({ code: 'custom', path: ['names'], message: `holds ${table.names.length} entries, the table has ${words} aligned words` });
   });
 
+/** A version's build (LibraryBuild), shared with the spec (spec.ts). */
+export const libraryBuildSchema = exactObject({
+  compiler: nonEmptyText.exactOptional(),
+  cflags: listOf(nonEmptyText),
+  note: nonEmptyText,
+});
+
 const versionSchema = exactObject({
   id: nonEmptyText,
   idNote: anyText,
+  idString: nonEmptyText.exactOptional(),
+  build: libraryBuildSchema.exactOptional(),
   references: listOf(referenceSchema),
   linkOrder: listOf(linkOrderSchema),
   functions: listOf(functionSchema),

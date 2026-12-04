@@ -1,8 +1,8 @@
 {
   "meta": {
-    "commit": "e8bbb8c6372c09bf7a73329a60da72746004f485",
+    "commit": "bd3de4e61486704c44210dcad33e193c92535794",
     "dirty": false,
-    "sourceDigest": "156bb5b0f247dac19383e05e09437c61ece044d488b1a17d93fa3f4eea34601c",
+    "sourceDigest": "d18d34246e1d2541cf5656807b131e87ea88d0f118ba0e94e0a191cc727006ba",
     "nodeMajor": 24,
     "romliftVersion": "0.0.0",
     "inputs": {
@@ -45,7 +45,7 @@
         "elfSha256": "51cfc8cf2654880e0cd6e20f3801e8c816624dc202c67d0cce8cdc6915128dde"
       },
       "pocSourceDigest": "86776e78148c08a547aa55990f5f0f2f5b06f5dc4e807f06d760b73d20c79345",
-      "signaturesDigest": "93b76035b1271745b8cd6aa411325bc85992512889180f5258fd06b9690f3b6b"
+      "signaturesDigest": "9a4a5cdff3c22df7ce8448fc3c3bd6a1068974c68376078bca3fb3b2eca4cc96"
     },
     "toolchain": {
       "as": "GNU assembler (Arm GNU Toolchain 15.3.Rel1 (Build arm-15.149)) 2.45.1.20260126",
@@ -120,7 +120,7 @@
   },
   "printer": {
     "schema": "romlift/corpus-summary@1",
-    "inputsDigest": "8c0e0c9be8d39ea8683769bd649b500326a5e257dbb4225eeec259c676499d70",
+    "inputsDigest": "13aa990d97b7f531c443c100da43bb71d59b309ebd9d621d01d2bab841a90b35",
     "as": "GNU assembler (Arm GNU Toolchain 15.3.Rel1 (Build arm-15.149)) 2.45.1.20260126",
     "options": {
       "seed": 539365399,
@@ -1904,14 +1904,14 @@
       {
         "command": "init",
         "exitCode": 0,
-        "maxRssMiB": 1159.94,
+        "maxRssMiB": 1230.69,
         "maxOldSpaceSizeMiB": 1024,
         "treeDigest": "035a4fc0ba04688691d9f88a1daf85a8ae4ee426790f233e238775fcfc7ed6ad"
       },
       {
         "command": "generate",
         "exitCode": 0,
-        "maxRssMiB": 1131.09,
+        "maxRssMiB": 1192.42,
         "maxOldSpaceSizeMiB": 1024,
         "treeDigest": "035a4fc0ba04688691d9f88a1daf85a8ae4ee426790f233e238775fcfc7ed6ad"
       }
@@ -2025,7 +2025,7 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "median of 9 runs; calibration ratio 0.950; CPU/limit: fe7j 1115/12559 ms, klonoa 235/303 ms, pokeemerald 2304/4175 ms, sa2 669/775 ms, sa3 864/1477 ms, tmc 1426/1765 ms"
+        "detail": "median of 9 runs; calibration ratio 0.935; CPU/limit: fe7j 1110/12356 ms, klonoa 226/298 ms, pokeemerald 2167/4107 ms, sa2 664/762 ms, sa3 799/1453 ms, tmc 1367/1737 ms"
       },
       {
         "id": "g3.link",
@@ -2068,7 +2068,7 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "calibration ratio 0.936; fe7j analysis 1148/2809 ms, klonoa analysis 232/2809 ms, pokeemerald analysis 2296/2809 ms, pokeemerald generate 7955/9362 ms, pokeemerald init 10356/14043 ms, sa2 analysis 688/2809 ms, sa3 analysis 831/2809 ms, tmc analysis 1449/2809 ms"
+        "detail": "calibration ratio 0.932; fe7j analysis 1129/2796 ms, klonoa analysis 233/2796 ms, pokeemerald analysis 2167/2796 ms, pokeemerald generate 7953/9320 ms, pokeemerald init 10374/13980 ms, sa2 analysis 680/2796 ms, sa3 analysis 808/2796 ms, tmc analysis 1347/2796 ms"
       },
       {
         "id": "g3.text-layout",
@@ -2101,7 +2101,7 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "adr-function-label: 37 files, 17 ops all keep; adr-handler-block: 34 files, 14 ops all keep; adr-label-and-data: 43 files, 23 ops all keep; arm-pools-in-front: 37 files, 17 ops all keep; bx-lr-stub-chain: 37 files, 17 ops all keep; bx-pc-veneer: 40 files, 20 ops all keep; c-data: 37 files, 17 ops all keep; code-copied-to-ram: 36 files, 16 ops all keep; code-end-data-decodes: 35 files, 15 ops all keep; code-end-unsized-last: 34 files, 14 ops all keep; composite: 66 files, 46 ops all keep; computed-jump-callback: 34 files, 14 ops all keep; data-frame-not-function: 36 files, 16 ops all keep; data-named-between-data: 38 files, 18 ops all keep; data-table-between-functions: 40 files, 20 ops all keep; data-thumb-push-pop: 42 files, 22 ops all keep; dead-code-in-extent: 38 files, 18 ops all keep; entry-stub-table: 38 files, 18 ops all keep; false-stub-2byte: 35 files, 15 ops all keep; far-jump: 33 files, 13 ops all keep; gap-resume-2mod4: 44 files, 24 ops all keep; handwritten-2mod4: 39 files, 19 ops all keep; inline-arm-switch: 39 files, 19 ops all keep; large-data-referenced: 37 files, 17 ops all keep; leaf-handler-pointer-table: 36 files, 16 ops all keep; library: 45 files, 25 ops all keep; library-game: 52 files, 32 ops all keep; library-ref2: 39 files, 19 ops all keep; local-subroutine: 34 files, 14 ops all keep; mixer-tiled-hole: 48 files, 28 ops all keep; mov-lr-pc-bx: 40 files, 20 ops all keep; multi-compiler: 38 files, 18 ops all keep; noreturn-call-then-next: 34 files, 14 ops all keep; pointer-table-before-leaf: 42 files, 22 ops all keep; pointer-word-in-gap: 38 files, 18 ops all keep; pool-padded-46c0: 39 files, 19 ops all keep; pool-word-push-lr: 36 files, 16 ops all keep; pops-unpushed-frame: 42 files, 22 ops all keep; prologueless-thumb-over-arm: 39 files, 19 ops all keep; push-lr-2mod4: 41 files, 21 ops all keep; ram-code-entries: 42 files, 22 ops all keep; ram-copy-args-straight-line: 35 files, 15 ops all keep; ram-copy-bios: 43 files, 23 ops all keep; ram-copy-call-via: 41 files, 21 ops all keep; ram-copy-entry-boundaries: 45 files, 25 ops all keep; ram-copy-memcpy: 41 files, 21 ops all keep; ram-copy-setup-bound: 42 files, 22 ops all keep; recursive-far-call: 34 files, 14 ops all keep; shared-tail: 36 files, 16 ops all keep; swi-reset: 34 files, 14 ops all keep; table-jump-hoisted: 34 files, 14 ops all keep; thumb-pointer-run: 42 files, 22 ops all keep; unreferenced-leaf: 35 files, 15 ops all keep; veneer-array: 43 files, 23 ops all keep; fe7j: 7864 files, 7844 ops all keep; klonoa: 614 files, 594 ops all keep; pokeemerald: 15967 files, 15947 ops all keep; sa2: 2960 files, 2940 ops all keep; sa3: 4771 files, 4751 ops all keep; tmc: 8776 files, 8756 ops all keep; generate after init changes no file on 60 ROMs"
+        "detail": "adr-function-label: 37 files, 17 ops all keep; adr-handler-block: 34 files, 14 ops all keep; adr-label-and-data: 43 files, 23 ops all keep; arm-pools-in-front: 37 files, 17 ops all keep; bx-lr-stub-chain: 37 files, 17 ops all keep; bx-pc-veneer: 40 files, 20 ops all keep; c-data: 37 files, 17 ops all keep; code-copied-to-ram: 36 files, 16 ops all keep; code-end-data-decodes: 35 files, 15 ops all keep; code-end-unsized-last: 34 files, 14 ops all keep; composite: 66 files, 46 ops all keep; computed-jump-callback: 34 files, 14 ops all keep; data-frame-not-function: 36 files, 16 ops all keep; data-named-between-data: 38 files, 18 ops all keep; data-table-between-functions: 40 files, 20 ops all keep; data-thumb-push-pop: 42 files, 22 ops all keep; dead-code-in-extent: 38 files, 18 ops all keep; entry-stub-table: 38 files, 18 ops all keep; false-stub-2byte: 35 files, 15 ops all keep; far-jump: 33 files, 13 ops all keep; gap-resume-2mod4: 44 files, 24 ops all keep; handwritten-2mod4: 39 files, 19 ops all keep; inline-arm-switch: 39 files, 19 ops all keep; large-data-referenced: 37 files, 17 ops all keep; leaf-handler-pointer-table: 36 files, 16 ops all keep; library: 45 files, 25 ops all keep; library-game: 52 files, 32 ops all keep; library-ref2: 39 files, 19 ops all keep; local-subroutine: 34 files, 14 ops all keep; mixer-tiled-hole: 48 files, 28 ops all keep; mov-lr-pc-bx: 40 files, 20 ops all keep; multi-compiler: 38 files, 18 ops all keep; noreturn-call-then-next: 34 files, 14 ops all keep; pointer-table-before-leaf: 42 files, 22 ops all keep; pointer-word-in-gap: 38 files, 18 ops all keep; pool-padded-46c0: 39 files, 19 ops all keep; pool-word-push-lr: 36 files, 16 ops all keep; pops-unpushed-frame: 42 files, 22 ops all keep; prologueless-thumb-over-arm: 39 files, 19 ops all keep; push-lr-2mod4: 41 files, 21 ops all keep; ram-code-entries: 42 files, 22 ops all keep; ram-copy-args-straight-line: 35 files, 15 ops all keep; ram-copy-bios: 43 files, 23 ops all keep; ram-copy-call-via: 41 files, 21 ops all keep; ram-copy-entry-boundaries: 45 files, 25 ops all keep; ram-copy-memcpy: 41 files, 21 ops all keep; ram-copy-setup-bound: 42 files, 22 ops all keep; recursive-far-call: 34 files, 14 ops all keep; shared-tail: 36 files, 16 ops all keep; swi-reset: 34 files, 14 ops all keep; table-jump-hoisted: 34 files, 14 ops all keep; thumb-pointer-run: 42 files, 22 ops all keep; unreferenced-leaf: 35 files, 15 ops all keep; veneer-array: 43 files, 23 ops all keep; fe7j: 7864 files, 7844 ops all keep; klonoa: 613 files, 593 ops all keep; pokeemerald: 15967 files, 15947 ops all keep; sa2: 2960 files, 2940 ops all keep; sa3: 4771 files, 4751 ops all keep; tmc: 8775 files, 8755 ops all keep; generate after init changes no file on 60 ROMs"
       },
       {
         "id": "g4.toml-mutations",
@@ -2120,6 +2120,15 @@
           "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
         },
         "detail": "59 fresh worktrees copied the ROM and built to the SHA-1; adr-function-label through the tools/agbcc submodule setup.sh registered in the main checkout"
+      },
+      {
+        "id": "g6.build-flags",
+        "verdict": "pass",
+        "inputs": {
+          "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
+          "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
+        },
+        "detail": "fe7j: 177 objects, 11 given flags (5 unjudged), 1 mixed; 6 of 6 known objects given their flags; init 11 of 47 modules given flags; klonoa: 34 objects, 1 given flags (0 unjudged), 0 mixed; 1 of 1 known objects given their flags; init 0 of 15 modules given flags; pokeemerald: 334 objects, 4 given flags (0 unjudged), 0 mixed; 4 of 4 known objects given their flags; init 0 of 41 modules given flags; sa2: 246 objects, 1 given flags (0 unjudged), 1 mixed; 1 of 4 known objects given their flags (not src/lib/agb_flash/agb_flash_512k.o, src/lib/agb_flash/agb_flash_le_512k.o, src/lib/agb_flash/agb_flash_mx_512k.o); init 0 of 22 modules given flags; sa3: 274 objects, 1 given flags (0 unjudged), 1 mixed; 1 of 5 known objects given their flags (not src/lib/agb_flash/agb_flash_1m.o, src/lib/agb_flash/agb_flash_le.o, src/lib/agb_flash/agb_flash_mx.o, src/lib/agb_flash/agb_flash_sst.o); init 0 of 27 modules given flags; tmc: 614 objects, 1 given flags (0 unjudged), 0 mixed; 1 of 1 known objects given their flags; init 0 of 53 modules given flags"
       },
       {
         "id": "g6.expected-bytes",
@@ -2166,7 +2175,7 @@
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "fe7j: libagbsyscall 18/0, libc 4/0, libgcc 22/0, m4a 94/10; 138 placements, 20 sizes (15 equal, 5 unjudged), 44 reference symbols, 0 reviewed names (reported); klonoa: libagbsyscall 6/0, libc 1/0, libgcc 20/0, m4a 94/10; 121 placements, 17 sizes (15 equal, 2 unjudged), 7 reference symbols, 0 reviewed names (reported); pokeemerald: agb_flash 22/4, libagbsyscall 15/0, libc 4/0, libgcc 67/0, librfu 148/5, m4a 109/10, siirtc 16/1; 381 placements, 17 sizes (15 equal, 2 unjudged), 401 reference symbols, 1 reviewed names (reported); sa2: agb_flash 17/1, libagbsyscall 12/0, libc 2/0, libgcc 24/0, m4a 94/10; 149 placements, 17 sizes (15 equal, 2 unjudged), 142 reference symbols, 0 reviewed names (reported); sa3: agb_flash 17/1, libagbsyscall 13/0, libc 107/0, libgcc 65/0, m4a 94/10; 296 placements, 19 sizes (17 equal, 2 unjudged), 107 reference symbols, 1 reviewed names (reported); tmc: libagbsyscall 13/0, libc 1/0, m4a 55/10; 69 placements, 5 sizes (0 equal, 5 unjudged), 1 reference symbols, 0 reviewed names (reported)"
+        "detail": "fe7j: agb_sram 5/0, libagbsyscall 18/0, libc 4/0, libgcc 22/0, m4a 94/10; 143 placements, 21 sizes (15 equal, 6 unjudged), 49 reference symbols, 0 reviewed names (reported); klonoa: agb_eeprom 10/0, libagbsyscall 6/0, libc 1/0, libgcc 20/0, m4a 94/10; 131 placements, 17 sizes (15 equal, 2 unjudged), 17 reference symbols, 0 reviewed names (reported); pokeemerald: agb_flash 22/4, libagbsyscall 15/0, libc 4/0, libgcc 67/0, librfu 148/5, m4a 109/10, siirtc 16/1; 381 placements, 17 sizes (15 equal, 2 unjudged), 401 reference symbols, 1 reviewed names (reported); sa2: agb_flash 17/1, libagbsyscall 12/0, libc 2/0, libgcc 24/0, m4a 94/10; 149 placements, 17 sizes (15 equal, 2 unjudged), 142 reference symbols, 0 reviewed names (reported); sa3: agb_flash 17/1, libagbsyscall 13/0, libc 107/0, libgcc 65/0, m4a 94/10; 296 placements, 19 sizes (17 equal, 2 unjudged), 107 reference symbols, 1 reviewed names (reported); tmc: agb_eeprom 9/0, libagbsyscall 13/0, libc 1/0, m4a 55/10; 78 placements, 5 sizes (0 equal, 5 unjudged), 10 reference symbols, 0 reviewed names (reported)"
       },
       {
         "id": "g6.signatures-loo",
@@ -2185,7 +2194,7 @@
           "poc": "86776e78148c08a547aa55990f5f0f2f5b06f5dc4e807f06d760b73d20c79345",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "the library fixture's signatures build deterministically and equal the golden; agb_flash: no PoC file to compare with; built twice identically; libc: no PoC file to compare with; built twice identically; librfu: no PoC file to compare with; built twice identically; siirtc: no PoC file to compare with; built twice identically; 7 specs build deterministically; libagbsyscall, libgcc, m4a equal the PoC's converted files"
+        "detail": "the library fixture's signatures build deterministically and equal the golden; agb_eeprom: no PoC file to compare with; built twice identically; agb_flash: no PoC file to compare with; built twice identically; agb_sram: no PoC file to compare with; built twice identically; libc: no PoC file to compare with; built twice identically; librfu: no PoC file to compare with; built twice identically; siirtc: no PoC file to compare with; built twice identically; 9 specs build deterministically; libagbsyscall, libgcc, m4a equal the PoC's converted files"
       }
     ]
   },
@@ -2539,6 +2548,12 @@
       "signatures": {
         "libraries": [
           {
+            "library": "agb_sram",
+            "version": "SRAM_F_V102",
+            "functions": 5,
+            "objects": 0
+          },
+          {
             "library": "libagbsyscall",
             "version": "agb",
             "functions": 18,
@@ -2564,8 +2579,8 @@
           }
         ],
         "placements": {
-          "total": 138,
-          "atElfFunc": 135,
+          "total": 143,
+          "atElfFunc": 140,
           "atUntyped": 3,
           "wrong": 0
         },
@@ -2576,15 +2591,15 @@
           "wrong": 0
         },
         "sizes": {
-          "proposed": 20,
+          "proposed": 21,
           "equal": 15,
           "differ": 0,
-          "unjudged": 5
+          "unjudged": 6
         },
         "names": {
           "reference": true,
-          "total": 44,
-          "equal": 44,
+          "total": 49,
+          "equal": 49,
           "differ": 0,
           "reviewed": 0
         }
@@ -2795,6 +2810,12 @@
       "signatures": {
         "libraries": [
           {
+            "library": "agb_eeprom",
+            "version": "EEPROM_V121",
+            "functions": 10,
+            "objects": 0
+          },
+          {
             "library": "libagbsyscall",
             "version": "agb",
             "functions": 6,
@@ -2820,8 +2841,8 @@
           }
         ],
         "placements": {
-          "total": 121,
-          "atElfFunc": 120,
+          "total": 131,
+          "atElfFunc": 130,
           "atUntyped": 1,
           "wrong": 0
         },
@@ -2839,8 +2860,8 @@
         },
         "names": {
           "reference": true,
-          "total": 7,
-          "equal": 7,
+          "total": 17,
+          "equal": 17,
           "differ": 0,
           "reviewed": 0
         }
@@ -4458,6 +4479,12 @@
       "signatures": {
         "libraries": [
           {
+            "library": "agb_eeprom",
+            "version": "EEPROM_V124",
+            "functions": 9,
+            "objects": 0
+          },
+          {
             "library": "libagbsyscall",
             "version": "agb",
             "functions": 13,
@@ -4477,8 +4504,8 @@
           }
         ],
         "placements": {
-          "total": 69,
-          "atElfFunc": 68,
+          "total": 78,
+          "atElfFunc": 77,
           "atUntyped": 1,
           "wrong": 0
         },
@@ -4496,8 +4523,8 @@
         },
         "names": {
           "reference": true,
-          "total": 1,
-          "equal": 1,
+          "total": 10,
+          "equal": 10,
           "differ": 0,
           "reviewed": 0
         }

@@ -59,7 +59,7 @@ that make each gate pass are in [roadmap.md](roadmap.md).
 | 3 Emission | Model, module inference without libraries, printer-driven writers, write plan, the model's NDJSON | `g3.self-check`, `g3.text-layout`, `g3.raw-link`, `g3.link`, `g3.readability`, `g3.tree-determinism`, `g3.golden-writers`, `g3.speed-budget`, `g3.large-rom`, `g3.checks-fail` |
 | 4 One shot | Config on disk, scaffold, C stubs, per-module compilers, `init`, `generate`, `update` | `g4.e2e-fixtures`, `g4.e2e-real`, `g4.packed-e2e`, `g4.generate-idempotent`, `g4.toml-mutations`, `g4.no-toml-write`, `g4.worktree`, `g4.toml-canonical`, `g4.c-data-fails-loud`, `g4.multi-compiler`, `g4.cli-contract`, `g4.checks-fail` |
 | 5 Migration | Skipped by the owner (D92, "We don't need it. Skip phase 5"): it never runs or lands; legacy import and the Klonoa switch-over are dropped, and rename, the reconciler, `expected/`, `objdiff.json`, the C data ranges and the objdiff gate move to phase 6 | none (skipped, D92) |
-| 6 Evidence | Signatures (build, match, propose), serial and BIOS-stub signatures, the proposal screen, code run from RAM through hand-written `runs_at` overrides (the gba-kit trace is dropped, D91), full `explain`; from phase 5 (D92) the reconciler and `rename`, `expected/`, `objdiff.json`, matchings, C data ranges and the objdiff gate | `g6.signatures-judged`, `g6.signatures-rebuild`, `g6.signatures-heldout`, `g6.signatures-loo`, `g6.no-heldout-references`, `g6.ram-code-mapped`, `g6.evidence-conflict`, `g6.explain-coverage`, `g6.reconciler`, `g6.rename`, `g6.expected-bytes`, `g6.objdiff`, `g6.c-data-ranges` |
+| 6 Evidence | Signatures (build, match, propose), serial and BIOS-stub signatures, the proposal screen, code run from RAM through hand-written `runs_at` overrides (the gba-kit trace is dropped, D91), full `explain`; from phase 5 (D92) the reconciler and `rename`, `expected/`, `objdiff.json`, matchings, C data ranges and the objdiff gate | `g6.signatures-judged`, `g6.signatures-rebuild`, `g6.signatures-heldout`, `g6.signatures-loo`, `g6.no-heldout-references`, `g6.ram-code-mapped`, `g6.evidence-conflict`, `g6.explain-coverage`, `g6.reconciler`, `g6.rename`, `g6.expected-bytes`, `g6.objdiff`, `g6.c-data-ranges`, `g6.build-flags` |
 
 **Non-goals for release 1** (plan): C decompilation, typed assets, analysis profiles other than agbcc
 (the profile registry exists and a dummy second profile is tested; only `agbcc` ships), shiftable
@@ -662,12 +662,15 @@ export type BuildCompilerId = string;            // 'agbcc' and 'old_agbcc' ship
 export interface BuildCompiler { readonly id: BuildCompilerId; readonly cc1: string;   // path under tools/agbcc/bin
   readonly flags: readonly string[]; readonly rule: string }                           // templates/compilers/<id>.mk
 export const BUILD_COMPILERS: Readonly<Record<BuildCompilerId, BuildCompiler>>;
+// A module's flags are the compiler's `flags`, then its `cflags`: cc1 takes the last `-O`, on agbcc and old_agbcc
+// alike (measured, D126), so `cflags = ["-O1"]` replaces the default -O2 without removing it.
 
 // core/proposals/types.ts: the one shape every proposer returns (D9)
 export type ProposalSource =
   | { readonly kind: 'signature'; readonly library: string; readonly version: string; readonly rule: RuleId }
   | { readonly kind: 'analysis'; readonly rule: RuleId }
-  | { readonly kind: 'layout'; readonly reason: 'header' | 'startup' | 'asm-only' | 'module-size' | 'data' | 'runs-at' };  // inferModules (D62 d); 'runs-at': the borders of a runs_at range (§6.7, phase 6)
+  | { readonly kind: 'layout'; readonly reason: 'header' | 'startup' | 'asm-only' | 'module-size' | 'data' | 'runs-at' }  // inferModules (D62 d); 'runs-at': the borders of a runs_at range (§6.7, phase 6)
+  | { readonly kind: 'build'; readonly rule: 'library' | 'frame-pointer' | 'level-idioms' };  // build flags (D126)
 export type Proposal =
   | { readonly kind: 'function'; readonly addr: Addr; readonly mode: Mode; readonly name?: string;
       readonly size?: number; readonly label?: boolean; readonly source: ProposalSource }
@@ -676,7 +679,9 @@ export type Proposal =
   | { readonly kind: 'module'; readonly name: string; readonly start: Addr; readonly moduleKind: 'asm' | 'c' | 'data';
       readonly library?: { readonly name: string; readonly version: string }; readonly source: ProposalSource }
   | { readonly kind: 'override'; readonly span: Span; readonly overrideKind: 'code' | 'data';
-      readonly mode?: Mode; readonly runsAt?: Addr; readonly source: ProposalSource };
+      readonly mode?: Mode; readonly runsAt?: Addr; readonly source: ProposalSource }
+  | { readonly kind: 'build'; readonly module: string; readonly start: Addr; readonly compiler?: BuildCompilerId;
+      readonly cflags?: readonly string[]; readonly evidence: string; readonly source: ProposalSource };  // D126
 export function sourceKey(s: ProposalSource): string | undefined;   // 'sig:m4a@2001'; undefined: 'analysis' and
                                                                     // 'layout' are never persisted (the evidence and legacy
                                                                     // sources went with their importers, D91 e, D92)
@@ -1053,6 +1058,12 @@ export interface CompilerProfile {
     isPadding(rom: Rom, a: Addr): boolean;            // zero, or a byte of 0x46C0 (D59: `next` dropped, unread)
     matchTableJump(insns: readonly Insn[], cursor: number, rom: Rom): JumpTableMatch | undefined;
     matchFarJump(site: BlSite, caller: ReadingSummary): boolean;
+    setsFramePointer(rom: Rom, entry: Addr, end: Addr, insns: number): boolean;   // D126, never the analysis's
+    levelIdiomAt(rom: Rom, a: Addr, end: Addr): LevelIdiom | undefined;          // D126: -O1's or -O2's spelling
+  };
+  readonly buildLevels: {                            // D126: { framePointer: { cflags: ['-O0'], share: 0.5,
+    readonly framePointer: { readonly cflags: readonly string[]; readonly share: number; readonly insns: number };
+    readonly minVotes: number;                       //   insns: 4 }, minVotes: 2 } in agbcc.ts
   };
 }
 // core/profile/registry.ts
@@ -1066,6 +1077,10 @@ export function profileById(id: ProfileId): CompilerProfile | undefined;
 Rules read the profile only through `v.profile`; the lint (`lint/edges.ts`) forbids a rule file to import
 `agbcc.ts` or `registry.ts`. `g2.second-profile` builds a dummy profile in `test/helpers/` with different
 numbers and a reordered `validity` slot, and requires it to typecheck and run on every fixture.
+
+The profile also says how the compiler's optimisation levels show in its code (D126): `setsFramePointer` and
+`levelIdiomAt`, with `buildLevels`, are read by `core/workflow/build-flags.ts` to infer a C module's build flags, never
+by the analysis, so they move no function boundary.
 
 ### 4.4 Determinism
 
@@ -1691,7 +1706,24 @@ The keys the example does not show in full (final-review docs-and-plan-9):
   hand it returns `E_TOML_PATCH_REFUSED` with the entries to paste instead of guessing (D23). From phase 6 it also
   inserts a new `[[modules]]` block in canonical lines (before the next module's block and its comment lines, or after
   the last one), which the borders of a `runs_at` range need; changing, moving or dropping a listed module is still
-  refused (D23, revision of phase 6).
+  refused (D23, revision of phase 6). Since D126 it also adds `compiler` and `cflags` lines to a listed module that
+  has neither (a `build` proposal), after the block's last key and with its indentation; nothing else of a listed
+  module changes.
+- **Build flags (D126).** `core/workflow/build-flags.ts` infers, for each `c` module, the compiler and flags its code
+  shows; the first rule with evidence decides: (1) **library**: every function of the module lies in the region of
+  one library version whose spec gives its `build`, or the module names the library (`library`, `version`), and the
+  save libraries' ID strings (`EEPROM_V`, `FLASH_V`, `FLASH512_V`, `FLASH1M_V`, `SRAM_V`, `SRAM_F_V` with three digits,
+  `core/signatures/library-ids.ts`) check the version: one no local build shows gets the family's `-O1`, compiler
+  unknown; (2) **frame pointer**: at least half of the module's Thumb functions set up `r7` from `sp` within their
+  first four instructions, `-O0`; (3) **level idioms**: `x & ~k` and `x == -k` spelled `movs t, #k; bics x, t` and
+  `movs t, #k; cmn x, t` vote `-O1`, `movs t, #k; negs t, t; ands x, t` and `movs t, #k; negs t, t; cmp x, t` vote
+  `-O2` (`t` the same register throughout and never `x`); at least two votes, all for one level, decide it, and votes
+  for two levels are reported (`I_BUILD_FLAGS_MIXED`), never proposed. A library's code beside other code is reported
+  the same way. `init` writes the keys that differ from the module's default build and says why
+  (`I_BUILD_FLAGS_INFERRED`: `eeprom: -O1 (EEPROM_V124: Nintendo's EEPROM library)`); `update` proposes them. A
+  module whose config sets `compiler` or `cflags` is the user's: it is never changed, and evidence that disagrees is
+  `W_BUILD_FLAGS_DISAGREE`. An ID string whose code no module holds is `I_LIBRARY_BUILD_UNLOCATED`, with the keys to
+  set. `init` makes a placed library an `asm` module (§7.3), so the library rule reaches a module that is C.
 - There is no `[analysis]` table: rules cannot be disabled per project (D22).
 - `decomp.yaml` carries `tools.romlift: { config: romlift.toml }` (a strict object) and `tools.asmlift`,
   rendered by `core/config/decomp-yaml.ts` and validated through `@match-kit/decomp-yaml` before `init`
@@ -1914,6 +1946,10 @@ export interface LinkOrderMember { readonly id: MemberId; readonly addr: Addr } 
 export interface LibraryVersion {
   readonly id: string;                                 // earliest known release that ships these bytes
   readonly idNote: string;                             // what the id rests on
+  readonly idString?: string;                          // D126: the ID string it embeds ('EEPROM_V124'); every
+                                                       //   reference ROM must hold it (E_SIGNATURE_ID_STRING_ABSENT)
+  readonly build?: { readonly compiler?: string;       // D126: how it is built when its module is C; compiler left
+    readonly cflags: readonly string[]; readonly note: string };   //   out when no local build shows it
   readonly references: readonly SignatureReference[];
   readonly linkOrder: readonly { readonly reference: string; readonly members: readonly LinkOrderMember[] }[];
   readonly functions: readonly SignatureFunction[];
@@ -2013,7 +2049,10 @@ passes them to `planPatch`:
 - tables become `[symbols]` entries with `size`, `type` and `from`;
 - `infer-modules` receives the placements' `LibraryRegion`s and proposes the library `[[modules]]`
   with `library` and `version`, cut on legal borders;
-- `update --write` renames only entries that still carry a default name.
+- `update --write` renames only entries that still carry a default name;
+- a C module holding one library version whose spec gives its `build` is given that build's `compiler` and `cflags`
+  (D126, §6.5's build flags): `init` writes them, `update` proposes them (a `build` proposal), never for a module
+  whose config already sets either key.
 
 Before `init` folds them or `update` patches them, the proposals pass the screen of §7.4. `generate` never
 loads signatures, so labels cannot drift from the TOML and a tool upgrade cannot rename anything. `--no-signatures` on
@@ -2047,6 +2086,8 @@ Emerald). Each version names its references; a library with a single reference h
 from the toolchain reference `libc-agbcc` and the six tuning games. A project lists the libraries it uses in
 `[signatures] libraries`; `update` reports a library whose signatures place code in the ROM while the list leaves it
 out (`W_SIGNATURE_LIBRARY_UNLISTED`), so a project written before a library existed learns of it.
+**Added by D126**: `agb_eeprom` (`EEPROM_V121` from Klonoa, `EEPROM_V124` from tmc) and `agb_sram` (`SRAM_F_V102`
+from FE7J); these, `agb_flash` and `siirtc` carry their versions' ID strings and builds.
 
 ## 8. Benchmark and CI
 
@@ -2249,6 +2290,7 @@ per-ROM thresholds and "at least two sealed ROMs pass" still decide.
 | `web [--port 4173] [--base]` | serves the report |
 | `gates [--require <phase>] [--tier ci\|real]` | runs the gate tests and prints every gate with its verdict and input digests; `--tier real` writes the gate record into `results.json` |
 | `signatures [--only <rom>] [--loo] [--json]` | phase 6: the signatures family (§8.4) after a seedless discover run, per tuning ROM (`romlift/bench-signatures@1`), sealed ROMs by counts only; `--loo` rebuilds each multi-reference version without each reference (`romlift/bench-signatures-loo@1`); `g6.signatures-judged`, `-heldout`, `-loo` read it |
+| `build-flags [--only <rom>] [--json]` | the build flags inferred on each tuning ROM after a seedless discover run, per object of the reference map (each made one `c` module) and per `init` module (`romlift/bench-build-flags@1`); sealed datasets are never read; `g6.build-flags` reads it (D126) |
 
 npm scripts: `typecheck` (`tsc --noEmit`), `lint` (ESLint with `eslint.config.js`, D117), `format` and `format:check`
 (Prettier with `.prettierrc.json`, D119), `test` (unit, golden, architecture, property and mutation
@@ -2306,7 +2348,8 @@ architecture-2). The codes:
 | `E_DIR_NOT_EMPTY`, `E_STALE_CONFIG`, `E_C_DEFINITION_MOVED`, `W_C_FILE_UNUSED` | `core/workflow` (`init`'s verdict on its directory, D75 j, checked under the project lock, D77 j; `update --write` over a changed config, D75 m; the reconciliation of a project's C files, D77 a) |
 | `E_RENAME_UNKNOWN`, `E_RENAME_EXISTS`, `E_RENAME_INVALID`, `E_RENAME_SKIPPED_FILE`, `W_RENAME_SKIPPED`, `E_RENAME_INTERRUPTED` | `core/workflow` (`rename`, phase 6, D92, D95 c, D96 c) |
 | `W_EVIDENCE_CONFLICT`, `W_LIBRARY_MODULE_DROPPED`, `W_SIGNATURE_LIBRARY_UNLISTED` | `core/workflow` (the proposal screen, `checkProposals`, §7.4, a library region `update` gives no module, and a library the ROM holds that `[signatures] libraries` leaves out, D123; `core/evidence` and the legacy codes were dropped with their importers, D91, D92) |
-| `E_SIGNATURE_REFERENCES_MISMATCH`, `E_SIGNATURE_OBJECTS_UNMATCHED`, `E_SIGNATURE_MEMBER_ID_INVALID`, `E_SIGNATURE_MEMBER_DUPLICATE`, `E_SIGNATURE_MEMBER_OUTSIDE_ROM`, `E_SIGNATURE_TABLE_UNPLACED`, `E_SIGNATURE_NAME_DUPLICATE`, `W_SIGNATURE_TABLE_MISSING`, `W_SIGNATURE_TABLE_UNSIZED`, `W_SIGNATURE_MEMBER_DIFFERS`, `W_SIGNATURE_REVIEWED_UNUSED` | `core/signatures` (the builder, `extract.ts`, §7.2) |
+| `I_BUILD_FLAGS_INFERRED`, `I_BUILD_FLAGS_MIXED`, `W_BUILD_FLAGS_DISAGREE`, `I_LIBRARY_BUILD_UNLOCATED` | `core/workflow` (build-flag inference, `build-flags.ts`, D126: the flags `init` wrote, a module whose code shows two levels, evidence that disagrees with a module's configured build, a save library's ID string no module can be tied to) |
+| `E_SIGNATURE_REFERENCES_MISMATCH`, `E_SIGNATURE_OBJECTS_UNMATCHED`, `E_SIGNATURE_MEMBER_ID_INVALID`, `E_SIGNATURE_MEMBER_DUPLICATE`, `E_SIGNATURE_MEMBER_OUTSIDE_ROM`, `E_SIGNATURE_TABLE_UNPLACED`, `E_SIGNATURE_NAME_DUPLICATE`, `W_SIGNATURE_TABLE_MISSING`, `W_SIGNATURE_TABLE_UNSIZED`, `W_SIGNATURE_MEMBER_DIFFERS`, `W_SIGNATURE_REVIEWED_UNUSED`, `E_SIGNATURE_ID_STRING_ABSENT` | `core/signatures` (the builder, `extract.ts`, §7.2; a version's ID string its reference ROM does not hold, D126) |
 | `W_SIGNATURE_CONSTANT`, `W_SIGNATURE_POINTERS`, `W_SIGNATURE_AMBIGUOUS`, `W_SIGNATURE_DROPPED` | `core/signatures` (the matcher and its resolver, §7.2; `W_SIGNATURE_AMBIGUOUS` is one line per version, and a version wholly superseded by another version of its library is not reported, final-review clean-clone-6) |
 | `E_IO_READ`, `E_IO_WRITE`, `E_TOOLCHAIN_MISSING`, `E_TOOLCHAIN_FAILED`, `E_PROJECT_NOT_FOUND`, `E_PROJECT_LOCKED`, `W_STALE_LOCK`, `W_LOCKFILE_DEFERRED`, `W_PROJECT_CONFIG_IGNORED`, `W_PROJECT_ROM_ABSENT` | `shell` (its own `codes.ts`, outside the core union; the last two since the final review, end-to-end-user-5 and -6) |
 | `E_SIGNATURE_SPEC_INVALID`, `E_SIGNATURE_DATASET_UNKNOWN`, `E_SIGNATURE_TOOLCHAIN_UNBUILT`, `E_SIGNATURE_DATASET_SEALED`, `E_SIGNATURE_DATASET_INVALID`, `E_SIGNATURE_REFERENCE_SHA1`, `E_SIGNATURE_REFERENCE_INVALID`, `E_SIGNATURE_FILE_INVALID`, `W_SIGNATURE_FILE_SKIPPED`, `W_SIGNATURES_ABSENT` | `shell` (`signatures/`: reading specs, references and built files, D95 b) |
@@ -2604,6 +2647,7 @@ one is missing.
 | `g6.signatures-heldout` | real (sealed) | on every sealed ROM, every placement is at an ELF `FUNC` or classified untyped, every table an `OBJECT` or a label; counts only |
 | `g6.signatures-loo` | real | for each multi-reference version, rebuilding without reference R and applying it to R's ROM adds and moves no placement, and places every member another reference also has |
 | `g6.no-heldout-references` | ci | no spec names a sealed dataset |
+| `g6.build-flags` | real | on every tuning ROM, every object of the reference map that its Makefile builds otherwise than agbcc -O2 and that the gate requires (Klonoa's EEPROM library, old_agbcc -O1; tmc's, -O1; FE7J's five -O0 files and its SRAM library; Emerald's flash library and siirtc; sa2's and sa3's `agb_flash.o`) is given its level and compiler, no other C object is given flags, and no `init` module given flags overlaps an object built otherwise (D126) |
 | `g6.ram-code-mapped` | ci and real | §6.7, with no trace (D91): a hand-written `runs_at` override, from a fixture's `ramCopy` (ci) and from `bench/overrides/klonoa.json` on Klonoa (real, `0x0804F318 → 0x03000388`), is one module spanning exactly the range at its run address, placed with `AT(...)` and `__load_<module>`, and the build reaches the SHA-1 |
 | `g6.evidence-conflict` | ci | a signature proposal that contradicts the analysis or the config gives `W_EVIDENCE_CONFLICT` from `checkProposals` and changes nothing: the kept proposals are those kept without it (§7.4, D91 d) |
 | `g6.explain-coverage` | ci | every analysis and `sig.*` rule id appears in at least one explain golden, all built from fixtures; `SIGNATURE_RULES` holds exactly the five `SignatureRuleId`s |
