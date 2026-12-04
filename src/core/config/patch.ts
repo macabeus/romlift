@@ -9,6 +9,8 @@
 //   - A new [[modules]] block (a module proposal at a start no module has: a border of a runs_at range, analyze
 //     --update, §6.7) is inserted in its canonical lines before the block of the next module (above the comment
 //     lines right over its header), or after the last module's block, with one blank line on each side.
+//   - A build proposal (D126) adds `compiler` and `cflags` lines to the block of a listed [[modules]] entry that has
+//     neither, after the block's last key, with that key's indentation; a block that has either is not edited.
 //   - Anything else is refused with E_TOML_PATCH_REFUSED and the canonical text to paste, never guessed: an entry
 //     restructured by hand (a `[functions.0x…]` table, dotted keys, a value over several lines), a missing table,
 //     a module proposal that changes, moves or drops a listed module, an override proposal ([[modules]] and
@@ -106,6 +108,15 @@ function proposedModule(existing: ModuleConfig | undefined, p: Extract<Proposal,
   };
 }
 
+/** A module with a build proposal's compiler (when it names one) and cflags (D126). */
+function proposedBuild(module: ModuleConfig, p: Extract<Proposal, { kind: 'build' }>): ModuleConfig {
+  return {
+    ...module,
+    ...(p.compiler === undefined ? {} : { compiler: p.compiler }),
+    ...(p.cflags === undefined ? {} : { cflags: p.cflags }),
+  };
+}
+
 function proposedOverride(p: Extract<Proposal, { kind: 'override' }>): OverrideConfig {
   const from = sourceKey(p.source);
   return {
@@ -121,7 +132,8 @@ function proposedOverride(p: Extract<Proposal, { kind: 'override' }>): OverrideC
 /**
  * The config the proposals mean, in order (a later proposal for the same address wins). A module proposal
  * replaces the module that starts at its address (keeping `generated`, `compiler` and `cflags`) or is inserted in
- * start order; an override proposal replaces the override with its span or is inserted in start order.
+ * start order; a build proposal sets the compiler and flags of the module that starts at its address (none: nothing);
+ * an override proposal replaces the override with its span or is inserted in start order.
  */
 export function applyProposals(config: RomliftConfig, proposals: readonly Proposal[]): RomliftConfig {
   const functions = new Map(config.functions);
@@ -146,6 +158,12 @@ export function applyProposals(config: RomliftConfig, proposals: readonly Propos
         if (at >= 0) modules[at] = module;
         else
           modules = [...modules.filter((m) => m.start < p.start), module, ...modules.filter((m) => m.start > p.start)];
+        break;
+      }
+      case 'build': {
+        const at = modules.findIndex((m) => m.start === p.start);
+        const module = modules[at];
+        if (module !== undefined) modules[at] = proposedBuild(module, p);
         break;
       }
       case 'override': {
@@ -415,12 +433,17 @@ function moduleInsertions(
   const kept = intended.modules.filter((m) => listed.has(m.start));
   const same = (m: ModuleConfig, i: number): boolean => {
     const listedModule = config.modules[i];
-    return listedModule !== undefined && moduleText(m) === moduleText(listedModule);
+    return (
+      listedModule !== undefined &&
+      (moduleText(m) === moduleText(listedModule) || addedBuildLines(listedModule, m) !== undefined)
+    );
   };
   if (kept.length !== config.modules.length || !kept.every(same)) return undefined;
   const headers = outline.headers.filter((h) => h.array && h.path.length === 1 && h.path[0] === 'modules');
   const last = headers[headers.length - 1];
   if (last === undefined || headers.length !== config.modules.length) return undefined;
+  const builds = buildLineEdits(text, outline, config, kept);
+  if (builds === undefined) return undefined;
   const afterLast = outline.headers.find((h) => h.line > last.line);
   const blocks = new Map<number, string[]>();
   for (const m of intended.modules) {
@@ -439,6 +462,52 @@ function moduleInsertions(
     if (at < text.length) edits.push({ start: at, end: at, text: `${body}${eol}${eol}` });
     else edits.push({ start: at, end: at, text: `${text.endsWith('\n') ? '' : eol}${eol}${body}${eol}` });
   }
+  return [...builds, ...edits];
+}
+
+/** The module with neither `compiler` nor `cflags`. */
+function withoutBuild(m: ModuleConfig): ModuleConfig {
+  const { compiler: _compiler, cflags: _cflags, ...rest } = m;
+  return rest;
+}
+
+/**
+ * The `compiler` and `cflags` lines a build proposal adds to a listed module (D126): defined only when `listed` has
+ * neither, `intended` has one at least, and the two are otherwise the same block.
+ */
+function addedBuildLines(listed: ModuleConfig, intended: ModuleConfig): readonly string[] | undefined {
+  if (listed.compiler !== undefined || listed.cflags !== undefined) return undefined;
+  if (intended.compiler === undefined && intended.cflags === undefined) return undefined;
+  if (moduleText(withoutBuild(intended)) !== moduleText(listed)) return undefined;
+  const lines = moduleLines(intended).filter((l) => l.startsWith('compiler = ') || l.startsWith('cflags = '));
+  return lines;
+}
+
+/**
+ * The insertions of the build lines into the blocks of the listed modules a build proposal changes (D126), each after
+ * its block's last key, with that key's indentation. Undefined when a changed block has no key the outline places.
+ */
+function buildLineEdits(
+  text: string,
+  outline: TomlOutline,
+  config: RomliftConfig,
+  kept: readonly ModuleConfig[],
+): LineEdit[] | undefined {
+  const edits: LineEdit[] = [];
+  for (const [i, listed] of config.modules.entries()) {
+    const intended = kept[i];
+    if (intended === undefined || moduleText(intended) === moduleText(listed)) continue;
+    const lines = addedBuildLines(listed, intended);
+    const keys = outline.keys.filter((k) => k.table.length === 1 && k.table[0] === 'modules' && k.tableIndex === i);
+    const last = keys.reduce<TomlKeyValue | undefined>(
+      (a, k) => (a === undefined || k.lineEnd > a.lineEnd ? k : a),
+      undefined,
+    );
+    if (lines === undefined || last === undefined) return undefined;
+    const eol = eolAt(text, last.lineEnd);
+    const indent = indentOf(text, last);
+    edits.push({ start: last.lineEnd, end: last.lineEnd, text: lines.map((l) => `${eol}${indent}${l}`).join('') });
+  }
   return edits;
 }
 
@@ -453,7 +522,7 @@ function blockRefusals(
   if (moduleEdits === undefined && modules(intended) !== modules(config)) {
     out.push(
       refused(
-        `[[modules]] are blocks, which the planner edits only to insert a new module; make the [[modules]] read, in link order:\n${modules(intended)}`,
+        `[[modules]] are blocks, which the planner edits only to insert a new module or add build flags to one that has none; make the [[modules]] read, in link order:\n${modules(intended)}`,
       ),
     );
   }

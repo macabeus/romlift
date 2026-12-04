@@ -6,7 +6,7 @@ import { registerEffect } from '../../foundation/isa.ts';
 import { contains, u16, u32 } from '../../foundation/rom/rom.ts';
 import type { Rom, RomBytes } from '../../foundation/rom/rom.ts';
 import type { Addr, Mode } from '../../foundation/rom/span.ts';
-import type { BlSite, CompilerProfile, JumpTableMatch, Pipeline, ReadingSummary } from './types.ts';
+import type { BlSite, CompilerProfile, JumpTableMatch, LevelIdiom, Pipeline, ReadingSummary } from './types.ts';
 
 /** The proof of concept's call order of every rule (§4.1): each analysis rule id in exactly one slot. */
 export const AGBCC_PIPELINE: Pipeline = {
@@ -160,6 +160,63 @@ function matchTableJump(insns: readonly Insn[], cursor: number, rom: RomBytes): 
   return targets.length === 0 ? undefined : { base, targets, load };
 }
 
+// ---------------------------------------------------------------------------------------------------
+// The optimisation levels (D126): measured by compiling the same source at -O1 and -O2 with agbcc, and on 1,771
+// objects of eight agbcc decomps whose levels their Makefiles give.
+
+/** `mov r7, sp` (high-register mov, Rd r7, Rm sp). */
+const MOV_R7_SP = 0x466f;
+/** `add r7, sp, #0`. */
+const ADD_R7_SP_0 = 0xaf00;
+
+/** Whether the Thumb halfword at `a` starts a `bl` pair (prefix then suffix). */
+function blPairAt(rom: Rom, a: Addr, end: Addr): boolean {
+  return a + 4 <= end && (u16(rom, a) & 0xf800) === 0xf000 && (u16(rom, a + 2) & 0xf800) === 0xf800;
+}
+
+/** agbcc at -O0 keeps a frame pointer: `push {r7, lr}` (or more), then `mov r7, sp` or `add r7, sp, #0`. */
+function setsFramePointer(rom: Rom, entry: Addr, end: Addr, insns: number): boolean {
+  let a = entry;
+  for (let n = 0; n < insns && a + 2 <= end && contains(rom, a, 2); n++) {
+    const h = u16(rom, a);
+    if (h === MOV_R7_SP || h === ADD_R7_SP_0) return true;
+    a += blPairAt(rom, a, end) ? 4 : 2;
+  }
+  return false;
+}
+
+/** A format-4 ALU instruction `op rd, rs` of a low register pair: its opcode bits, rs and rd. */
+function alu(h: number): { readonly op: number; readonly rs: number; readonly rd: number } {
+  return { op: h & 0xffc0, rs: (h >> 3) & 7, rd: h & 7 };
+}
+
+const BICS = 0x4380;
+const CMN = 0x42c0;
+const NEGS = 0x4240;
+const ANDS = 0x4000;
+const CMP = 0x4280;
+
+/**
+ * `x & ~k` and `x == -k` (D126): agbcc -O1 writes `movs t, #k; bics x, t` and `movs t, #k; cmn x, t`, -O2 `movs t, #k;
+ * negs t, t; ands x, t` and `movs t, #k; negs t, t; cmp x, t`. `t` is the movs register, every later instruction's
+ * second operand (and negs's first), and never `x`.
+ */
+function levelIdiomAt(rom: Rom, a: Addr, end: Addr): LevelIdiom | undefined {
+  if (a + 4 > end || !contains(rom, a, 4)) return undefined;
+  const first = u16(rom, a);
+  if ((first & 0xf800) !== 0x2000) return undefined;
+  const t = (first >> 8) & 7;
+  const second = alu(u16(rom, a + 2));
+  if ((second.op === BICS || second.op === CMN) && second.rs === t && second.rd !== t)
+    return { level: '-O1', operation: second.op === BICS ? 'and-not' : 'equals-negative', size: 4 };
+  if (second.op !== NEGS || second.rs !== t || second.rd !== t || a + 6 > end || !contains(rom, a + 4, 2))
+    return undefined;
+  const third = alu(u16(rom, a + 4));
+  if ((third.op === ANDS || third.op === CMP) && third.rs === t && third.rd !== t)
+    return { level: '-O2', operation: third.op === ANDS ? 'and-not' : 'equals-negative', size: 6 };
+  return undefined;
+}
+
 function matchFarJump(site: BlSite, caller: ReadingSummary): boolean {
   if (Math.abs(site.target - site.site) < FAR_JUMP.minDistance) return false;
   return !FAR_JUMP.requiresPushedLr || caller.prologue;
@@ -201,5 +258,18 @@ export const AGBCC: CompilerProfile = {
   },
   // agbcc emits `.align 2, 0` before every function and literal pool; hand-written Thumb may sit on 2.
   alignment: { thumbFunction: 2, armFunction: 4, cFunction: 4, pool: 4, object: 4 },
-  idioms: { isPrologue, opensWithPushLr: pushLr, isPadding, matchTableJump, matchFarJump },
+  // D126: -O0 keeps a frame pointer in every function, so half of a module's Thumb functions is a wide margin (an
+  // -O2 function sets one up only to address a large frame); the frame is set within the first four instructions
+  // (push, then mov r7, sp, after at most a sub sp and a push of the high registers). Two votes, all for one level:
+  // on 1,771 built objects of eight agbcc games no decided object was wrong and none had votes for both levels.
+  buildLevels: { framePointer: { cflags: ['-O0'], share: 0.5, insns: 4 }, minVotes: 2 },
+  idioms: {
+    isPrologue,
+    opensWithPushLr: pushLr,
+    isPadding,
+    matchTableJump,
+    matchFarJump,
+    setsFramePointer,
+    levelIdiomAt,
+  },
 };

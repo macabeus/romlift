@@ -36,13 +36,13 @@ const codesFiles = files.filter((f) => f === 'codes.ts' || f.endsWith('/codes.ts
 function definedIn(source: string): string[] {
   const start = source.indexOf('defineCodes(');
   if (start < 0) return [];
-  return [...source.slice(start).matchAll(/^\s+([EW]_[A-Z0-9_]+)\s*:/gm)].map((m) => m[1] ?? '');
+  return [...source.slice(start).matchAll(/^\s+([EWI]_[A-Z0-9_]+)\s*:/gm)].map((m) => m[1] ?? '');
 }
 
 /** The codes a source file raises: quoted literals and <X>Codes.<CODE> member uses. */
 function raisedIn(source: string): string[] {
-  const literal = [...source.matchAll(/['"`]([EW]_[A-Z0-9_]+)['"`]/g)].map((m) => m[1] ?? '');
-  const member = [...source.matchAll(/\b[A-Z][A-Za-z]*Codes\.([EW]_[A-Z0-9_]+)\b/g)].map((m) => m[1] ?? '');
+  const literal = [...source.matchAll(/['"`]([EWI]_[A-Z0-9_]+)['"`]/g)].map((m) => m[1] ?? '');
+  const member = [...source.matchAll(/\b[A-Z][A-Za-z]*Codes\.([EWI]_[A-Z0-9_]+)\b/g)].map((m) => m[1] ?? '');
   return [...literal, ...member];
 }
 
@@ -111,7 +111,7 @@ test('architecture §9.1 lists exactly the codes the codes.ts files define (fina
     .split('\n')
     .filter((line) => line.startsWith('| `'));
   const listed = rows.flatMap((line) =>
-    [...(line.split(' | ')[0] ?? '').matchAll(/`([EW]_[A-Z0-9_]+)`/g)].map((m) => m[1] ?? ''),
+    [...(line.split(' | ')[0] ?? '').matchAll(/`([EWI]_[A-Z0-9_]+)`/g)].map((m) => m[1] ?? ''),
   );
   const sorted = (codes: Iterable<string>): string[] => [...codes].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   assert.deepEqual(sorted(new Set(listed)), sorted(defined.keys()));

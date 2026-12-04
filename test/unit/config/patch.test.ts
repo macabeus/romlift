@@ -314,7 +314,7 @@ test('the refusals: a block entry, a missing table, a multi-line value, dotted k
     source: { kind: 'signature', library: 'm4a', version: '2001', rule: 'sig.x' as RuleId },
   };
   assert.deepEqual(refusal(`${BASE}\n[functions]\n`, [module]), [
-    'E_TOML_PATCH_REFUSED [[modules]] are blocks, which the planner edits only to insert a new module; make the [[modules]] read, in link order:\n[[modules]]\nname = "m4a"\nstart = 0x08000000\nkind = "asm"\nlibrary = "m4a"\nversion = "2001"',
+    'E_TOML_PATCH_REFUSED [[modules]] are blocks, which the planner edits only to insert a new module or add build flags to one that has none; make the [[modules]] read, in link order:\n[[modules]]\nname = "m4a"\nstart = 0x08000000\nkind = "asm"\nlibrary = "m4a"\nversion = "2001"',
   ]);
   const override: Proposal = {
     kind: 'override',
@@ -368,4 +368,38 @@ test('applyProposals: in order, later wins; modules and overrides land in start 
     { start: 0x0800_0300, size: 0x10, kind: 'data', from: 'sig:gate@0' },
   ]);
   assert.equal(config.functions.size, 0, 'the input config is not changed');
+});
+
+test("a build proposal (D126) adds compiler and cflags after the module block's last key, with its indentation; a module that has either is refused", () => {
+  const BUILD = { kind: 'build', rule: 'library' } as const;
+  const text = `${BASE}\n[[modules]]\nname = "eeprom"\n  start = 0x08000400\n  kind = "c"  # the save code\n\n[[modules]]\nname = "data"\nstart = 0x08000800\nkind = "data"\n`;
+  const proposal: Proposal = {
+    kind: 'build',
+    module: 'eeprom',
+    start: 0x0800_0400,
+    compiler: 'old_agbcc',
+    cflags: ['-O1'],
+    evidence: 'EEPROM_V121',
+    source: BUILD,
+  };
+  const output = patched(text, [proposal]);
+  assert.deepEqual(changedLines(text, output).slice(0, 2), ['  compiler = "old_agbcc"', '  cflags = ["-O1"]']);
+  const config = parsed(output);
+  const eeprom = config.modules.find((m) => m.name === 'eeprom');
+  assert.equal(eeprom?.compiler, 'old_agbcc');
+  assert.deepEqual(eeprom?.cflags, ['-O1']);
+  assert.deepEqual(applyProposals(parsed(text), [proposal]), config);
+  const flagsOnly: Proposal = {
+    kind: 'build',
+    module: 'eeprom',
+    start: 0x0800_0400,
+    cflags: ['-O1'],
+    evidence: 'EEPROM_V124',
+    source: BUILD,
+  };
+  const onlyFlags = patched(text, [flagsOnly]);
+  assert.ok(onlyFlags.includes('kind = "c"  # the save code\n  cflags = ["-O1"]\n'));
+  assert.ok(!onlyFlags.includes('compiler = "old_agbcc"'));
+  const configured = text.replace('kind = "c"  # the save code', 'kind = "c"\ncflags = ["-O2"]');
+  assert.match(refusal(configured, [proposal]).join('\n'), /E_TOML_PATCH_REFUSED/);
 });

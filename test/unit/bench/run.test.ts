@@ -432,6 +432,7 @@ test('the CLI dispatches the phase-2 commands and prints the frozen --json lines
     'ablate',
     'adopt',
     'baseline',
+    'build-flags',
     'dataset-check',
     'diff',
     'doctor-real',

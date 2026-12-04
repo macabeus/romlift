@@ -40,6 +40,12 @@
 //      proposals whose extent holds it, and a runs_at range still off the module borders is E_OVERRIDE_INVALID; either
 //      refuses the plan, so `--write` saves nothing and generate is never handed a TOML it would refuse.
 //
+// The same discover result gives each `c` module's build flags (build-flags.ts, D126): a `build` proposal for a module
+// whose config sets neither `compiler` nor `cflags` and whose code shows another build, which planPatch writes as
+// lines added to that module's block; a module the user configured is never proposed for (W_BUILD_FLAGS_DISAGREE when
+// its code disagrees). The regions of every located signature file count, listed in [signatures] libraries or not: a
+// build names nothing.
+//
 // foundation/util/line-diff.ts renders the change for printing. Pure: the shell reads the project and, with `--write`, saves the text (shell/config/save.ts)
 // if it still has the sha1 the plan was made from.
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -65,6 +71,7 @@ import type { CompilerProfile } from '../profile/types.ts';
 import type { Proposal } from '../proposals/types.ts';
 import type { ModuleProposal } from '../proposals/types.ts';
 import type { SignatureFile } from '../signatures/schema.ts';
+import { buildProposals, inferBuildFlags } from './build-flags.ts';
 import { WorkflowCodes } from './codes.ts';
 import { discoverOptions, profileOrDefault } from './discover.ts';
 import { confirmOptions, overrideFactsOf } from './generate.ts';
@@ -117,7 +124,10 @@ export function unlistedProposals(
     );
 }
 
-/** Step 1 of the header, with the signature layer over its result; the discover result does not outlive this call. */
+/**
+ * Step 1 of the header, with the signature layer over its result and the build flags of the config's `c` modules
+ * (build-flags.ts, D126); the discover result does not outlive this call.
+ */
 function discovered(
   rom: Rom,
   config: RomliftConfig,
@@ -129,24 +139,33 @@ function discovered(
   const result = analyze(rom, profile, { ...discoverOptions(), overrides: overrideFactsOf(config) });
   const unlisted = unlistedProposals(result, config);
   const layer = signatureLayer(rom, result, files, config);
-  const others = unlistedLibraryNotes(
-    updateProposals(config, result, signatureLayer(rom, result, otherFiles, config).proposals),
-  );
+  const other = signatureLayer(rom, result, otherFiles, config);
+  const others = unlistedLibraryNotes(updateProposals(config, result, other.proposals));
+  // A build is no name (D126): the regions of a library [signatures] libraries leaves out tie its code to a module too.
+  const builds = inferBuildFlags({
+    rom,
+    functions: result.functions,
+    config,
+    profile,
+    regions: [...layer.regions, ...other.regions],
+    files: [...files, ...otherFiles],
+  });
+  const flags = buildProposals(builds.inferred);
   if (layer.placements.length === 0)
     return {
-      proposals: unlisted,
+      proposals: [...unlisted, ...flags],
       modules: [],
       replaces: [],
       diagnostics: result.diagnostics,
-      notes: [...layer.diagnostics, ...others],
+      notes: [...layer.diagnostics, ...others, ...builds.diagnostics],
     };
   const libraries = libraryModuleProposals(rom, result, config, layer.regions, ram);
   return {
-    proposals: [...unlisted, ...updateProposals(config, result, layer.proposals)],
+    proposals: [...unlisted, ...updateProposals(config, result, layer.proposals), ...flags],
     modules: libraries.proposals,
     replaces: libraries.replaces,
     diagnostics: result.diagnostics,
-    notes: [...layer.diagnostics, ...libraries.notes, ...others],
+    notes: [...layer.diagnostics, ...libraries.notes, ...others, ...builds.diagnostics],
   };
 }
 

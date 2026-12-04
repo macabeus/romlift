@@ -16,6 +16,10 @@ export const SignatureCodes = defineCodes({
   },
   E_SIGNATURE_MEMBER_OUTSIDE_ROM: { severity: 'error', meaning: "a member's bytes run past the end of its reference ROM" },
   E_SIGNATURE_TABLE_UNPLACED: { severity: 'error', meaning: "a table's address lies in no input placement of its reference's map, so it has no object" },
+  E_SIGNATURE_ID_STRING_ABSENT: {
+    severity: 'error',
+    meaning: "a spec version names an ID string (idString, D126) that one of its reference ROMs does not hold, NUL-terminated",
+  },
   E_SIGNATURE_NAME_DUPLICATE: { severity: 'error', meaning: 'two members of one version have one display name; the spec must review one (reviewedNames)' },
   W_SIGNATURE_TABLE_MISSING: { severity: 'warning', meaning: "a table the spec names is no OBJECT symbol of the reference's ELF; skipped" },
   W_SIGNATURE_TABLE_UNSIZED: { severity: 'warning', meaning: 'a table has neither an ELF size nor a typed symbol after it; skipped' },

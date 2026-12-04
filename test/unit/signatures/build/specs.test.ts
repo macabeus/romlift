@@ -30,8 +30,8 @@ function specs(): ReadonlyMap<string, SignatureSpec> {
   return out;
 }
 
-test('the six libraries of phase 6 and libc (D123) have a spec each', () => {
-  assert.deepEqual([...specs().keys()], ['agb_flash', 'libagbsyscall', 'libc', 'libgcc', 'librfu', 'm4a', 'siirtc']);
+test('the six libraries of phase 6, libc (D123) and the EEPROM and SRAM libraries (D126) have a spec each', () => {
+  assert.deepEqual([...specs().keys()], ['agb_eeprom', 'agb_flash', 'agb_sram', 'libagbsyscall', 'libc', 'libgcc', 'librfu', 'm4a', 'siirtc']);
 });
 
 test('every reference names a tuning dataset, never a sealed one (D32), or a toolchain reference (D123), and every reviewed name gives a reason', () => {
@@ -80,4 +80,18 @@ test('the serial libraries come from Emerald, one version each', () => {
     assert.equal(spec?.versions.length, 1, library);
     assert.deepEqual(spec?.versions[0]?.references.map((r) => r.dataset), ['pokeemerald'], library);
   }
+});
+
+test('the save libraries and siirtc carry their ID strings and builds, verified by compiling (D126)', () => {
+  const all = specs();
+  const builds = (library: string): readonly (readonly [string, string | undefined, string | undefined, readonly string[] | undefined])[] =>
+    all.get(library)?.versions.map((v) => [v.id, v.idString, v.build?.compiler, v.build?.cflags] as const) ?? [];
+  assert.deepEqual(builds('agb_eeprom'), [
+    ['EEPROM_V121', 'EEPROM_V121', 'old_agbcc', ['-O1']],
+    ['EEPROM_V124', 'EEPROM_V124', 'agbcc', ['-O1']],
+  ]);
+  assert.deepEqual(builds('agb_sram'), [['SRAM_F_V102', 'SRAM_F_V102', undefined, ['-O1']]]);
+  assert.deepEqual(builds('agb_flash'), [['2004', 'FLASH1M_V103', 'agbcc', ['-O1']]]);
+  assert.deepEqual(builds('siirtc'), [['2004', 'SIIRTC_V001', 'agbcc', ['-O0']]]);
+  for (const [library, spec] of all) for (const v of spec.versions) if (v.build !== undefined) assert.ok(v.build.note.length > 20, `${library} ${v.id}: the build's note`);
 });

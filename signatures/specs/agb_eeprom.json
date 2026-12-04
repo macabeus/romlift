@@ -1,0 +1,28 @@
+{
+  "library": "agb_eeprom",
+  "versions": [
+    {
+      "id": "EEPROM_V121",
+      "idNote": "Nintendo's EEPROM save library as Klonoa: Empire of Dreams links it (kleod's src/eeprom.o, 0x3FC bytes, with its EEPROM timer functions); the id is the ID string the library embeds in its data, which names its version",
+      "idString": "EEPROM_V121",
+      "build": {
+        "compiler": "old_agbcc",
+        "cflags": ["-O1"],
+        "note": "kleod builds src/eeprom.c with old_agbcc -O1 (its Makefile) and the object matches the ROM; compiled again on 4 December 2026, old_agbcc -O1 gives that object's code and agbcc -O1 does not"
+      },
+      "references": [{ "dataset": "klonoa", "objects": ["src/eeprom.o"] }]
+    },
+    {
+      "id": "EEPROM_V124",
+      "idNote": "Nintendo's EEPROM save library as The Legend of Zelda: The Minish Cap links it (src/eeprom.o, 0x3FC bytes); the id is the ID string the library embeds in its data, which names its version",
+      "idString": "EEPROM_V124",
+      "build": {
+        "compiler": "agbcc",
+        "cflags": ["-O1"],
+        "note": "tmc builds src/eeprom.c with agbcc and -O1 after its -O2 (GBA.mk) and the object matches the ROM; compiled again on 4 December 2026, agbcc -O1 gives that object's code and old_agbcc -O1 does not; in kl2dct, whose ROM holds the same version, Dma3Transmit and ReadEepromDword match only at agbcc -O1"
+      },
+      "references": [{ "dataset": "tmc", "objects": ["src/eeprom.o"] }]
+    }
+  ],
+  "reviewedNames": {}
+}

@@ -4,7 +4,8 @@
 // unified diff ({"type":"patch","path","changed","diff"} with --json), then the summary. While the config's
 // [signatures] is enabled, the built signature files are located (shell/signatures/locate.ts) and the workflow adds
 // their screened proposals (a function or symbol with its name and `from`, a library module); a proposal record then
-// carries `from` (`sig:<library>@<version>`) and a module its `library`. The patch keeps every comment and re-parses;
+// carries `from` (`sig:<library>@<version>`) and a module its `library`. A C module's build flags inferred from the ROM
+// (D126) are a `build` proposal: its line names the module, the keys it sets and the evidence. The patch keeps every comment and re-parses;
 // --write saves it (shell/config/save.ts, under the project lock), and nothing else writes the TOML but `init` and
 // `rename`. Exit codes: 0 ok, 1 an error diagnostic (no project, another ROM, E_TOML_PATCH_REFUSED, a write that
 // failed), 2 usage (an argument).
@@ -62,12 +63,33 @@ export function proposalRecord(p: Proposal): RecordFields {
         library: p.library === undefined ? undefined : `${p.library.name}@${p.library.version}`,
         source: p.source.kind,
       };
+    case 'build':
+      return {
+        kind: p.kind,
+        addr: hexAddr(p.start),
+        name: p.module,
+        compiler: p.compiler,
+        cflags: p.cflags === undefined ? undefined : [...p.cflags],
+        evidence: p.evidence,
+        source: p.source.kind,
+        rule: 'rule' in p.source ? p.source.rule : undefined,
+      };
     case 'override':
       return { kind: p.kind, addr: hexAddr(p.span.start), end: hexAddr(p.span.end), source: p.source.kind };
   }
 }
 
+/** A build proposal's line (D126): the module, the keys it sets, and what they rest on. */
+function buildProposalText(p: Extract<Proposal, { kind: 'build' }>): string {
+  const keys = [
+    ...(p.compiler === undefined ? [] : [`compiler = ${JSON.stringify(p.compiler)}`]),
+    ...(p.cflags === undefined ? [] : [`cflags = [${p.cflags.map((f) => JSON.stringify(f)).join(', ')}]`]),
+  ];
+  return `build ${hexAddr(p.start)} ${p.module}: ${keys.join(', ')} (${p.evidence})\n`;
+}
+
 function proposalText(p: Proposal): string {
+  if (p.kind === 'build') return buildProposalText(p);
   const record = proposalRecord(p);
   const rule = typeof record['rule'] === 'string' ? ` (${record['rule']})` : '';
   const label = record['entryPoint'] === true ? ', entry point' : '';

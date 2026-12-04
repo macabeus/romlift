@@ -42,7 +42,7 @@ import type { AnalysisResult } from '../analysis/types.ts';
 import { SignatureCodes } from './codes.ts';
 import type { SignatureCode } from './codes.ts';
 import { isMemberId } from './schema.ts';
-import type { LibraryVersion, LinkOrderMember, MemberId, SignatureFile, SignatureFunction, SignatureReference, SignatureTable } from './schema.ts';
+import type { LibraryBuild, LibraryVersion, LinkOrderMember, MemberId, SignatureFile, SignatureFunction, SignatureReference, SignatureTable } from './schema.ts';
 import type { SignatureSpec, SignatureSpecReference, SignatureSpecVersion } from './spec.ts';
 
 /** One input section of a reference's map: the object as the map prints it (`lib.a(member.o)`), its address and size. */
@@ -422,6 +422,9 @@ function buildVersion(spec: SignatureSpec, version: SignatureSpecVersion, inputs
     const input = inputs[r];
     if (input === undefined) return;
     const view = viewOf(input, `${spec.library} ${version.id} ${input.dataset}`);
+    if (version.idString !== undefined && !holdsIdString(input.rom, version.idString)) {
+      problems.push(diagnostic(SignatureCodes, 'E_SIGNATURE_ID_STRING_ABSENT', `${view.label}: the ROM does not hold the ID string ${version.idString}`));
+    }
     const here: LinkOrderMember[] = [];
     const linkedIds = new Set<MemberId>();
     const functionsHere = new Map<Addr, MemberId>();
@@ -477,7 +480,26 @@ function buildVersion(spec: SignatureSpec, version: SignatureSpecVersion, inputs
     else tables.push(m.names === undefined ? shared : { ...shared, names: m.names });
   }
   const references: SignatureReference[] = inputs.map((i) => ({ dataset: i.dataset, commit: i.commit, romSha1: i.romSha1 }));
-  return { id: version.id, idNote: version.idNote, references, linkOrder, functions, tables };
+  return {
+    id: version.id,
+    idNote: version.idNote,
+    ...(version.idString === undefined ? {} : { idString: version.idString }),
+    ...(version.build === undefined ? {} : { build: version.build }),
+    references,
+    linkOrder,
+    functions,
+    tables,
+  };
+}
+
+/** Whether `rom` holds `id` followed by a NUL (a library's ID string, D126). */
+function holdsIdString(rom: Rom, id: string): boolean {
+  const needle = [...id].map((c) => c.charCodeAt(0));
+  const bytes = rom.bytes;
+  for (let at = bytes.indexOf(needle[0] ?? 0); at >= 0; at = bytes.indexOf(needle[0] ?? 0, at + 1)) {
+    if (needle.every((b, i) => bytes[at + i] === b) && bytes[at + needle.length] === 0) return true;
+  }
+  return false;
 }
 
 /** Why the inputs are not one list per spec version, one input per spec reference, in the spec's order; undefined when they are. */
@@ -523,6 +545,11 @@ function memberJson(m: SignatureFunction | SignatureTable): { [key: string]: Jso
   return base;
 }
 
+/** A version's build as a JSON value: the compiler only when known (D126). */
+function buildJson(build: LibraryBuild): { [key: string]: JsonValue } {
+  return { ...(build.compiler === undefined ? {} : { compiler: build.compiler }), cflags: [...build.cflags], note: build.note };
+}
+
 /** A signature file as a JSON value (plain objects, every member written). */
 export function signatureFileJson(file: SignatureFile): JsonValue {
   return {
@@ -532,6 +559,8 @@ export function signatureFileJson(file: SignatureFile): JsonValue {
     versions: file.versions.map((v) => ({
       id: v.id,
       idNote: v.idNote,
+      ...(v.idString === undefined ? {} : { idString: v.idString }),
+      ...(v.build === undefined ? {} : { build: buildJson(v.build) }),
       references: v.references.map((r) => ({ dataset: r.dataset, commit: r.commit, romSha1: r.romSha1 })),
       linkOrder: v.linkOrder.map((l) => ({ reference: l.reference, members: l.members.map((m) => ({ id: m.id, addr: m.addr })) })),
       functions: v.functions.map(memberJson),

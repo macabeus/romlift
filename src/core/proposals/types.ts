@@ -12,11 +12,19 @@ import type { RuleId } from '../provenance/rule-id.ts';
  */
 export type LayoutReason = 'header' | 'startup' | 'asm-only' | 'module-size' | 'data' | 'runs-at';
 
+/**
+ * Which rule inferred a C module's build flags from the ROM (D126): a library's own build (its signatures or its ID
+ * string), the frame pointer of -O0, or the idioms that tell -O1 from -O2.
+ */
+export type BuildFlagsRule = 'library' | 'frame-pointer' | 'level-idioms';
+
 export type ProposalSource =
   | { readonly kind: 'signature'; readonly library: string; readonly version: string; readonly rule: RuleId }
   | { readonly kind: 'analysis'; readonly rule: RuleId }
   /** Module inference: not an analysis rule, so it carries no RuleId (D62); never persisted. */
-  | { readonly kind: 'layout'; readonly reason: LayoutReason };
+  | { readonly kind: 'layout'; readonly reason: LayoutReason }
+  /** Build-flag inference (D126): not an analysis rule either; never persisted. */
+  | { readonly kind: 'build'; readonly rule: BuildFlagsRule };
 
 export type Proposal =
   | {
@@ -43,6 +51,20 @@ export type Proposal =
       readonly start: Addr;
       readonly moduleKind: 'asm' | 'c' | 'data';
       readonly library?: { readonly name: string; readonly version: string };
+      readonly source: ProposalSource;
+    }
+  | {
+      /**
+       * A C module's build compiler and flags, inferred from the ROM (D126): set on the module starting at `start`,
+       * whose config names neither; each only when it differs from what the module builds with by default (at least
+       * one is set); `evidence` says what they rest on.
+       */
+      readonly kind: 'build';
+      readonly module: string;
+      readonly start: Addr;
+      readonly compiler?: string;
+      readonly cflags?: readonly string[];
+      readonly evidence: string;
       readonly source: ProposalSource;
     }
   | {
@@ -77,6 +99,7 @@ export function sourceKey(source: ProposalSource): string | undefined {
       return `${SIGNATURE_KEY_PREFIX}${source.library}@${source.version}`;
     case 'analysis':
     case 'layout':
+    case 'build':
       return undefined;
   }
 }

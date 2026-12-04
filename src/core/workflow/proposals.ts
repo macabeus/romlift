@@ -41,6 +41,8 @@ function sourceText(source: ProposalSource): string {
       return `the analysis (${source.rule})`;
     case 'layout':
       return `module inference (${source.reason})`;
+    case 'build':
+      return `build-flag inference (${source.rule})`;
   }
 }
 
@@ -51,6 +53,7 @@ export function proposalAddr(p: Proposal): Addr {
     case 'symbol':
       return p.addr;
     case 'module':
+    case 'build':
       return p.start;
     case 'override':
       return p.span.start;
@@ -66,6 +69,8 @@ function proposalText(p: Proposal): string {
       return `the ${p.type === 'pointers' ? 'pointer table' : 'table'} ${p.name} at ${hexAddr(p.addr)}`;
     case 'module':
       return `the module ${p.name} at ${hexAddr(p.start)}`;
+    case 'build':
+      return `the build flags of the module ${p.module} at ${hexAddr(p.start)}`;
     case 'override':
       return `a ${p.overrideKind} override [${hexAddr(p.span.start)}, ${hexAddr(p.span.end)})`;
   }

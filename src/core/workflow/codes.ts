@@ -5,7 +5,8 @@
 // (c-stubs.ts, D77 a), `rename`'s refusals (rename.ts planRename, renameJournalProblems; phase 6, D92), and the
 // signature layer of `init` and `update` (phase 6, architecture §7.3, §7.4): the proposal screen's
 // contradictions (proposals.ts checkProposals), the library regions no module could take (signature-layer.ts), and init's
-// note that signatures are enabled but no built file was found (init.ts).
+// note that signatures are enabled but no built file was found (init.ts); and the build flags a C module's code shows
+// (build-flags.ts, D126).
 import { defineCodes } from '../../foundation/diagnostics/diagnostic.ts';
 
 export const WorkflowCodes = defineCodes({
@@ -58,6 +59,26 @@ export const WorkflowCodes = defineCodes({
     severity: 'warning',
     meaning:
       "update found a library's code in the ROM, but `[signatures] libraries` of romlift.toml does not name that library, so its functions keep their names; add the library to the list to let update name them (update.ts)",
+  },
+  I_BUILD_FLAGS_INFERRED: {
+    severity: 'info',
+    meaning:
+      "init gave a C module the build compiler or flags the ROM's code shows (a library's own build, -O0's frame pointer, or the idioms of -O1), with the evidence (build-flags.ts, D126)",
+  },
+  I_BUILD_FLAGS_MIXED: {
+    severity: 'info',
+    meaning:
+      "a C module's code shows two optimisation levels (idioms of both -O1 and -O2, or a library's code beside other code), so no level is proposed for it: it may hold objects built at two levels, to be split where they change, or one idiom is a stray (build-flags.ts, D126)",
+  },
+  W_BUILD_FLAGS_DISAGREE: {
+    severity: 'warning',
+    meaning:
+      "the compiler or flags romlift.toml gives a C module disagree with what the ROM's code shows; the config wins and is not changed (build-flags.ts, D126)",
+  },
+  I_LIBRARY_BUILD_UNLOCATED: {
+    severity: 'info',
+    meaning:
+      "the ROM holds the ID string of a library whose build is known (Nintendo's save-memory libraries), but no signature placed its code and no module names the library, so no module is given its flags (build-flags.ts, D126)",
   },
   E_RENAME_SKIPPED_FILE: {
     severity: 'error',

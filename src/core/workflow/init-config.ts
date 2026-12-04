@@ -9,8 +9,10 @@
 //      screened (signature-layer.ts signatureLayer, proposals.ts checkProposals), their library regions given to module inference
 //      (`asm` modules with library and version) and their kept proposals folded into the config (foldSignatures: the
 //      signature's name, `from`, `size` and the listed functions inside it as [entry_points], tables as [symbols]); [signatures] records `enabled`
-//      and the libraries used. The discover result is garbage before any confirm run starts, so the two never share
-//      the bin's 1,024 MiB heap cap (D69, D72);
+//      and the libraries used; then each `c` module's build flags the ROM shows (build-flags.ts, D126), written as the
+//      module's `compiler` and `cflags` where they differ from the default, each with an I_BUILD_FLAGS_INFERRED note.
+//      The discover result is garbage before any confirm run starts, so the two never share the bin's 1,024 MiB heap cap
+//      (D69, D72);
 //   3. the config serialised (serializeConfig, the canonical layout) and parsed back: what romlift.toml says is what
 //      every caller generates from, so `generate` right after `init` changes nothing and the gates' tree checks check the
 //      config `init` writes.
@@ -28,8 +30,9 @@ import { serializeConfig } from '../config/serialize.ts';
 import { ModelCodes } from '../model/codes.ts';
 import type { CompilerProfile } from '../profile/types.ts';
 import type { SignatureFile } from '../signatures/schema.ts';
+import { inferBuildFlags, inferredNotes, withBuildFlags } from './build-flags.ts';
 import { buildNameOf, configFromDiscover } from './config-from-discover.ts';
-import { discover } from './discover.ts';
+import { discover, profileOrDefault } from './discover.ts';
 import { confirmModel, generate } from './generate.ts';
 import type { ConfirmedModel, GenerateInputs, GenerateResult } from './generate.ts';
 import { droppedRegionNotes, foldSignatures, librariesOf, signatureLayer } from './signature-layer.ts';
@@ -142,11 +145,29 @@ function configBeforeSerialising(
     ...(layer.regions.length === 0 ? {} : { libraries: layer.regions }),
   });
   const libraries = librariesOf(layer.proposals);
-  const config = {
+  const folded = {
     ...foldSignatures(inferred, layer.proposals),
     signatures: { enabled, ...(libraries.length === 0 ? {} : { libraries }) },
   };
-  return { ok: true, config, diagnostics: [...layer.diagnostics, ...droppedRegionNotes(config, layer.regions)] };
+  const builds = inferBuildFlags({
+    rom,
+    functions: discovered.functions,
+    config: folded,
+    profile: profileOrDefault(options.profile),
+    regions: layer.regions,
+    files: enabled ? (options.signatureFiles ?? []) : [],
+  });
+  const config = withBuildFlags(folded, builds.inferred);
+  return {
+    ok: true,
+    config,
+    diagnostics: [
+      ...layer.diagnostics,
+      ...droppedRegionNotes(config, layer.regions),
+      ...inferredNotes(builds.inferred),
+      ...builds.diagnostics,
+    ],
+  };
 }
 
 /** The model init's config gives a ROM: initConfigOf, then the confirm analysis over that config and its Model. */

@@ -63,11 +63,25 @@ export interface SignatureTable {
   readonly names?: readonly (MemberId | null)[];
 }
 
+/**
+ * How a library version is built when its module is C (D126): the build compiler (a key of core/config/compilers.ts,
+ * left out when no local build shows it) and the flags appended to the compiler's defaults, with what they rest on.
+ */
+export interface LibraryBuild {
+  readonly compiler?: string;
+  readonly cflags: readonly string[];
+  readonly note: string;
+}
+
 /** One version of a library: the earliest known release that ships these bytes (D31). */
 export interface LibraryVersion {
   readonly id: string;
   /** What the id rests on. */
   readonly idNote: string;
+  /** The ID string the version embeds in its data (`EEPROM_V124`), when it has one (D126). */
+  readonly idString?: string;
+  /** How the version is built (D126). */
+  readonly build?: LibraryBuild;
   readonly references: readonly SignatureReference[];
   /** Per reference (its dataset name), the members it links, in link order with their addresses. */
   readonly linkOrder: readonly { readonly reference: string; readonly members: readonly LinkOrderMember[] }[];
@@ -161,9 +175,18 @@ const tableSchema = exactObject({
     if (table.names !== undefined && table.names.length !== words) ctx.addIssue({ code: 'custom', path: ['names'], message: `holds ${table.names.length} entries, the table has ${words} aligned words` });
   });
 
+/** A version's build (LibraryBuild), shared with the spec (spec.ts). */
+export const libraryBuildSchema = exactObject({
+  compiler: nonEmptyText.exactOptional(),
+  cflags: listOf(nonEmptyText),
+  note: nonEmptyText,
+});
+
 const versionSchema = exactObject({
   id: nonEmptyText,
   idNote: anyText,
+  idString: nonEmptyText.exactOptional(),
+  build: libraryBuildSchema.exactOptional(),
   references: listOf(referenceSchema),
   linkOrder: listOf(linkOrderSchema),
   functions: listOf(functionSchema),
