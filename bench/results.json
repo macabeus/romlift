@@ -1,8 +1,8 @@
 {
   "meta": {
-    "commit": "bd3de4e61486704c44210dcad33e193c92535794",
+    "commit": "7cda5db66243c1196cb49ec6a8e7cba1f80878fe",
     "dirty": false,
-    "sourceDigest": "d18d34246e1d2541cf5656807b131e87ea88d0f118ba0e94e0a191cc727006ba",
+    "sourceDigest": "efc4028167adedef6b9547611ddf452fb6244fd0634e5f3f5844d40beca27625",
     "nodeMajor": 24,
     "romliftVersion": "0.0.0",
     "inputs": {
@@ -1904,14 +1904,14 @@
       {
         "command": "init",
         "exitCode": 0,
-        "maxRssMiB": 1230.69,
+        "maxRssMiB": 1193.02,
         "maxOldSpaceSizeMiB": 1024,
         "treeDigest": "035a4fc0ba04688691d9f88a1daf85a8ae4ee426790f233e238775fcfc7ed6ad"
       },
       {
         "command": "generate",
         "exitCode": 0,
-        "maxRssMiB": 1192.42,
+        "maxRssMiB": 1114.19,
         "maxOldSpaceSizeMiB": 1024,
         "treeDigest": "035a4fc0ba04688691d9f88a1daf85a8ae4ee426790f233e238775fcfc7ed6ad"
       }
@@ -1920,43 +1920,14 @@
   "gates": {
     "real": [
       {
-        "id": "g1.bench-harness",
-        "verdict": "pass",
-        "inputs": {
-          "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
-          "poc": "86776e78148c08a547aa55990f5f0f2f5b06f5dc4e807f06d760b73d20c79345",
-          "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a",
-          "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
-        },
-        "detail": "5 tuning ROMs: rows equal the baseline, PoC rows equal, scaffold SHA-1 ok, deterministic, PoC source pinned"
-      },
-      {
-        "id": "g1.dataset-elf",
-        "verdict": "pass",
-        "inputs": {
-          "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
-          "poc": "86776e78148c08a547aa55990f5f0f2f5b06f5dc4e807f06d760b73d20c79345",
-          "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
-        },
-        "detail": "labels and untyped rows of 6 tuning datasets agree with their ELFs"
-      },
-      {
         "id": "g2.baseline-rows",
         "verdict": "pass",
         "inputs": {
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "fe7j 0 accepted improvements, klonoa 0 accepted improvements, pokeemerald 1 accepted improvements, sa2 1 accepted improvements, sa3 1 accepted improvements, tmc 51 accepted improvements against the PoC's own run, and 8 rows the PoC's run did not have accepted as listed with a category (0x08008B2E unreached-tail, 0x080B197C pointer-entry, 0x080B1AA8 pointer-entry, 0x080B1B0C pointer-entry, 0x080B20AC split-after-returning-call, 0x080B21B0 pointer-entry, 0x080B2718 local-subroutine, 0x080B27E4 local-subroutine): a benchmark row by the owner on 2026-10-18 (D61 d: \"Keep tmc as 99.94%. It's a benchmark row that we can improve later\"), floor tp 8631 of 8636 (recall 99.94%), now tp 8631 (99.94%)"
-      },
-      {
-        "id": "g2.code-end",
-        "verdict": "pass",
-        "inputs": {
-          "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
-          "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
-        },
-        "detail": "code-end deltas in bytes: fe7j 0, klonoa 0, pokeemerald 0, sa2 0, sa3 0, tmc 0"
+        "detail": "fe7j 0 accepted improvements, klonoa 0 accepted improvements, pokeemerald 1 accepted improvements, sa2 1 accepted improvements, sa3 1 accepted improvements, tmc 51 accepted improvements against the PoC's own run, and 8 rows the PoC's run did not have accepted as listed with a category (0x08008B2E unreached-tail, 0x080B197C pointer-entry, 0x080B1AA8 pointer-entry, 0x080B1B0C pointer-entry, 0x080B20AC split-after-returning-call, 0x080B21B0 pointer-entry, 0x080B2718 local-subroutine, 0x080B27E4 local-subroutine): a benchmark row by the owner on 2026-10-18 (D61 d: \"Keep tmc as 99.94%. It's a benchmark row that we can improve later\"), floor tp 8631 of 8636 (recall 99.94%), now tp 8631 (99.94%)",
+        "ms": 21285
       },
       {
         "id": "g2.confirm-equals-discover",
@@ -1964,7 +1935,8 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "fe7j 7739 listed (7 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; klonoa 560 listed (7 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; pokeemerald 15866 listed (9 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; sa2 2901 listed (7 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; sa3 4702 listed (7 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; tmc 8645 listed (31 labels), 1 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ"
+        "detail": "fe7j 7739 listed (7 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; klonoa 560 listed (7 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; pokeemerald 15866 listed (9 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; sa2 2901 listed (7 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; sa3 4702 listed (7 labels), 0 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ; tmc 8645 listed (31 labels), 1 unlisted, 0 listed-invalid, 0 functions and 0 claim runs differ",
+        "ms": 10124
       },
       {
         "id": "g2.determinism",
@@ -1972,7 +1944,8 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "adr-function-label analysis 4a583114878c22a6b2ce949472c8546ef425c2b408327ebbbcd78cdf42d744c0; adr-handler-block analysis a9888e130ec7db8e43fdccc797df8e770d1204bad0b481af216ac3001a28c9e7; adr-label-and-data analysis 149b6024ddbb8c36148872903a6666a51ba751b4045ffdbe307e2c5db0b94342; arm-pools-in-front analysis 3512f982430104165c339d6d645e705b36433c1474bdffcaab7069188ede25e9; bx-lr-stub-chain analysis 8dd00dd9814a0b7d9ede8aef1c862aed9e0f832a47f9f0c5acef104ca834cce8; bx-pc-veneer analysis 97517d908bb8b52eb14985b16421f9c9c711ff97ad65236699298517035bc716; c-data analysis 372de1facb27fab27741948ff201c7b778cf7e24a396d502fb22cb347765d68d; code-copied-to-ram analysis 9af7095a91324805b929e3eac95d4c89a504518bac21238eabb9200582e84996; code-end-data-decodes analysis 12260156d0022794e01cef47ce64eab02c918e7d19047449b83cd07dd9030bdf; code-end-unsized-last analysis 2c42fb6b70ee32cf19bc354fe986e69e5b1f4e736172a2d929088411089f3150; composite analysis 4927714d0baa3487aa0e10ad95a69c30fe736e47e6553e12b3c5a8a4a2f56871; computed-jump-callback analysis 98e9d084d7ec6cca4f0186c4b9d23a7459e771ecddfe634776a633ab0ad537c8; data-frame-not-function analysis 585841a995181ab6dc50468c220b6f21595e4db1e07b38181a2a08236658d11f; data-named-between-data analysis 0d2f9de27b8b036a6952e4d98237acb1ba3da9ab4b188c67a09499e867386bc1; data-table-between-functions analysis 213c686fa0d84a9f76d2f7f9a2f63319b9fe10f4c97a292e808def030c6fc66a; data-thumb-push-pop analysis ff3a8f0fe256d1749d7b11a0c2fcbfd2b16f00c6a75a348474d8d98aa8175d61; dead-code-in-extent analysis f078291aac4b57658742eea8fd9f2e364e3357c8712c408ec512db0fe6a2608f; entry-stub-table analysis e59ec1e21b53de59c5b82884d5af75075c57dddb114ea52a2be796d9ad429eba; false-stub-2byte analysis a58f456fe1d74fc72c079a4c6732a709859e5eb92ea93b0027fa70d5c9b9fa00; far-jump analysis 87339a5180e8e3d81e79001d0323395280b0a88a7cf004441fac2976b7109844; gap-resume-2mod4 analysis 375c706750791987fd1b45cd7a797a349f9bfc7472e051b9a09be8478bbbbbc4; handwritten-2mod4 analysis 7968444af79e7ba92d5f152516b786e7622fe52473f4bb5a5ff7b92eee7f7bb1; inline-arm-switch analysis 5b92c04ce55e51ff53e9c04874843f5a8d56ed104e78ac6c0812e26ea96cb348; large-data-referenced analysis 6202468060ca43f33cc8d3d16a05c255d93431f177a095fa1497992d5ccf2754; leaf-handler-pointer-table analysis 10ba4219ca9c99baccf9999f940e1e27244175d58198c563ade08e038b23042e; library analysis 81aa65c7d0d7a62f7f3d69ed0607b66491c0a4c6f46f660b377b5d33717351b1; library-game analysis 951a92e0f3e37f824c7c290dc97d77de42072502dbcf4aa21e97e5e6c49123e2; library-ref2 analysis 3839767ccce5f58b3c68381fdc3e1df87c12b2537c903d47ebfaaec55b78fed7; local-subroutine analysis 05a2a48bc7af9c6879f9425e0b14026d1275a43bd1c28214caec98e05a1ea166; mixer-tiled-hole analysis d91d3a72e7974ca9bbbdca5073191732a3eb044197a859e63995dc9f3d6276e6; mov-lr-pc-bx analysis 5f8f7a24bba5a512bf5ffe424b96f43f3c857237f8805557a798627b783b8fc3; multi-compiler analysis 9f30c12c8e5e1c99d9c7bdb94a50a2c59ea77fe5567ec144b5493303af3042d2; noreturn-call-then-next analysis 421395617d9da81626d0429ca36f4369b6281a83f8cf7e763b22e485f88d61ea; pointer-table-before-leaf analysis cd3b838cbe0c906907343c38e17abd9307bc8d415e92cb7bd08d64944a9cb2e2; pointer-word-in-gap analysis ac18015937d64682782d42b9ee8685bc193772a52b0aaae71918392053adca5a; pool-padded-46c0 analysis c48f2233442bc637fd5017d11f198747886ef98c5addce233177f366664bf167; pool-word-push-lr analysis 0dbeebd4355e180ed6f950151ebfe31b0ea4229a94631aea9e48afcb71ead09b; pops-unpushed-frame analysis 20eb9ced695067b67549509cb02930a41eeb1002cd394603ce0b798f85cb8253; prologueless-thumb-over-arm analysis 454aa9c5ca0dff986660f606bf9ee89cbddbabd511128af22a8b7b13439510ce; push-lr-2mod4 analysis d32a8ebc8922c7b9d9266e5778457adc5b441ed548f8cc444eb6cb262dc7bf1e; ram-code-entries analysis cfee8d2e271b76a7015ad34429ff54dec0a7b82fb9848f42461fedb7d3a5a7ca; ram-copy-args-straight-line analysis 021837eb5033588f029f58881195810c655c8854e0410980f0c6216514f644e8; ram-copy-bios analysis f988ff25f26cdfb6121e4e01254f21222f1b03fcca3a38acfd4d4504301b1d92; ram-copy-call-via analysis 501699feaea422a092e1a202c582fe5efb6cc9d0dac042dc9d2af238b7c8cb15; ram-copy-entry-boundaries analysis 702c943237c1782d08f94d4d97a9da43f9e5aa8b8277a343d9e0b41477c780cd; ram-copy-memcpy analysis 5d21f2ab45403999eb18fdcfc2b2b2540da66abf1053f5e13c6aca95d4a1f362; ram-copy-setup-bound analysis 85da5febc58e1e2b5214876660899f968e2a6502f34d36ccfc51c3e653dc12d7; recursive-far-call analysis c54b6d2eebb9b798ee06f98f04a17e82d9ca166d4ad990f0c39ed3f4f5c942d5; shared-tail analysis c3ea584056788d9dd41b70392b3127a7452288aff5fc9ff7ee8e5cd317b78225; swi-reset analysis 23a0a03d3ea93aef1ea9feb9fac2669993b43fc1e7d25513bcf59d0fa5421805; table-jump-hoisted analysis 4728d30c90e8e82aa45b9a92d18c12725e4c4f5600dac715a45c6e3a1cd42b6e; thumb-pointer-run analysis f2affd9792c2e20cd3930d85982bac5c0c910210eaf407f5617a98e27cb84314; unreferenced-leaf analysis 35a69d14c2ad4f9364569fff60e9a5cfcf4d67790b0b52dea9727721789e5d55; veneer-array analysis 44121a5b5f7f9a8001edf061a19f6104bed7287c0a06c4853d41feff705937cf; fe7j analysis 706f57555aed030fdb239dde0d625b9c56cd2b59f556947586b5782455ea8c14; klonoa analysis e91403a29d4a8f781a8e60e132d5ca1fbdf48b07762d794a7bdd8d023509f894; pokeemerald analysis 0bc71a9e7da0e770befb4af7815aeb53371244c6d0ef2df5fd7e5d0a0652f9a5; sa2 analysis 44304e4ab58f507ca7b2e84782eaac23dcafc688cda5a364fe96ac29706bc40d; sa3 analysis ecc1d3d4a404a87be0a9892b8d62eb7997a56882f5fc07596a1e65e32d6af573; tmc analysis 27a0e48d4ced1d9529c67833c5cf7d9b8ed963038481364849b021159b5b6a30; 60 analyses identical across cwd, project path, TZ and locale"
+        "detail": "adr-function-label analysis 4a583114878c22a6b2ce949472c8546ef425c2b408327ebbbcd78cdf42d744c0; adr-handler-block analysis a9888e130ec7db8e43fdccc797df8e770d1204bad0b481af216ac3001a28c9e7; adr-label-and-data analysis 149b6024ddbb8c36148872903a6666a51ba751b4045ffdbe307e2c5db0b94342; arm-pools-in-front analysis 3512f982430104165c339d6d645e705b36433c1474bdffcaab7069188ede25e9; bx-lr-stub-chain analysis 8dd00dd9814a0b7d9ede8aef1c862aed9e0f832a47f9f0c5acef104ca834cce8; bx-pc-veneer analysis 97517d908bb8b52eb14985b16421f9c9c711ff97ad65236699298517035bc716; c-data analysis 372de1facb27fab27741948ff201c7b778cf7e24a396d502fb22cb347765d68d; code-copied-to-ram analysis 9af7095a91324805b929e3eac95d4c89a504518bac21238eabb9200582e84996; code-end-data-decodes analysis 12260156d0022794e01cef47ce64eab02c918e7d19047449b83cd07dd9030bdf; code-end-unsized-last analysis 2c42fb6b70ee32cf19bc354fe986e69e5b1f4e736172a2d929088411089f3150; composite analysis 4927714d0baa3487aa0e10ad95a69c30fe736e47e6553e12b3c5a8a4a2f56871; computed-jump-callback analysis 98e9d084d7ec6cca4f0186c4b9d23a7459e771ecddfe634776a633ab0ad537c8; data-frame-not-function analysis 585841a995181ab6dc50468c220b6f21595e4db1e07b38181a2a08236658d11f; data-named-between-data analysis 0d2f9de27b8b036a6952e4d98237acb1ba3da9ab4b188c67a09499e867386bc1; data-table-between-functions analysis 213c686fa0d84a9f76d2f7f9a2f63319b9fe10f4c97a292e808def030c6fc66a; data-thumb-push-pop analysis ff3a8f0fe256d1749d7b11a0c2fcbfd2b16f00c6a75a348474d8d98aa8175d61; dead-code-in-extent analysis f078291aac4b57658742eea8fd9f2e364e3357c8712c408ec512db0fe6a2608f; entry-stub-table analysis e59ec1e21b53de59c5b82884d5af75075c57dddb114ea52a2be796d9ad429eba; false-stub-2byte analysis a58f456fe1d74fc72c079a4c6732a709859e5eb92ea93b0027fa70d5c9b9fa00; far-jump analysis 87339a5180e8e3d81e79001d0323395280b0a88a7cf004441fac2976b7109844; gap-resume-2mod4 analysis 375c706750791987fd1b45cd7a797a349f9bfc7472e051b9a09be8478bbbbbc4; handwritten-2mod4 analysis 7968444af79e7ba92d5f152516b786e7622fe52473f4bb5a5ff7b92eee7f7bb1; inline-arm-switch analysis 5b92c04ce55e51ff53e9c04874843f5a8d56ed104e78ac6c0812e26ea96cb348; large-data-referenced analysis 6202468060ca43f33cc8d3d16a05c255d93431f177a095fa1497992d5ccf2754; leaf-handler-pointer-table analysis 10ba4219ca9c99baccf9999f940e1e27244175d58198c563ade08e038b23042e; library analysis 81aa65c7d0d7a62f7f3d69ed0607b66491c0a4c6f46f660b377b5d33717351b1; library-game analysis 951a92e0f3e37f824c7c290dc97d77de42072502dbcf4aa21e97e5e6c49123e2; library-ref2 analysis 3839767ccce5f58b3c68381fdc3e1df87c12b2537c903d47ebfaaec55b78fed7; local-subroutine analysis 05a2a48bc7af9c6879f9425e0b14026d1275a43bd1c28214caec98e05a1ea166; mixer-tiled-hole analysis d91d3a72e7974ca9bbbdca5073191732a3eb044197a859e63995dc9f3d6276e6; mov-lr-pc-bx analysis 5f8f7a24bba5a512bf5ffe424b96f43f3c857237f8805557a798627b783b8fc3; multi-compiler analysis 9f30c12c8e5e1c99d9c7bdb94a50a2c59ea77fe5567ec144b5493303af3042d2; noreturn-call-then-next analysis 421395617d9da81626d0429ca36f4369b6281a83f8cf7e763b22e485f88d61ea; pointer-table-before-leaf analysis cd3b838cbe0c906907343c38e17abd9307bc8d415e92cb7bd08d64944a9cb2e2; pointer-word-in-gap analysis ac18015937d64682782d42b9ee8685bc193772a52b0aaae71918392053adca5a; pool-padded-46c0 analysis c48f2233442bc637fd5017d11f198747886ef98c5addce233177f366664bf167; pool-word-push-lr analysis 0dbeebd4355e180ed6f950151ebfe31b0ea4229a94631aea9e48afcb71ead09b; pops-unpushed-frame analysis 20eb9ced695067b67549509cb02930a41eeb1002cd394603ce0b798f85cb8253; prologueless-thumb-over-arm analysis 454aa9c5ca0dff986660f606bf9ee89cbddbabd511128af22a8b7b13439510ce; push-lr-2mod4 analysis d32a8ebc8922c7b9d9266e5778457adc5b441ed548f8cc444eb6cb262dc7bf1e; ram-code-entries analysis cfee8d2e271b76a7015ad34429ff54dec0a7b82fb9848f42461fedb7d3a5a7ca; ram-copy-args-straight-line analysis 021837eb5033588f029f58881195810c655c8854e0410980f0c6216514f644e8; ram-copy-bios analysis f988ff25f26cdfb6121e4e01254f21222f1b03fcca3a38acfd4d4504301b1d92; ram-copy-call-via analysis 501699feaea422a092e1a202c582fe5efb6cc9d0dac042dc9d2af238b7c8cb15; ram-copy-entry-boundaries analysis 702c943237c1782d08f94d4d97a9da43f9e5aa8b8277a343d9e0b41477c780cd; ram-copy-memcpy analysis 5d21f2ab45403999eb18fdcfc2b2b2540da66abf1053f5e13c6aca95d4a1f362; ram-copy-setup-bound analysis 85da5febc58e1e2b5214876660899f968e2a6502f34d36ccfc51c3e653dc12d7; recursive-far-call analysis c54b6d2eebb9b798ee06f98f04a17e82d9ca166d4ad990f0c39ed3f4f5c942d5; shared-tail analysis c3ea584056788d9dd41b70392b3127a7452288aff5fc9ff7ee8e5cd317b78225; swi-reset analysis 23a0a03d3ea93aef1ea9feb9fac2669993b43fc1e7d25513bcf59d0fa5421805; table-jump-hoisted analysis 4728d30c90e8e82aa45b9a92d18c12725e4c4f5600dac715a45c6e3a1cd42b6e; thumb-pointer-run analysis f2affd9792c2e20cd3930d85982bac5c0c910210eaf407f5617a98e27cb84314; unreferenced-leaf analysis 35a69d14c2ad4f9364569fff60e9a5cfcf4d67790b0b52dea9727721789e5d55; veneer-array analysis 44121a5b5f7f9a8001edf061a19f6104bed7287c0a06c4853d41feff705937cf; fe7j analysis 706f57555aed030fdb239dde0d625b9c56cd2b59f556947586b5782455ea8c14; klonoa analysis e91403a29d4a8f781a8e60e132d5ca1fbdf48b07762d794a7bdd8d023509f894; pokeemerald analysis 0bc71a9e7da0e770befb4af7815aeb53371244c6d0ef2df5fd7e5d0a0652f9a5; sa2 analysis 44304e4ab58f507ca7b2e84782eaac23dcafc688cda5a364fe96ac29706bc40d; sa3 analysis ecc1d3d4a404a87be0a9892b8d62eb7997a56882f5fc07596a1e65e32d6af573; tmc analysis 27a0e48d4ced1d9529c67833c5cf7d9b8ed963038481364849b021159b5b6a30; 60 analyses identical across cwd, project path, TZ and locale",
+        "ms": 25172
       },
       {
         "id": "g2.entries",
@@ -1981,7 +1954,8 @@
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "fe7j precision 99.86%, tp 7724 (PoC 7724), 11 misses, 11 false; klonoa precision 99.82%, tp 556 (PoC 556), 3 misses, 1 false; pokeemerald precision 99.96%, tp 15856 (PoC 15856), 0 misses, 6 false; sa2 precision 99.79%, tp 2892 (PoC 2892), 0 misses, 6 false; sa3 precision 99.87%, tp 4693 (PoC 4693), 0 misses, 6 false; tmc precision 99.86%, tp 8631 (PoC 8582, the PoC's own run: no pinned baseline row), 5 misses, 12 false"
+        "detail": "fe7j precision 99.86%, tp 7724 (PoC 7724), 11 misses, 11 false; klonoa precision 99.82%, tp 556 (PoC 556), 3 misses, 1 false; pokeemerald precision 99.96%, tp 15856 (PoC 15856), 0 misses, 6 false; sa2 precision 99.79%, tp 2892 (PoC 2892), 0 misses, 6 false; sa3 precision 99.87%, tp 4693 (PoC 4693), 0 misses, 6 false; tmc precision 99.86%, tp 8631 (PoC 8582, the PoC's own run: no pinned baseline row), 5 misses, 12 false",
+        "ms": 6706
       },
       {
         "id": "g2.extents",
@@ -1990,7 +1964,8 @@
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "agreeing extents: fe7j 1471/1471 (100.000%), klonoa 485/485 (100.000%), pokeemerald 15850/15853 (99.981%), sa2 2887/2889 (99.931%), sa3 4305/4307 (99.954%), tmc 8388/8388 (100.000%, lost against the PoC's own run)"
+        "detail": "agreeing extents: fe7j 1471/1471 (100.000%), klonoa 485/485 (100.000%), pokeemerald 15850/15853 (99.981%), sa2 2887/2889 (99.931%), sa3 4305/4307 (99.954%), tmc 8388/8388 (100.000%, lost against the PoC's own run)",
+        "ms": 425
       },
       {
         "id": "g2.held-out",
@@ -1999,25 +1974,8 @@
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "pokefirered [pret-gen3] pass: precision 99.95%, recall 100.00%, glued 0 (inside an extent 0, outside every extent 0, past the code end 0), label candidates 0, extents 99.976%, code end 0, false entries adrCallback 0, insideElfFunction 6, other 0, startup 4, veneer 0; pokeruby [pret-gen3] pass: precision 99.95%, recall 100.00%, glued 0 (inside an extent 0, outside every extent 0, past the code end 0), label candidates 0, extents 99.974%, code end 0, false entries adrCallback 0, insideElfFunction 6, other 0, startup 4, veneer 0; WAIVED: the passing ROMs span 1 codebase families, at least two must: waived by the owner, Bruno Macabeus (architecture section 12 item 4) on 2026-10-18 (D61 b; the owner's answer to Q4 of phase-2.md, the option chosen: \"Waive both\"); WAIVED: no passing ROM is from a family absent from the tuning set: waived by the owner, Bruno Macabeus (architecture section 12 item 4) on 2026-10-17 (D60; the owner's words: the gate is recorded as having no held-out ROM from a family absent from the tuning set); 2 sealed ROMs pass, families pret-gen3 (absent from tuning: none)"
-      },
-      {
-        "id": "g2.no-unreviewed",
-        "verdict": "pass",
-        "inputs": {},
-        "detail": "8 datasets, 61 exception rows, none unreviewed"
-      },
-      {
-        "id": "g2.poc-parity",
-        "verdict": "historical",
-        "inputs": {
-          "parity:fe7j": "73a6cd2bb6230ef9937aba977e777601a9f4574a22f0d81243200fd8b2ea6d6a",
-          "parity:klonoa": "849470bdc0a3bf41844f59d068303b0b661082c8236961145efffee2107ff7f2",
-          "parity:pokeemerald": "46225fad3837c00909e481e886e38c23daec402ce2418afd2a718f37efaace17",
-          "parity:sa2": "9db7cb5918c59501f07235d553cfaf81f37030a7fc96364c6932b5a964b15a19",
-          "parity:sa3": "8b127ab4ab28a9d95ccbff44fe4c98437a70fdd92a16fc1c9407106a906470ad"
-        },
-        "detail": "frozen since phase 2 landed; tmc: not applicable, no M1 lockstep run (the owner's answer to Q1 on 2026-10-18, D61 c: \"Keep tmc as 99.94%. It's a benchmark row that we can improve later\"); 5 tuning ROMs (fe7j, klonoa, pokeemerald, sa2, sa3): parity digests equal the PoC's, rows equal the PoC baseline, 5 lockstep sets follow the log (committed evidence recorded at e867dae with uncommitted M1 wiring, an ancestor of HEAD; not re-run)"
+        "detail": "pokefirered [pret-gen3] pass: precision 99.95%, recall 100.00%, glued 0 (inside an extent 0, outside every extent 0, past the code end 0), label candidates 0, extents 99.976%, code end 0, false entries adrCallback 0, insideElfFunction 6, other 0, startup 4, veneer 0; pokeruby [pret-gen3] pass: precision 99.95%, recall 100.00%, glued 0 (inside an extent 0, outside every extent 0, past the code end 0), label candidates 0, extents 99.974%, code end 0, false entries adrCallback 0, insideElfFunction 6, other 0, startup 4, veneer 0; WAIVED: the passing ROMs span 1 codebase families, at least two must: waived by the owner, Bruno Macabeus (architecture section 12 item 4) on 2026-10-18 (D61 b; the owner's answer to Q4 of phase-2.md, the option chosen: \"Waive both\"); WAIVED: no passing ROM is from a family absent from the tuning set: waived by the owner, Bruno Macabeus (architecture section 12 item 4) on 2026-10-17 (D60; the owner's words: the gate is recorded as having no held-out ROM from a family absent from the tuning set); 2 sealed ROMs pass, families pret-gen3 (absent from tuning: none)",
+        "ms": 4377
       },
       {
         "id": "g2.speed",
@@ -2025,7 +1983,8 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "median of 9 runs; calibration ratio 0.935; CPU/limit: fe7j 1110/12356 ms, klonoa 226/298 ms, pokeemerald 2167/4107 ms, sa2 664/762 ms, sa3 799/1453 ms, tmc 1367/1737 ms"
+        "detail": "median of 9 runs; calibration ratio 0.927; CPU/limit: fe7j 1105/12253 ms, klonoa 228/296 ms, pokeemerald 2277/4073 ms, sa2 660/756 ms, sa3 817/1441 ms, tmc 1398/1722 ms",
+        "ms": 340293
       },
       {
         "id": "g3.link",
@@ -2034,7 +1993,8 @@
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a",
           "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
         },
-        "detail": "the readable printer links all 54 fixtures; the readable printer links 6 of 6 tuning ROMs: fe7j, klonoa, pokeemerald, sa2, sa3, tmc"
+        "detail": "the readable printer links all 54 fixtures; tiling, re-encode, module size, text layout and paths pass; the readable printer links all 6 tuning ROMs: fe7j, klonoa, pokeemerald, sa2, sa3, tmc",
+        "ms": 34987
       },
       {
         "id": "g3.raw-link",
@@ -2043,7 +2003,8 @@
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a",
           "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
         },
-        "detail": "the raw printer links to the SHA-1 on 60 ROMs (54 fixtures, 6 tuning ROMs)"
+        "detail": "the raw printer links to the SHA-1 on 60 ROMs (54 fixtures, 6 tuning ROMs)",
+        "ms": 30048
       },
       {
         "id": "g3.readability",
@@ -2052,15 +2013,8 @@
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "mnemonic/branch/pool shares: fe7j 99.999%/100.000%/100.000%, klonoa 99.999%/100.000%/100.000%, pokeemerald 100.000%/100.000%/100.000%, sa2 99.999%/100.000%/100.000%, sa3 99.999%/100.000%/100.000%, tmc 99.999%/99.998%/100.000%"
-      },
-      {
-        "id": "g3.self-check",
-        "verdict": "pass",
-        "inputs": {
-          "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
-        },
-        "detail": "tiling, re-encode and module-size pass on 60 ROMs (54 fixtures, 6 tuning ROMs)"
+        "detail": "mnemonic/branch/pool shares: fe7j 99.999%/100.000%/100.000%, klonoa 99.999%/100.000%/100.000%, pokeemerald 100.000%/100.000%/100.000%, sa2 99.999%/100.000%/100.000%, sa3 99.999%/100.000%/100.000%, tmc 99.999%/99.998%/100.000%",
+        "ms": 421
       },
       {
         "id": "g3.speed-budget",
@@ -2068,15 +2022,8 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "calibration ratio 0.932; fe7j analysis 1129/2796 ms, klonoa analysis 233/2796 ms, pokeemerald analysis 2167/2796 ms, pokeemerald generate 7953/9320 ms, pokeemerald init 10374/13980 ms, sa2 analysis 680/2796 ms, sa3 analysis 808/2796 ms, tmc analysis 1347/2796 ms"
-      },
-      {
-        "id": "g3.text-layout",
-        "verdict": "pass",
-        "inputs": {
-          "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
-        },
-        "detail": "the text-layout and paths checks pass on 60 ROMs (54 fixtures, 6 tuning ROMs)"
+        "detail": "calibration ratio 0.927; fe7j analysis 1137/2782 ms, klonoa analysis 233/2782 ms, pokeemerald analysis 2258/2782 ms, pokeemerald generate 7917/9272 ms, pokeemerald init 10114/13908 ms, sa2 analysis 675/2782 ms, sa3 analysis 807/2782 ms, tmc analysis 1352/2782 ms",
+        "ms": 288
       },
       {
         "id": "g3.tree-determinism",
@@ -2084,7 +2031,8 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "adr-function-label tree 3dce4119993c01ac3596556648a6d7aa06e97981261d2ed8edf0392f08a296f5 (17 files); adr-handler-block tree a92c2dfc8dce7b62dc5f389a62eb7ab511d2df4773ad712ebb0c50409c20826b (14 files); adr-label-and-data tree db3671c8bb13e3c2d3986056d7697720f584e9556b8092fea2f37aaae3806ace (23 files); arm-pools-in-front tree fb2bf758d1de47a556120b4cb5e2bf8eb74fa4cb4b8d9db1f7b59ff15018ac87 (17 files); bx-lr-stub-chain tree 5e609e7fd6d375f2c556971ecdfb73b4ecbb24fafd5a9e1c4c91d376ad128de4 (17 files); bx-pc-veneer tree 3a0be1a24d82bb99ca52418140dc80ab30be21fbf50aa2bf0da551e333bf9baa (20 files); c-data tree b0d42ab3e7a4557d4463ff9b545f99c7469f1a4d6c63fc045dbe6631620f60bf (17 files); code-copied-to-ram tree 75b3fe3e200ed92aacf214323dd1c6b445ef2a73131b8cb4afb86fc381c50e8c (16 files); code-end-data-decodes tree a14ce050c7f43360995b897067659dee922e1ae8364728a5f82b9853e788e93f (15 files); code-end-unsized-last tree b330988d03dc9806bd7ec0248372a2903f836e3680fa26eecf7869f5e5982661 (14 files); composite tree 2cd37748c9d53a87a961256e8b84021f4a71379cd1fedbed7f0b82e46521d032 (46 files); computed-jump-callback tree 8be0c030e394dadb0daf25d9df0c78850934e48850e916017654d3efcecf5626 (14 files); data-frame-not-function tree a31059ae24c0ba2a4e7d222ab975a451e333bee025ece85687af850e61578741 (16 files); data-named-between-data tree 22c7268b0f51ea82ffee85bdd8c2d6451c48793d78d68093f505eb19dfde4ae1 (18 files); data-table-between-functions tree bb6694919c93cd587e11b625c1b5f28fd6d28242e0441cbcff305c4b2894330e (20 files); data-thumb-push-pop tree 70e290b1649bfcb6a9914716c9da154849c87a167f93805ac1fb48e122aace29 (22 files); dead-code-in-extent tree d6b9ee177c2148587eeecea5b6d25619064e4d992fbc3c10eac86c0fedd40b0a (18 files); entry-stub-table tree 8f9a6344e9a89d185d54c01029acb1dba4c8c3dcd317bfb4fd8eeef0dc5db186 (18 files); false-stub-2byte tree d9beb120b4e7ba5db3cd7c3aedd21b10cc6bb1da066fef1c7977a67120498311 (15 files); far-jump tree 03441e5ef3d9bbbf3241a6b26f764b26d78c70cc8d5276682a6becf8ec41caef (13 files); gap-resume-2mod4 tree 2e84d906b1eb5b4aa9563318bdf193f338e18cbd599214dfff23b67b857be9ea (24 files); handwritten-2mod4 tree 425866146decf21496ad6ec76dc913836d9a6ecd268e7562ddb8541a909c0fb8 (19 files); inline-arm-switch tree 504e206b720696476cefbfba81492edfb83351d157d22e0858612c4b4a437cca (19 files); large-data-referenced tree e5f23878050db729bfc9c4693b11cf0b303233eea3807f88646949a048258d60 (17 files); leaf-handler-pointer-table tree 69036c66e3622e8b34703ac6c19d793696b43f742db1da04fe6bedd2cf1b5e62 (16 files); library tree e83748f901c3077845137bf4c609a24bb325428ca4a967c12457c3d0a06cdc59 (25 files); library-game tree b72d8ff974140e83f54e499efecc7a3ba11389216a2474a29fb3cac667537cb0 (32 files); library-ref2 tree b86f21331ca52e32217df036d8b898b87fd3ef0c70ac57e740f9e9b027e7e6f7 (19 files); local-subroutine tree b30b078565ea7e80327b38cacf4b22e898e45628d280a04f3e0196ac621cee93 (14 files); mixer-tiled-hole tree 076cfee189e3be789dead50adef5235cfe56b455ead7c35b7a780e064edf2a68 (28 files); mov-lr-pc-bx tree 1f1653e1ea9913ed11c02a3023df83e7f22e6ad2f7f4dd20dceaa654682a63ac (20 files); multi-compiler tree f908b3bc574048ccc83ed78f9e34b243887a9dedce548277364610eafc220a71 (18 files); noreturn-call-then-next tree 362a9e7eca1861e5d5bf93ebb4a32e29d940a397a37dab31c4103b2241732e92 (14 files); pointer-table-before-leaf tree 9baa91c2c607054ecde7de87f3e383e46c6b83a25d6536dfc4fb7e36346c78fa (22 files); pointer-word-in-gap tree 66517740b3ef999536722e5cca429c4c17ec5553dd87d37cc685531c0f1c9682 (18 files); pool-padded-46c0 tree 76b14d1bd754c67b9eb370e9919416c64807098aed638ea8cb3ba2a35a5f1b9f (19 files); pool-word-push-lr tree 6bd83c61840cdee7670ccb69b49f3a7c84ef72c9c2a8fa41adda6852d0a92c08 (16 files); pops-unpushed-frame tree da57686548a60ec3c6e1d48e7bef0eaf847ebb6db7fc1936c3bb56242e6bc7e6 (22 files); prologueless-thumb-over-arm tree a49b38ac2b8f3f03c47de0c486355907e96725cc611d490f31e5cbf7295d2b4b (19 files); push-lr-2mod4 tree d254f0ecc0c0f3e1110ec6a68129a68c0a0ee3cd2b0cef2290d7a01d2d927231 (21 files); ram-code-entries tree cedb9fb08e4d23b8cf7c051463d8ebcba395e6373872ed8e17cecc93ef62a1ae (22 files); ram-copy-args-straight-line tree 08ecf45870cde9bd42a29e686a92b7b76b0cabf39a78387d23afbdef2fcb57f7 (15 files); ram-copy-bios tree 1029f4079cce12f5b043a929e785992c41bc44c38ea1c9b5a3ae9aa6ef8aec9a (23 files); ram-copy-call-via tree 03f8745350a8d02384c048ec7273bfc5d97e8660a9c1fcb063fbc92d80935b93 (21 files); ram-copy-entry-boundaries tree 9c9c7a5dd4f66f1c369dd3db251b32cdc9f6e96c6aa28bfe5cdcca2ef9505ca1 (25 files); ram-copy-memcpy tree cc6a7e25ad64e0f17b77aff3f930dbb6ca6702c918766a15ec4fd3c6b5d3c5d4 (21 files); ram-copy-setup-bound tree 85e53a1ee7013c940a4420663a8dbe847b288497744a67b7faa74074c8392663 (22 files); recursive-far-call tree 0022d52dab4df165133f6fe07e43c55d14b6b369c8b9c6a5afe8c195921d448f (14 files); shared-tail tree 2a066ad9a3b462d775215622d7c18cee9ed19068a1b304608f90bceadc9bb74b (16 files); swi-reset tree 58c8d5a28a29232a401c5536056f1a6cdefd4eb7a4e86ac594e40a5019269a15 (14 files); table-jump-hoisted tree 9415c6e7fbefe46f4230a16f761be593af8751e29ac53ce9c390b645829c04f7 (14 files); thumb-pointer-run tree f0412052ebdba67ffe81e8a40d9d138ed43749c54a71c1e323283d54e1446add (22 files); unreferenced-leaf tree 82607870bacb43c298e7d9f6193184afebd28ac980cd4e958b336e4a20236413 (15 files); veneer-array tree cc56462a4f84b5805302473b5cb5f8e27b150ea07e09108478289448cf63dcde (23 files); fe7j tree 032408080edbcd5f95e50d4083b4138d2b4ec5a2f4ee1910b12356fe0b604d5d (7862 files); klonoa tree da6b5e479d80bfa53cf7f05e904e01fc0461e9c71a4cad6d6fb6ad7ae3b0cacb (611 files); pokeemerald tree fb3340a8a878a6290e82f321f175dbc608bdce46d669c2a350bab9f38b152d5d (15963 files); sa2 tree 85d2db83834f7d46741a1fb857744e1eb6a167129a777389c50a3a83254340e2 (2952 files); sa3 tree 16505d79526e97b6efb98963d25bb6b495b9324f4dfae0092a4162b5ea61ef4d (4758 files); tmc tree 40f20feec9ad60bb858400acf67bba82d5626eaf8ad261ce1d22b7c4a2494525 (8724 files); 60 trees identical across cwd, project path, TZ and locale; no file names a project path"
+        "detail": "adr-function-label tree 3dce4119993c01ac3596556648a6d7aa06e97981261d2ed8edf0392f08a296f5 (17 files); adr-handler-block tree a92c2dfc8dce7b62dc5f389a62eb7ab511d2df4773ad712ebb0c50409c20826b (14 files); adr-label-and-data tree db3671c8bb13e3c2d3986056d7697720f584e9556b8092fea2f37aaae3806ace (23 files); arm-pools-in-front tree fb2bf758d1de47a556120b4cb5e2bf8eb74fa4cb4b8d9db1f7b59ff15018ac87 (17 files); bx-lr-stub-chain tree 5e609e7fd6d375f2c556971ecdfb73b4ecbb24fafd5a9e1c4c91d376ad128de4 (17 files); bx-pc-veneer tree 3a0be1a24d82bb99ca52418140dc80ab30be21fbf50aa2bf0da551e333bf9baa (20 files); c-data tree b0d42ab3e7a4557d4463ff9b545f99c7469f1a4d6c63fc045dbe6631620f60bf (17 files); code-copied-to-ram tree 75b3fe3e200ed92aacf214323dd1c6b445ef2a73131b8cb4afb86fc381c50e8c (16 files); code-end-data-decodes tree a14ce050c7f43360995b897067659dee922e1ae8364728a5f82b9853e788e93f (15 files); code-end-unsized-last tree b330988d03dc9806bd7ec0248372a2903f836e3680fa26eecf7869f5e5982661 (14 files); composite tree 2cd37748c9d53a87a961256e8b84021f4a71379cd1fedbed7f0b82e46521d032 (46 files); computed-jump-callback tree 8be0c030e394dadb0daf25d9df0c78850934e48850e916017654d3efcecf5626 (14 files); data-frame-not-function tree a31059ae24c0ba2a4e7d222ab975a451e333bee025ece85687af850e61578741 (16 files); data-named-between-data tree 22c7268b0f51ea82ffee85bdd8c2d6451c48793d78d68093f505eb19dfde4ae1 (18 files); data-table-between-functions tree bb6694919c93cd587e11b625c1b5f28fd6d28242e0441cbcff305c4b2894330e (20 files); data-thumb-push-pop tree 70e290b1649bfcb6a9914716c9da154849c87a167f93805ac1fb48e122aace29 (22 files); dead-code-in-extent tree d6b9ee177c2148587eeecea5b6d25619064e4d992fbc3c10eac86c0fedd40b0a (18 files); entry-stub-table tree 8f9a6344e9a89d185d54c01029acb1dba4c8c3dcd317bfb4fd8eeef0dc5db186 (18 files); false-stub-2byte tree d9beb120b4e7ba5db3cd7c3aedd21b10cc6bb1da066fef1c7977a67120498311 (15 files); far-jump tree 03441e5ef3d9bbbf3241a6b26f764b26d78c70cc8d5276682a6becf8ec41caef (13 files); gap-resume-2mod4 tree 2e84d906b1eb5b4aa9563318bdf193f338e18cbd599214dfff23b67b857be9ea (24 files); handwritten-2mod4 tree 425866146decf21496ad6ec76dc913836d9a6ecd268e7562ddb8541a909c0fb8 (19 files); inline-arm-switch tree 504e206b720696476cefbfba81492edfb83351d157d22e0858612c4b4a437cca (19 files); large-data-referenced tree e5f23878050db729bfc9c4693b11cf0b303233eea3807f88646949a048258d60 (17 files); leaf-handler-pointer-table tree 69036c66e3622e8b34703ac6c19d793696b43f742db1da04fe6bedd2cf1b5e62 (16 files); library tree e83748f901c3077845137bf4c609a24bb325428ca4a967c12457c3d0a06cdc59 (25 files); library-game tree b72d8ff974140e83f54e499efecc7a3ba11389216a2474a29fb3cac667537cb0 (32 files); library-ref2 tree b86f21331ca52e32217df036d8b898b87fd3ef0c70ac57e740f9e9b027e7e6f7 (19 files); local-subroutine tree b30b078565ea7e80327b38cacf4b22e898e45628d280a04f3e0196ac621cee93 (14 files); mixer-tiled-hole tree 076cfee189e3be789dead50adef5235cfe56b455ead7c35b7a780e064edf2a68 (28 files); mov-lr-pc-bx tree 1f1653e1ea9913ed11c02a3023df83e7f22e6ad2f7f4dd20dceaa654682a63ac (20 files); multi-compiler tree f908b3bc574048ccc83ed78f9e34b243887a9dedce548277364610eafc220a71 (18 files); noreturn-call-then-next tree 362a9e7eca1861e5d5bf93ebb4a32e29d940a397a37dab31c4103b2241732e92 (14 files); pointer-table-before-leaf tree 9baa91c2c607054ecde7de87f3e383e46c6b83a25d6536dfc4fb7e36346c78fa (22 files); pointer-word-in-gap tree 66517740b3ef999536722e5cca429c4c17ec5553dd87d37cc685531c0f1c9682 (18 files); pool-padded-46c0 tree 76b14d1bd754c67b9eb370e9919416c64807098aed638ea8cb3ba2a35a5f1b9f (19 files); pool-word-push-lr tree 6bd83c61840cdee7670ccb69b49f3a7c84ef72c9c2a8fa41adda6852d0a92c08 (16 files); pops-unpushed-frame tree da57686548a60ec3c6e1d48e7bef0eaf847ebb6db7fc1936c3bb56242e6bc7e6 (22 files); prologueless-thumb-over-arm tree a49b38ac2b8f3f03c47de0c486355907e96725cc611d490f31e5cbf7295d2b4b (19 files); push-lr-2mod4 tree d254f0ecc0c0f3e1110ec6a68129a68c0a0ee3cd2b0cef2290d7a01d2d927231 (21 files); ram-code-entries tree cedb9fb08e4d23b8cf7c051463d8ebcba395e6373872ed8e17cecc93ef62a1ae (22 files); ram-copy-args-straight-line tree 08ecf45870cde9bd42a29e686a92b7b76b0cabf39a78387d23afbdef2fcb57f7 (15 files); ram-copy-bios tree 1029f4079cce12f5b043a929e785992c41bc44c38ea1c9b5a3ae9aa6ef8aec9a (23 files); ram-copy-call-via tree 03f8745350a8d02384c048ec7273bfc5d97e8660a9c1fcb063fbc92d80935b93 (21 files); ram-copy-entry-boundaries tree 9c9c7a5dd4f66f1c369dd3db251b32cdc9f6e96c6aa28bfe5cdcca2ef9505ca1 (25 files); ram-copy-memcpy tree cc6a7e25ad64e0f17b77aff3f930dbb6ca6702c918766a15ec4fd3c6b5d3c5d4 (21 files); ram-copy-setup-bound tree 85e53a1ee7013c940a4420663a8dbe847b288497744a67b7faa74074c8392663 (22 files); recursive-far-call tree 0022d52dab4df165133f6fe07e43c55d14b6b369c8b9c6a5afe8c195921d448f (14 files); shared-tail tree 2a066ad9a3b462d775215622d7c18cee9ed19068a1b304608f90bceadc9bb74b (16 files); swi-reset tree 58c8d5a28a29232a401c5536056f1a6cdefd4eb7a4e86ac594e40a5019269a15 (14 files); table-jump-hoisted tree 9415c6e7fbefe46f4230a16f761be593af8751e29ac53ce9c390b645829c04f7 (14 files); thumb-pointer-run tree f0412052ebdba67ffe81e8a40d9d138ed43749c54a71c1e323283d54e1446add (22 files); unreferenced-leaf tree 82607870bacb43c298e7d9f6193184afebd28ac980cd4e958b336e4a20236413 (15 files); veneer-array tree cc56462a4f84b5805302473b5cb5f8e27b150ea07e09108478289448cf63dcde (23 files); fe7j tree 032408080edbcd5f95e50d4083b4138d2b4ec5a2f4ee1910b12356fe0b604d5d (7862 files); klonoa tree da6b5e479d80bfa53cf7f05e904e01fc0461e9c71a4cad6d6fb6ad7ae3b0cacb (611 files); pokeemerald tree fb3340a8a878a6290e82f321f175dbc608bdce46d669c2a350bab9f38b152d5d (15963 files); sa2 tree 85d2db83834f7d46741a1fb857744e1eb6a167129a777389c50a3a83254340e2 (2952 files); sa3 tree 16505d79526e97b6efb98963d25bb6b495b9324f4dfae0092a4162b5ea61ef4d (4758 files); tmc tree 40f20feec9ad60bb858400acf67bba82d5626eaf8ad261ce1d22b7c4a2494525 (8724 files); 60 trees identical across cwd, project path, TZ and locale; no file names a project path",
+        "ms": 30281
       },
       {
         "id": "g4.e2e-real",
@@ -2093,7 +2041,8 @@
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a",
           "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
         },
-        "detail": "fe7j reaches 037702b1febd5c9535262165bf030551d153de81; klonoa reaches a0a298d9dba1ba15d04a42fc2eb35893d1a9569b; pokeemerald reaches f3ae088181bf583e55daf962a92bb46f4f1d07b7; sa2 reaches 7bcd6a07af7c894746fa28073fe0c0e34408022d; sa3 reaches 685af3a2dc0f1b3f8922e73ec42c1dc92e210e39; tmc reaches b4bd50e4131b027c334547b4524e2dbbd4227130; fe7j reaches 037702b1febd5c9535262165bf030551d153de81 from the installed tarball; klonoa reaches a0a298d9dba1ba15d04a42fc2eb35893d1a9569b from the installed tarball; pokeemerald reaches f3ae088181bf583e55daf962a92bb46f4f1d07b7 from the installed tarball; sa2 reaches 7bcd6a07af7c894746fa28073fe0c0e34408022d from the installed tarball; sa3 reaches 685af3a2dc0f1b3f8922e73ec42c1dc92e210e39 from the installed tarball; tmc reaches b4bd50e4131b027c334547b4524e2dbbd4227130 from the installed tarball; sealed: 2 of 2 held-out ROMs reach their SHA-1 (counts only); all 6 tuning ROMs reach their SHA-1 from init, setup.sh and make, from the source tree and from the installed tarball"
+        "detail": "fe7j reaches 037702b1febd5c9535262165bf030551d153de81; klonoa reaches a0a298d9dba1ba15d04a42fc2eb35893d1a9569b; pokeemerald reaches f3ae088181bf583e55daf962a92bb46f4f1d07b7; sa2 reaches 7bcd6a07af7c894746fa28073fe0c0e34408022d; sa3 reaches 685af3a2dc0f1b3f8922e73ec42c1dc92e210e39; tmc reaches b4bd50e4131b027c334547b4524e2dbbd4227130; fe7j reaches 037702b1febd5c9535262165bf030551d153de81 from the installed tarball; klonoa reaches a0a298d9dba1ba15d04a42fc2eb35893d1a9569b from the installed tarball; pokeemerald reaches f3ae088181bf583e55daf962a92bb46f4f1d07b7 from the installed tarball; sa2 reaches 7bcd6a07af7c894746fa28073fe0c0e34408022d from the installed tarball; sa3 reaches 685af3a2dc0f1b3f8922e73ec42c1dc92e210e39 from the installed tarball; tmc reaches b4bd50e4131b027c334547b4524e2dbbd4227130 from the installed tarball; all 6 tuning ROMs reach their SHA-1 from init, setup.sh and make, from the source tree and from the installed tarball",
+        "ms": 167397
       },
       {
         "id": "g4.generate-idempotent",
@@ -2101,7 +2050,8 @@
         "inputs": {
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "adr-function-label: 37 files, 17 ops all keep; adr-handler-block: 34 files, 14 ops all keep; adr-label-and-data: 43 files, 23 ops all keep; arm-pools-in-front: 37 files, 17 ops all keep; bx-lr-stub-chain: 37 files, 17 ops all keep; bx-pc-veneer: 40 files, 20 ops all keep; c-data: 37 files, 17 ops all keep; code-copied-to-ram: 36 files, 16 ops all keep; code-end-data-decodes: 35 files, 15 ops all keep; code-end-unsized-last: 34 files, 14 ops all keep; composite: 66 files, 46 ops all keep; computed-jump-callback: 34 files, 14 ops all keep; data-frame-not-function: 36 files, 16 ops all keep; data-named-between-data: 38 files, 18 ops all keep; data-table-between-functions: 40 files, 20 ops all keep; data-thumb-push-pop: 42 files, 22 ops all keep; dead-code-in-extent: 38 files, 18 ops all keep; entry-stub-table: 38 files, 18 ops all keep; false-stub-2byte: 35 files, 15 ops all keep; far-jump: 33 files, 13 ops all keep; gap-resume-2mod4: 44 files, 24 ops all keep; handwritten-2mod4: 39 files, 19 ops all keep; inline-arm-switch: 39 files, 19 ops all keep; large-data-referenced: 37 files, 17 ops all keep; leaf-handler-pointer-table: 36 files, 16 ops all keep; library: 45 files, 25 ops all keep; library-game: 52 files, 32 ops all keep; library-ref2: 39 files, 19 ops all keep; local-subroutine: 34 files, 14 ops all keep; mixer-tiled-hole: 48 files, 28 ops all keep; mov-lr-pc-bx: 40 files, 20 ops all keep; multi-compiler: 38 files, 18 ops all keep; noreturn-call-then-next: 34 files, 14 ops all keep; pointer-table-before-leaf: 42 files, 22 ops all keep; pointer-word-in-gap: 38 files, 18 ops all keep; pool-padded-46c0: 39 files, 19 ops all keep; pool-word-push-lr: 36 files, 16 ops all keep; pops-unpushed-frame: 42 files, 22 ops all keep; prologueless-thumb-over-arm: 39 files, 19 ops all keep; push-lr-2mod4: 41 files, 21 ops all keep; ram-code-entries: 42 files, 22 ops all keep; ram-copy-args-straight-line: 35 files, 15 ops all keep; ram-copy-bios: 43 files, 23 ops all keep; ram-copy-call-via: 41 files, 21 ops all keep; ram-copy-entry-boundaries: 45 files, 25 ops all keep; ram-copy-memcpy: 41 files, 21 ops all keep; ram-copy-setup-bound: 42 files, 22 ops all keep; recursive-far-call: 34 files, 14 ops all keep; shared-tail: 36 files, 16 ops all keep; swi-reset: 34 files, 14 ops all keep; table-jump-hoisted: 34 files, 14 ops all keep; thumb-pointer-run: 42 files, 22 ops all keep; unreferenced-leaf: 35 files, 15 ops all keep; veneer-array: 43 files, 23 ops all keep; fe7j: 7864 files, 7844 ops all keep; klonoa: 613 files, 593 ops all keep; pokeemerald: 15967 files, 15947 ops all keep; sa2: 2960 files, 2940 ops all keep; sa3: 4771 files, 4751 ops all keep; tmc: 8775 files, 8755 ops all keep; generate after init changes no file on 60 ROMs"
+        "detail": "adr-function-label: 37 files, 17 ops all keep; adr-handler-block: 34 files, 14 ops all keep; adr-label-and-data: 43 files, 23 ops all keep; arm-pools-in-front: 37 files, 17 ops all keep; bx-lr-stub-chain: 37 files, 17 ops all keep; bx-pc-veneer: 40 files, 20 ops all keep; c-data: 37 files, 17 ops all keep; code-copied-to-ram: 36 files, 16 ops all keep; code-end-data-decodes: 35 files, 15 ops all keep; code-end-unsized-last: 34 files, 14 ops all keep; composite: 66 files, 46 ops all keep; computed-jump-callback: 34 files, 14 ops all keep; data-frame-not-function: 36 files, 16 ops all keep; data-named-between-data: 38 files, 18 ops all keep; data-table-between-functions: 40 files, 20 ops all keep; data-thumb-push-pop: 42 files, 22 ops all keep; dead-code-in-extent: 38 files, 18 ops all keep; entry-stub-table: 38 files, 18 ops all keep; false-stub-2byte: 35 files, 15 ops all keep; far-jump: 33 files, 13 ops all keep; gap-resume-2mod4: 44 files, 24 ops all keep; handwritten-2mod4: 39 files, 19 ops all keep; inline-arm-switch: 39 files, 19 ops all keep; large-data-referenced: 37 files, 17 ops all keep; leaf-handler-pointer-table: 36 files, 16 ops all keep; library: 45 files, 25 ops all keep; library-game: 52 files, 32 ops all keep; library-ref2: 39 files, 19 ops all keep; local-subroutine: 34 files, 14 ops all keep; mixer-tiled-hole: 48 files, 28 ops all keep; mov-lr-pc-bx: 40 files, 20 ops all keep; multi-compiler: 38 files, 18 ops all keep; noreturn-call-then-next: 34 files, 14 ops all keep; pointer-table-before-leaf: 42 files, 22 ops all keep; pointer-word-in-gap: 38 files, 18 ops all keep; pool-padded-46c0: 39 files, 19 ops all keep; pool-word-push-lr: 36 files, 16 ops all keep; pops-unpushed-frame: 42 files, 22 ops all keep; prologueless-thumb-over-arm: 39 files, 19 ops all keep; push-lr-2mod4: 41 files, 21 ops all keep; ram-code-entries: 42 files, 22 ops all keep; ram-copy-args-straight-line: 35 files, 15 ops all keep; ram-copy-bios: 43 files, 23 ops all keep; ram-copy-call-via: 41 files, 21 ops all keep; ram-copy-entry-boundaries: 45 files, 25 ops all keep; ram-copy-memcpy: 41 files, 21 ops all keep; ram-copy-setup-bound: 42 files, 22 ops all keep; recursive-far-call: 34 files, 14 ops all keep; shared-tail: 36 files, 16 ops all keep; swi-reset: 34 files, 14 ops all keep; table-jump-hoisted: 34 files, 14 ops all keep; thumb-pointer-run: 42 files, 22 ops all keep; unreferenced-leaf: 35 files, 15 ops all keep; veneer-array: 43 files, 23 ops all keep; fe7j: 7864 files, 7844 ops all keep; klonoa: 613 files, 593 ops all keep; pokeemerald: 15967 files, 15947 ops all keep; sa2: 2960 files, 2940 ops all keep; sa3: 4771 files, 4751 ops all keep; tmc: 8775 files, 8755 ops all keep; generate after init changes no file on 60 ROMs",
+        "ms": 100913
       },
       {
         "id": "g4.toml-mutations",
@@ -2110,7 +2060,8 @@
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a",
           "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
         },
-        "detail": "adr-function-label: no place for move-start; adr-function-label: no place for split-module; adr-function-label: no place for split-asm-module; adr-handler-block: no place for split-asm-module; adr-label-and-data: no place for split-module; arm-pools-in-front: no place for move-start; arm-pools-in-front: no place for split-module; arm-pools-in-front: no place for split-asm-module; bx-lr-stub-chain: no place for split-asm-module; bx-pc-veneer: no place for split-module; c-data: no place for split-asm-module; code-copied-to-ram: no place for split-asm-module; code-end-data-decodes: no place for split-asm-module; code-end-unsized-last: no place for split-asm-module; computed-jump-callback: no place for split-asm-module; data-frame-not-function: no place for split-asm-module; data-named-between-data: no place for split-asm-module; data-table-between-functions: no place for split-asm-module; data-thumb-push-pop: no place for split-asm-module; dead-code-in-extent: no place for move-start; dead-code-in-extent: no place for delete-function; dead-code-in-extent: no place for split-module; dead-code-in-extent: no place for split-asm-module; entry-stub-table: no place for move-start; entry-stub-table: no place for split-module; entry-stub-table: no place for split-asm-module; false-stub-2byte: no place for split-asm-module; far-jump: no place for split-asm-module; handwritten-2mod4: no place for move-start; handwritten-2mod4: no place for split-module; handwritten-2mod4: no place for split-asm-module; inline-arm-switch: no place for move-start; inline-arm-switch: no place for delete-function; inline-arm-switch: no place for split-module; inline-arm-switch: no place for split-asm-module; large-data-referenced: no place for split-asm-module; leaf-handler-pointer-table: no place for split-asm-module; library: no place for split-asm-module; library-game: no place for split-asm-module; library-ref2: no place for split-asm-module; local-subroutine: no place for move-start; local-subroutine: no place for delete-function; local-subroutine: no place for split-module; local-subroutine: no place for split-asm-module; mixer-tiled-hole: no place for split-asm-module; mov-lr-pc-bx: no place for move-start; mov-lr-pc-bx: no place for split-module; mov-lr-pc-bx: no place for split-asm-module; multi-compiler: no place for split-asm-module; noreturn-call-then-next: no place for split-asm-module; pointer-table-before-leaf: no place for split-asm-module; pointer-word-in-gap: no place for split-asm-module; pool-padded-46c0: no place for move-start; pool-padded-46c0: no place for delete-function; pool-padded-46c0: no place for split-module; pool-padded-46c0: no place for split-asm-module; pool-word-push-lr: no place for split-asm-module; pops-unpushed-frame: no place for split-asm-module; prologueless-thumb-over-arm: no place for move-start; prologueless-thumb-over-arm: no place for delete-function; prologueless-thumb-over-arm: no place for split-module; prologueless-thumb-over-arm: no place for split-asm-module; push-lr-2mod4: no place for move-start; push-lr-2mod4: no place for split-module; push-lr-2mod4: no place for split-asm-module; ram-copy-args-straight-line: no place for split-asm-module; recursive-far-call: no place for split-asm-module; shared-tail: no place for move-start; shared-tail: no place for split-module; shared-tail: no place for split-asm-module; swi-reset: no place for split-asm-module; table-jump-hoisted: no place for split-asm-module; thumb-pointer-run: no place for split-asm-module; unreferenced-leaf: no place for split-asm-module; veneer-array: no place for split-asm-module; 285 legal edits link to the SHA-1 and build with make to it (move-start 48, rename 60, delete-function 55, add-override 60 (each a data override that changes the model, no W_OVERRIDE_IGNORED, D98 d, D104 a), split-module 46, split-asm-module 16), and 239 illegal edits give their codes, on 60 ROMs"
+        "detail": "adr-function-label: no place for move-start; adr-function-label: no place for split-module; adr-function-label: no place for split-asm-module; adr-handler-block: no place for split-asm-module; adr-label-and-data: no place for split-module; arm-pools-in-front: no place for move-start; arm-pools-in-front: no place for split-module; arm-pools-in-front: no place for split-asm-module; bx-lr-stub-chain: no place for split-asm-module; bx-pc-veneer: no place for split-module; c-data: no place for split-asm-module; code-copied-to-ram: no place for split-asm-module; code-end-data-decodes: no place for split-asm-module; code-end-unsized-last: no place for split-asm-module; computed-jump-callback: no place for split-asm-module; data-frame-not-function: no place for split-asm-module; data-named-between-data: no place for split-asm-module; data-table-between-functions: no place for split-asm-module; data-thumb-push-pop: no place for split-asm-module; dead-code-in-extent: no place for move-start; dead-code-in-extent: no place for delete-function; dead-code-in-extent: no place for split-module; dead-code-in-extent: no place for split-asm-module; entry-stub-table: no place for move-start; entry-stub-table: no place for split-module; entry-stub-table: no place for split-asm-module; false-stub-2byte: no place for split-asm-module; far-jump: no place for split-asm-module; handwritten-2mod4: no place for move-start; handwritten-2mod4: no place for split-module; handwritten-2mod4: no place for split-asm-module; inline-arm-switch: no place for move-start; inline-arm-switch: no place for delete-function; inline-arm-switch: no place for split-module; inline-arm-switch: no place for split-asm-module; large-data-referenced: no place for split-asm-module; leaf-handler-pointer-table: no place for split-asm-module; library: no place for split-asm-module; library-game: no place for split-asm-module; library-ref2: no place for split-asm-module; local-subroutine: no place for move-start; local-subroutine: no place for delete-function; local-subroutine: no place for split-module; local-subroutine: no place for split-asm-module; mixer-tiled-hole: no place for split-asm-module; mov-lr-pc-bx: no place for move-start; mov-lr-pc-bx: no place for split-module; mov-lr-pc-bx: no place for split-asm-module; multi-compiler: no place for split-asm-module; noreturn-call-then-next: no place for split-asm-module; pointer-table-before-leaf: no place for split-asm-module; pointer-word-in-gap: no place for split-asm-module; pool-padded-46c0: no place for move-start; pool-padded-46c0: no place for delete-function; pool-padded-46c0: no place for split-module; pool-padded-46c0: no place for split-asm-module; pool-word-push-lr: no place for split-asm-module; pops-unpushed-frame: no place for split-asm-module; prologueless-thumb-over-arm: no place for move-start; prologueless-thumb-over-arm: no place for delete-function; prologueless-thumb-over-arm: no place for split-module; prologueless-thumb-over-arm: no place for split-asm-module; push-lr-2mod4: no place for move-start; push-lr-2mod4: no place for split-module; push-lr-2mod4: no place for split-asm-module; ram-copy-args-straight-line: no place for split-asm-module; recursive-far-call: no place for split-asm-module; shared-tail: no place for move-start; shared-tail: no place for split-module; shared-tail: no place for split-asm-module; swi-reset: no place for split-asm-module; table-jump-hoisted: no place for split-asm-module; thumb-pointer-run: no place for split-asm-module; unreferenced-leaf: no place for split-asm-module; veneer-array: no place for split-asm-module; 285 legal edits link to the SHA-1 and build with make to it (move-start 48, rename 60, delete-function 55, add-override 60 (each a data override that changes the model, no W_OVERRIDE_IGNORED, D98 d, D104 a), split-module 46, split-asm-module 16), and 239 illegal edits give their codes, on 60 ROMs",
+        "ms": 442876
       },
       {
         "id": "g4.worktree",
@@ -2119,7 +2070,8 @@
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a",
           "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
         },
-        "detail": "59 fresh worktrees copied the ROM and built to the SHA-1; adr-function-label through the tools/agbcc submodule setup.sh registered in the main checkout"
+        "detail": "59 fresh worktrees copied the ROM and built to the SHA-1; adr-function-label through the tools/agbcc submodule setup.sh registered in the main checkout",
+        "ms": 224838
       },
       {
         "id": "g6.build-flags",
@@ -2128,7 +2080,8 @@
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "fe7j: 177 objects, 11 given flags (5 unjudged), 1 mixed; 6 of 6 known objects given their flags; init 11 of 47 modules given flags; klonoa: 34 objects, 1 given flags (0 unjudged), 0 mixed; 1 of 1 known objects given their flags; init 0 of 15 modules given flags; pokeemerald: 334 objects, 4 given flags (0 unjudged), 0 mixed; 4 of 4 known objects given their flags; init 0 of 41 modules given flags; sa2: 246 objects, 1 given flags (0 unjudged), 1 mixed; 1 of 4 known objects given their flags (not src/lib/agb_flash/agb_flash_512k.o, src/lib/agb_flash/agb_flash_le_512k.o, src/lib/agb_flash/agb_flash_mx_512k.o); init 0 of 22 modules given flags; sa3: 274 objects, 1 given flags (0 unjudged), 1 mixed; 1 of 5 known objects given their flags (not src/lib/agb_flash/agb_flash_1m.o, src/lib/agb_flash/agb_flash_le.o, src/lib/agb_flash/agb_flash_mx.o, src/lib/agb_flash/agb_flash_sst.o); init 0 of 27 modules given flags; tmc: 614 objects, 1 given flags (0 unjudged), 0 mixed; 1 of 1 known objects given their flags; init 0 of 53 modules given flags"
+        "detail": "fe7j: 177 objects, 11 given flags (5 unjudged), 1 mixed; 6 of 6 known objects given their flags; init 11 of 47 modules given flags; klonoa: 34 objects, 1 given flags (0 unjudged), 0 mixed; 1 of 1 known objects given their flags; init 0 of 15 modules given flags; pokeemerald: 334 objects, 4 given flags (0 unjudged), 0 mixed; 4 of 4 known objects given their flags; init 0 of 41 modules given flags; sa2: 246 objects, 1 given flags (0 unjudged), 1 mixed; 1 of 4 known objects given their flags (not src/lib/agb_flash/agb_flash_512k.o, src/lib/agb_flash/agb_flash_le_512k.o, src/lib/agb_flash/agb_flash_mx_512k.o); init 0 of 22 modules given flags; sa3: 274 objects, 1 given flags (0 unjudged), 1 mixed; 1 of 5 known objects given their flags (not src/lib/agb_flash/agb_flash_1m.o, src/lib/agb_flash/agb_flash_le.o, src/lib/agb_flash/agb_flash_mx.o, src/lib/agb_flash/agb_flash_sst.o); init 0 of 27 modules given flags; tmc: 614 objects, 1 given flags (0 unjudged), 0 mixed; 1 of 1 known objects given their flags; init 0 of 53 modules given flags",
+        "ms": 15547
       },
       {
         "id": "g6.expected-bytes",
@@ -2137,7 +2090,8 @@
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a",
           "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
         },
-        "detail": "434 expected modules on 61 targets (1 runs_at), each linked at its module's address, equal their ROM ranges byte for byte with every symbol where the model places it"
+        "detail": "434 expected modules on 61 targets (1 runs_at), each linked at its module's address, equal their ROM ranges byte for byte with every symbol where the model places it",
+        "ms": 64095
       },
       {
         "id": "g6.objdiff",
@@ -2148,7 +2102,8 @@
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a",
           "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
         },
-        "detail": "fe7j 1471 functions, gated 3 of ceiling 7, 0 uncompared (classes: 9 value-named, 5 symbol-addend, 4 default-name, 3 relocation-other, 55 unnamed-target); klonoa 485 functions, gated 1 of ceiling 1, 130 uncompared (classes: 43 value-named, 4 value-for-symbol, 1 relocation-other, 130 tool); pokeemerald 15850 functions, gated 12 of ceiling 12, 2 uncompared (classes: 41 value-named, 133 alias, 8 value-for-symbol, 11 relocation-other, 1 instruction-other, 2 missing-symbol, 2519 unnamed-target); sa2 2887 functions, gated 1 of ceiling 1, 0 uncompared (classes: 2669 value-named, 4 value-for-symbol, 1 default-name, 1 instruction-other, 127 unnamed-target); sa3 4305 functions, gated 4 of ceiling 4, 0 uncompared (classes: 1650 value-named, 4 value-for-symbol, 3 relocation-other, 1 instruction-other, 81 unnamed-target); tmc 8388 functions, gated 8 of ceiling 25, 0 uncompared (classes: 11 value-named, 9 alias, 5 value-for-symbol, 17 default-name, 8 relocation-other, 315 unnamed-target)"
+        "detail": "fe7j 1471 functions, gated 3 of ceiling 7, 0 uncompared (classes: 9 value-named, 5 symbol-addend, 4 default-name, 3 relocation-other, 55 unnamed-target); klonoa 485 functions, gated 1 of ceiling 1, 130 uncompared (classes: 43 value-named, 4 value-for-symbol, 1 relocation-other, 130 tool); pokeemerald 15850 functions, gated 12 of ceiling 12, 2 uncompared (classes: 41 value-named, 133 alias, 8 value-for-symbol, 11 relocation-other, 1 instruction-other, 2 missing-symbol, 2519 unnamed-target); sa2 2887 functions, gated 1 of ceiling 1, 0 uncompared (classes: 2669 value-named, 4 value-for-symbol, 1 default-name, 1 instruction-other, 127 unnamed-target); sa3 4305 functions, gated 4 of ceiling 4, 0 uncompared (classes: 1650 value-named, 4 value-for-symbol, 3 relocation-other, 1 instruction-other, 81 unnamed-target); tmc 8388 functions, gated 8 of ceiling 25, 0 uncompared (classes: 11 value-named, 9 alias, 5 value-for-symbol, 17 default-name, 8 relocation-other, 315 unnamed-target)",
+        "ms": 141181
       },
       {
         "id": "g6.ram-code-mapped",
@@ -2157,7 +2112,8 @@
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a",
           "toolchain": "a9a391d29cd98ee582fea0120159be1cf8cda7a9efe200b69bdb243d462bc9cf"
         },
-        "detail": "1 RAM-copy fixtures and Klonoa (0x0804F318 -> 0x03000388, bench/overrides/klonoa.json) link at their run address and rebuild the ROM"
+        "detail": "1 RAM-copy fixtures and Klonoa (0x0804F318 -> 0x03000388, bench/overrides/klonoa.json) link at their run address and rebuild the ROM",
+        "ms": 136205
       },
       {
         "id": "g6.signatures-heldout",
@@ -2166,7 +2122,8 @@
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "pokefirered pass: placements 450 (ELF FUNC 450, untyped 0, wrong 0), tables 18 (OBJECT 18, label 0, wrong 0); pokeruby pass: placements 229 (ELF FUNC 229, untyped 0, wrong 0), tables 15 (OBJECT 15, label 0, wrong 0); signatures on all 2 sealed ROMs land on ELF FUNCs, untyped classes, OBJECTs or labels"
+        "detail": "pokefirered pass: placements 450 (ELF FUNC 450, untyped 0, wrong 0), tables 18 (OBJECT 18, label 0, wrong 0); pokeruby pass: placements 229 (ELF FUNC 229, untyped 0, wrong 0), tables 15 (OBJECT 15, label 0, wrong 0); signatures on all 2 sealed ROMs land on ELF FUNCs, untyped classes, OBJECTs or labels",
+        "ms": 5054
       },
       {
         "id": "g6.signatures-judged",
@@ -2175,7 +2132,8 @@
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "fe7j: agb_sram 5/0, libagbsyscall 18/0, libc 4/0, libgcc 22/0, m4a 94/10; 143 placements, 21 sizes (15 equal, 6 unjudged), 49 reference symbols, 0 reviewed names (reported); klonoa: agb_eeprom 10/0, libagbsyscall 6/0, libc 1/0, libgcc 20/0, m4a 94/10; 131 placements, 17 sizes (15 equal, 2 unjudged), 17 reference symbols, 0 reviewed names (reported); pokeemerald: agb_flash 22/4, libagbsyscall 15/0, libc 4/0, libgcc 67/0, librfu 148/5, m4a 109/10, siirtc 16/1; 381 placements, 17 sizes (15 equal, 2 unjudged), 401 reference symbols, 1 reviewed names (reported); sa2: agb_flash 17/1, libagbsyscall 12/0, libc 2/0, libgcc 24/0, m4a 94/10; 149 placements, 17 sizes (15 equal, 2 unjudged), 142 reference symbols, 0 reviewed names (reported); sa3: agb_flash 17/1, libagbsyscall 13/0, libc 107/0, libgcc 65/0, m4a 94/10; 296 placements, 19 sizes (17 equal, 2 unjudged), 107 reference symbols, 1 reviewed names (reported); tmc: agb_eeprom 9/0, libagbsyscall 13/0, libc 1/0, m4a 55/10; 78 placements, 5 sizes (0 equal, 5 unjudged), 10 reference symbols, 0 reviewed names (reported)"
+        "detail": "fe7j: agb_sram 5/0, libagbsyscall 18/0, libc 4/0, libgcc 22/0, m4a 94/10; 143 placements, 21 sizes (15 equal, 6 unjudged), 49 reference symbols, 0 reviewed names (reported); klonoa: agb_eeprom 10/0, libagbsyscall 6/0, libc 1/0, libgcc 20/0, m4a 94/10; 131 placements, 17 sizes (15 equal, 2 unjudged), 17 reference symbols, 0 reviewed names (reported); pokeemerald: agb_flash 22/4, libagbsyscall 15/0, libc 4/0, libgcc 67/0, librfu 148/5, m4a 109/10, siirtc 16/1; 381 placements, 17 sizes (15 equal, 2 unjudged), 401 reference symbols, 1 reviewed names (reported); sa2: agb_flash 17/1, libagbsyscall 12/0, libc 2/0, libgcc 24/0, m4a 94/10; 149 placements, 17 sizes (15 equal, 2 unjudged), 142 reference symbols, 0 reviewed names (reported); sa3: agb_flash 17/1, libagbsyscall 13/0, libc 107/0, libgcc 65/0, m4a 94/10; 296 placements, 19 sizes (17 equal, 2 unjudged), 107 reference symbols, 1 reviewed names (reported); tmc: agb_eeprom 9/0, libagbsyscall 13/0, libc 1/0, m4a 55/10; 78 placements, 5 sizes (0 equal, 5 unjudged), 10 reference symbols, 0 reviewed names (reported)",
+        "ms": 11821
       },
       {
         "id": "g6.signatures-loo",
@@ -2184,7 +2142,8 @@
           "elfs": "f890828eb18586cab6742cf36fab4e6fb2e7cca40e63eeb52eba886f5da01d8b",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "13 leave-one-out runs add, move and lose no placement"
+        "detail": "13 leave-one-out runs add, move and lose no placement",
+        "ms": 59191
       },
       {
         "id": "g6.signatures-rebuild",
@@ -2194,7 +2153,8 @@
           "poc": "86776e78148c08a547aa55990f5f0f2f5b06f5dc4e807f06d760b73d20c79345",
           "roms": "7d376e83adeab8729d560a3049422d0f991411db887c480b12d6e949000c390a"
         },
-        "detail": "the library fixture's signatures build deterministically and equal the golden; agb_eeprom: no PoC file to compare with; built twice identically; agb_flash: no PoC file to compare with; built twice identically; agb_sram: no PoC file to compare with; built twice identically; libc: no PoC file to compare with; built twice identically; librfu: no PoC file to compare with; built twice identically; siirtc: no PoC file to compare with; built twice identically; 9 specs build deterministically; libagbsyscall, libgcc, m4a equal the PoC's converted files"
+        "detail": "the library fixture's signatures build deterministically and equal the golden; agb_eeprom: no PoC file to compare with; built twice identically; agb_flash: no PoC file to compare with; built twice identically; agb_sram: no PoC file to compare with; built twice identically; libc: no PoC file to compare with; built twice identically; librfu: no PoC file to compare with; built twice identically; siirtc: no PoC file to compare with; built twice identically; 9 specs build deterministically; libagbsyscall, libgcc, m4a equal the PoC's converted files",
+        "ms": 56115
       }
     ]
   },
