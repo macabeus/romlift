@@ -6068,7 +6068,21 @@ operations differently.
   sa3's `agb_flash.o`), no other C object to get flags, and no init module given flags to overlap an object built
   otherwise.
 
-**Measured after it.** RESULTS_PLACEHOLDER
+**Measured after it.** `npm test`: 2,845 pass. `g6.build-flags` passes on the six tuning ROMs:
+
+| ROM | Objects | Given flags | Notes |
+| --- | --- | --- | --- |
+| Klonoa | 34 | 1 | its EEPROM library, old_agbcc -O1 |
+| tmc | 614 | 1 | its EEPROM library, -O1 |
+| Emerald | 334 | 4 | its three flash files at -O1 and siirtc at -O0 |
+| FE7J | 177 | 11 | the five -O0 files and the SRAM library, all right; five `asm/` objects of -O0 code by their frame pointers, unjudged; one object mixed |
+| sa2, sa3 | 246, 274 | 1 each | `agb_flash.o` at -O1; the other flash objects get nothing; one object mixed each |
+
+No C object built at -O2 gets flags on any of the six. init gives flags only on FE7J: 11 of its 47 modules, all -O0, over the -O0 files and `asm/` code alone. Every other init puts the save library in an `asm` module.
+
+The new specs place 5 more members on FE7J (SRAM), 10 on Klonoa and 9 on tmc (EEPROM), none wrong. `bench run --scaffold` reaches every SHA-1. Every real-tier gate passes, `bench provenance` is clean and `bench regression` finds nothing.
+
+On a copy of kl2dct (its `romlift.toml` holds an `eeprom` C module at 0x080512F0 and no flags), `update` proposes `build 0x080512F0 eeprom: cflags = ["-O1"] (EEPROM_V124: Nintendo's EEPROM library)`. `--write` adds the one line, and `generate` rewrites `modules.mk` and `objdiff.json` with it. Without signature files, `update` gives `I_LIBRARY_BUILD_UNLOCATED` with the same keys instead.
 
 **Consequences.**
 
