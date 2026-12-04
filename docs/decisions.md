@@ -6125,6 +6125,125 @@ On a copy of kl2dct (its `romlift.toml` holds an `eeprom` C module at 0x080512F0
 - **Placing a save library by the address of its ID string** (the string lies in the data, far from the code: kl2dct's
   `EEPROM_V124` is at 0x081D5618, its code at 0x080512F0, and SRAM's code never reads its string).
 
+## D127. Fewer gates, each command run once: 64 gates become 47, every gate timed; the owner's request of 4 December 2026
+
+**Context.** The real tier took about three and a half hours, and nobody could say where the time went: a gate
+record held a verdict but no time. Much of it was the same work done again. `bench run --json`, the most expensive
+command, ran once each for `g2.baseline-rows`, `g2.entries`, `g2.extents`, `g2.code-end` and `g3.readability`;
+`bench speed --json`, nine serial analyses per ROM, once each for `g2.speed` and `g3.speed-budget`; `bench
+dataset-check` for `g1.dataset-elf` and again for `g2.entries`; and `g3.self-check`, `g3.text-layout` and `g3.link`
+each analysed and emitted every tuning ROM. Some gates checked what another gate or `npm test` already checks, and
+eleven ci gates only re-ran tests CI runs anyway. tmc's PoC reference was read from `bench/.local/poc/tmc/scored.json`,
+a gitignored dump, so a clean clone could not write the artifact without first running the PoC. The owner approved
+the plan below: keep every check, run shared work once, time every gate, and remove the six gates he named.
+
+**Decision.**
+
+- **a. Six gates are removed**, each because another gate or test already holds what it checked:
+  - `g3.self-check` and `g3.text-layout`: `g3.link` runs the same pass (tiling, re-encode, module size, text layout,
+    paths) before it links, on every fixture and tuning ROM. It now fails unless each of those checks is reported
+    and passes on every target, and on the real tier it requires all six tuning ROMs to link (`MIN_TUNING_LINKS`
+    3 → 6, amending D62 h; all six linked before the change too).
+  - `g1.dataset-elf`: `g2.entries` already runs `bench dataset-check` as its precondition. Its one extra check, that
+    the tuning datasets are exactly fe7j, klonoa, pokeemerald, sa2, sa3 and tmc, moved into `g2.entries`, with its
+    messages.
+  - `g2.code-end`: `g2.regression` fails a code end more than 16 bytes from the ELF's on every tuning ROM
+    (`bench/src/regression.ts`), which is the whole family.
+  - `g2.poc-parity`: `historical` since phase 2 landed. Its evidence is frozen in `results.json`, and
+    `test/local/poc-parity.test.ts` and `poc-lockstep.test.ts` check the same digests, rows and lockstep sets. Its
+    one check those lacked, that the evidence's commit is an ancestor of HEAD, moved into `poc-parity.test.ts`. Its
+    tmc scoping (`SCOPED_OUT`, D61 c) goes with it.
+  - `g1.bench-harness`: it rescored the PoC's frozen dumps through `bench poc-check`. `g2.baseline-rows` compares
+    romlift's rows with the same baseline (misses by reason, false entries by origin, size and owner, extent
+    mismatches), and `test/unit/bench/score.test.ts` holds `scoreAnalysis` to `scoreRun`. Not covered: the frozen
+    dumps' own counts, their scaffold verdicts and their determinism flags. They cannot change, since the PoC is
+    pinned by content, so the owner accepted the removal. `bench poc-check`, `bench/src/poc-check.ts` and
+    `bench/src/rescore.ts` go with it.
+- **b. Eleven gates are folded into `npm test` or into one gate.** Each was checked line by line against the test
+  that replaces it. Where a gate checked something the test did not, that check moved into the test:
+  - `g1.checks-fail` … `g4.checks-fail` re-ran `test/mutation/phase<n>/`, which `npm test` runs anyway. Their one
+    further check, that the files exist (a deleted mutation test passes by not running), is
+    `test/mutation/inventory.test.ts`.
+  - `g2.no-unreviewed` was `test/unit/bench/vocabulary.test.ts`'s check, which is stricter: every row of every
+    dataset, sealed ones included, has a defined category.
+  - `g2.synthetic-analysis` was `expectProblems` over every fixture in `test/unit/fixtures/analysis.test.ts`, also
+    stricter on negative fixtures. The test now also fails when no fixture is found.
+  - `g2.second-profile`: the gate built its dummy profile from agbcc through the entry points, which differs from
+    the helper's `DUMMY_PROFILE`, so that derived dummy moved into `analysis.test.ts`, which now runs both on every
+    fixture. The gate's `tsc` is `test/architecture.test.ts`'s.
+  - `g1.thumb-roundtrip`, `g1.bl-sample`, `g1.arm-sample`, `g1.encoder-agrees` and `g1.context-corpus` read one
+    corpus summary five times. `g1.corpus` reads it once, runs all five checks with their thresholds unchanged, and
+    reports every failure, not just the first.
+- **c. Shared runs.** `GateContext.npmShared(script, args)` runs an npm script once per `bench gates` invocation.
+  `bench gates` makes a fresh directory in its scratch space and passes it to every gate process as
+  `ROMLIFT_GATE_SHARED`. The first gate to ask runs the command under a lock (`withLock`) and writes the `ExecResult`
+  there, keyed by sha256 of the command, its arguments and the gate's checked input digests. Every later gate with
+  the same key reads it. A failing exit is shared as it is, so each gate judges exactly what it would have judged on
+  its own. Outside `bench gates` (no directory) the gate runs the command itself, so every gate still runs alone.
+  `bench run --json` (`g2.baseline-rows`, `g2.entries`, `g2.extents`, `g3.readability`) and `bench speed --json`
+  (`g2.speed`, `g3.speed-budget`) are shared. Checks with different thresholds stay in their own gates; only the
+  command's output is shared. After (a), `bench dataset-check` has one reader. The repeated analysis and emission
+  of the g3 tree gates went with `g3.self-check` and `g3.text-layout`. Of the rest, `g3.raw-link` and `g3.link` use
+  different printers, and `node --test` runs each gate file in its own process, so no in-memory result can be shared.
+- **d. Every gate is timed.** A gate record carries `ms`, its wall time from the start of its test to its verdict.
+  `bench gates` prints it beside the verdict. The real tier keeps it in `results.json`'s gate record, and
+  `bench provenance` fails a real-tier record without it ("re-run the real tier").
+- **e. tmc's PoC row is committed.** `bench/baseline/poc-dump-rows.json` (`romlift-bench/poc-dump-rows@2`) holds the
+  row itself beside its dataset digest, row digest and tp; `export-poc --mode scored --pin` writes it. `bench run`
+  reads it from there, refusing a row of another PoC source or made on another dataset (re-pin). No gate and no
+  `bench run` reads a PoC dump any more; only `test/local/poc-raw-printer.test.ts` needs `--mode raw`.
+- **f. `historical` is retired.** `g2.poc-parity` was its one user, so `historicalAfter`, `gateStep` and
+  `decideHistorical` are gone, and provenance accepts only `pass`. Four verdicts remain (amending D29 and D50).
+- **g. Smaller fixes.** The §13 rows of `g2.determinism` and `g3.tree-determinism` and their file headers said
+  "both Node versions agree", stale since D115. `g4.c-data-fails-loud`'s header quoted an old `ASSERT` message.
+  `g4.e2e-real` also built the sealed ROMs and counted them without letting them decide its verdict. The docs
+  promise those counts, but `bench run --scaffold` already records them in `results.json` (each sealed entry's
+  `init`), so the gate's repeat is dropped.
+
+**Kept.** `poc-source.json` (export-poc, doctor-real and tmc's row are bound to it), `poc-digests.json`, the
+`parity` member and `bench/src/parity-evidence.ts` (each row's parity digest and the local tests), `test/local/poc-*`,
+`scoreRun` (the oracle `score.test.ts` holds `scoreAnalysis` to), `scored-run.ts` (export-poc), and `phase.json` at 6.
+
+**Measured after it** (4 December 2026, on the owner's machine). `npm test`: 2,837 pass. The ci tier: every gate passes
+but `g1.provenance` until the real tier is recorded, then all of them. The real tier, `bench gates --require 6 --tier
+real`, took 1,934 s (32 min) of wall time for 24 gates, against about three and a half hours before (no gate was timed
+then). Its ten slowest gates:
+
+| Gate | Time |
+| --- | --- |
+| `g4.toml-mutations` | 442.9 s |
+| `g2.speed` | 340.3 s (with the one `bench speed --json` run) |
+| `g4.worktree` | 224.8 s |
+| `g4.e2e-real` | 167.4 s |
+| `g6.objdiff` | 141.2 s |
+| `g6.ram-code-mapped` | 136.2 s |
+| `g4.generate-idempotent` | 100.9 s |
+| `g6.expected-bytes` | 64.1 s |
+| `g6.signatures-loo` | 59.2 s |
+| `g6.signatures-rebuild` | 56.1 s |
+
+`g3.speed-budget` (0.3 s), `g2.entries` (6.7 s), `g2.extents` (0.4 s) and `g3.readability` (0.4 s) read the runs the
+gate before them made; `g2.baseline-rows` (21.3 s) ran `bench run --json`. `g3.link` links all six tuning ROMs after
+every self-check passes on each. `bench run --scaffold` reaches every SHA-1 and no row changed; `bench provenance` is
+clean and `bench regression` finds nothing.
+
+**Consequences.**
+
+- 47 gates instead of 64: 4 in phase 1, 11 in phase 2, 7 in phase 3, 11 in phase 4 and 14 in phase 6.
+- What a removed gate checked is now checked by a test or another gate, not by the gate record. Most of it runs on
+  every `npm test`, not only when someone runs the gates.
+- A slow gate can be found from the committed artifact.
+- A clean clone writes the artifact without running the PoC.
+
+**Rejected.**
+
+- **Merging checks with different thresholds** into one gate, such as `g2.speed`'s 1.5× and `g3.speed-budget`'s
+  absolute budgets. They share one measurement and stay separate gates.
+- **Running gate files concurrently.** The speed gates measure CPU time, and need a quiet machine.
+- **Sharing an analysis in memory across gates.** `node --test` isolates each file in its own process. Sharing
+  through files is enough for the commands that cost the most.
+- **Keeping `historical`** for a gate that no longer exists.
+
 ## Review findings index
 
 The findings of the four adversarial reviews of the architecture (17 October 2026) are indexed, one row per
