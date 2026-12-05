@@ -82,6 +82,12 @@ test('a lock held by a live process, or one on another host, is refused', async 
     remote.diagnostics.map((d) => d.code),
     ['E_PROJECT_LOCKED'],
   );
+  // Neither can be checked or taken over from here, so both say how to clear a lock nothing holds any more.
+  for (const outcome of [live, remote])
+    assert.match(
+      outcome.diagnostics[0]?.message ?? '',
+      /is held by pid \d+ on .*; if no romlift run is active there .* remove it$/,
+    );
   assert.equal(await lockExists(dir), true, 'a refused run never removes a lock it does not hold');
 });
 

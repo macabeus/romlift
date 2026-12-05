@@ -240,6 +240,28 @@ export function explainOutcome(rom: Rom, addr: Addr, options: ExplainOptions = {
 }
 
 /**
+ * The address `name` has in a project's config: a `[functions]`, `[entry_points]` or `[symbols]` entry of that name
+ * or alias, in that order of tables; undefined when no entry carries it (a default name the analysis gave is not in
+ * the TOML). What `explain <name>` resolves before it explains the address.
+ */
+export function configAddressOf(
+  config: Pick<RomliftConfig, 'functions' | 'entryPoints' | 'symbols'>,
+  name: string,
+): Addr | undefined {
+  const tables: readonly ReadonlyMap<Addr, { readonly name: string; readonly aliases: readonly string[] }>[] = [
+    config.functions,
+    config.entryPoints,
+    config.symbols,
+  ];
+  for (const table of tables) {
+    for (const [addr, entry] of sortedEntries(table)) {
+      if (entry.name === name || entry.aliases.includes(name)) return addr;
+    }
+  }
+  return undefined;
+}
+
+/**
  * The explanation of `addr` inside a project (architecture §9.2): the confirm run `generate` makes over the
  * project's config, traced as on a bare ROM, and the model of that run under the config. Refused (`ok: false`)
  * when the ROM is not the one the config records.

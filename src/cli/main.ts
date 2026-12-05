@@ -13,9 +13,10 @@ import { RomliftInvariantError } from '../api/rom.ts';
 import { isMainScript, unsupportedNodeMessage } from '../shell/launcher.ts';
 import { packageVersion } from '../shell/project/read-inputs.ts';
 import { parseArgs } from './args.ts';
+import { failureNdjson, helpPointer } from './commands/command-common.ts';
 import { COMMANDS } from './commands/index.ts';
 import { ExitCode, isExitCode } from './exit-codes.ts';
-import { HELP_FLAG, PROGRAM, commandHelp, usageText } from './registry.ts';
+import { HELP_FLAG, PROGRAM, commandHelp, findCommand, usageText } from './registry.ts';
 import type { CliIo, CommandSpec } from './registry.ts';
 
 function isHelpToken(token: string | undefined): boolean {
@@ -24,18 +25,27 @@ function isHelpToken(token: string | undefined): boolean {
 
 /** `romlift --version` (final-review end-to-end-user-12): the version of the package the bin runs from. */
 function isVersionToken(token: string | undefined): boolean {
-  return token === '--version' || token === '-V';
+  return token === '--version' || token === '-V' || token === '-v';
+}
+
+/** `romlift help [command]`: the usage, or that command's help; no command of the registry is called `help`. */
+const HELP_COMMAND = 'help';
+
+/** Whether the line asks for NDJSON: a `--json` before any `--`. Every command spells the flag so. */
+function wantsJson(argv: readonly string[]): boolean {
+  const end = argv.indexOf('--');
+  return (end < 0 ? argv : argv.slice(0, end)).includes('--json');
 }
 
 /**
  * One stderr line for an error nothing caught: a bug in romlift, reported without a stack. A broken invariant of the
  * instruction set (@match-kit/isa's IsaInvariantError, D121) is named as one, like romlift's own.
  */
-function internalErrorLine(error: unknown): string {
+function internalErrorText(error: unknown): string {
   const invariant = error instanceof RomliftInvariantError || error instanceof IsaInvariantError;
   const kind = invariant ? 'invariant violated' : 'internal error';
   const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  return `${PROGRAM}: ${kind}: ${detail.replace(/\s*\n\s*/g, ' ')}\n`;
+  return `${kind}: ${detail.replace(/\s*\n\s*/g, ' ')}`;
 }
 
 /** Runs one command line; the returned code is the process exit code. */
@@ -58,9 +68,19 @@ export async function main(
       io.stdout(`${PROGRAM} ${version.value}\n`);
       return ExitCode.ok;
     }
-    const parsed = parseArgs(argv, commands);
+    if (argv[0] === HELP_COMMAND && findCommand(commands, HELP_COMMAND) === undefined) {
+      const spec = argv[1] === undefined ? undefined : findCommand(commands, argv[1]);
+      if (argv.length === 1 || (argv.length === 2 && spec !== undefined)) {
+        io.stdout(spec === undefined ? usageText(commands) : commandHelp(spec));
+        return ExitCode.ok;
+      }
+    }
+    const parsed = parseArgs(argv.length > 1 && argv[0] === HELP_COMMAND ? argv.slice(1) : argv, commands);
     if (!parsed.ok) {
-      io.stderr(`${PROGRAM}: ${parsed.message}\n\n${usageText(commands)}`);
+      // A known command's mistake points at that command's help; only a line that names no command gets the usage.
+      const pointer = parsed.command === undefined ? `\n${usageText(commands)}` : helpPointer(parsed.command);
+      io.stderr(`${PROGRAM}: ${parsed.message}\n${pointer}`);
+      if (wantsJson(argv)) io.stdout(failureNdjson('E_USAGE', parsed.message, ExitCode.usage));
       return ExitCode.usage;
     }
     if (parsed.args.flags[HELP_FLAG] === true) {
@@ -72,7 +92,9 @@ export async function main(
       throw new RomliftInvariantError(`command '${parsed.spec.name}' returned ${String(code)}, not an exit code`);
     return code;
   } catch (error) {
-    io.stderr(internalErrorLine(error));
+    const text = internalErrorText(error);
+    io.stderr(`${PROGRAM}: ${text}\n`);
+    if (wantsJson(argv)) io.stdout(failureNdjson('E_INTERNAL', text, ExitCode.internal));
     return ExitCode.internal;
   }
 }

@@ -71,7 +71,7 @@ test('rename in text: the edited files and the TOML, then the summary', async ()
   assert.equal(out.code, ExitCode.ok, out.stderr);
   assert.equal(
     out.stdout,
-    'edit   src/main.c (1 identifier)\npatch  romlift.toml\nrename: ok (exit 0): diagnostics 0, files 1, identifiers 1, toml 1\n',
+    'edit   src/main.c (1 identifier)\npatch  romlift.toml\nnext: run npx romlift generate (or ./setup.sh), then make\nrename: ok (exit 0): diagnostics 0, files 1, identifiers 1, toml 1\n',
   );
 });
 

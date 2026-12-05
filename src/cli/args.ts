@@ -9,7 +9,12 @@ import type { CommandSpec, OptionSpec, ParsedArgs } from './registry.ts';
 /** The parser's answer: the command and its arguments, or why the command line is not usable. */
 export type ParseOutcome =
   | { readonly ok: true; readonly spec: CommandSpec; readonly args: ParsedArgs }
-  | { readonly ok: false; readonly message: string };
+  | {
+      readonly ok: false;
+      readonly message: string;
+      /** The command the line names, when it is one: its help is then the place to look, not the program's usage. */
+      readonly command?: string;
+    };
 
 const TERMINATOR = '--';
 
@@ -17,8 +22,8 @@ function isOptionToken(token: string): boolean {
   return token.startsWith('-') && token !== '-';
 }
 
-function fail(message: string): ParseOutcome {
-  return { ok: false, message };
+function fail(message: string, command?: string): ParseOutcome {
+  return command === undefined ? { ok: false, message } : { ok: false, message, command };
 }
 
 /** Parses `argv` (the process arguments after the script) against the implemented `commands`. */
@@ -56,13 +61,13 @@ export function parseArgs(argv: readonly string[], commands: readonly CommandSpe
       flags[HELP_FLAG] = true;
       continue;
     }
-    if (!token.startsWith('--')) return fail(`unknown option '${token}' for command '${name}'`);
+    if (!token.startsWith('--')) return fail(`unknown option '${token}' for command '${name}'`, name);
     const equals = token.indexOf('=');
     const optionName = equals < 0 ? token.slice(2) : token.slice(2, equals);
     const option = byName.get(optionName);
-    if (option === undefined) return fail(`unknown option '--${optionName}' for command '${name}'`);
+    if (option === undefined) return fail(`unknown option '--${optionName}' for command '${name}'`, name);
     if (option.kind === 'boolean') {
-      if (equals >= 0) return fail(`option '--${optionName}' takes no value`);
+      if (equals >= 0) return fail(`option '--${optionName}' takes no value`, name);
       flags[optionName] = true;
       continue;
     }
@@ -72,14 +77,14 @@ export function parseArgs(argv: readonly string[], commands: readonly CommandSpe
     } else {
       const next = rest[i + 1];
       if (next === undefined || next.startsWith('--')) {
-        return fail(`option '--${optionName}' needs a value ${option.value ?? '<value>'}`);
+        return fail(`option '--${optionName}' needs a value ${option.value ?? '<value>'}`, name);
       }
       value = next;
       i++;
     }
-    if (value === '') return fail(`option '--${optionName}' needs a value ${option.value ?? '<value>'}`);
+    if (value === '') return fail(`option '--${optionName}' needs a value ${option.value ?? '<value>'}`, name);
     if (option.kind === 'string') {
-      if (options[optionName] !== undefined) return fail(`option '--${optionName}' given more than once`);
+      if (options[optionName] !== undefined) return fail(`option '--${optionName}' given more than once`, name);
       options[optionName] = value;
     } else {
       (repeated[optionName] ??= []).push(value);
@@ -89,10 +94,11 @@ export function parseArgs(argv: readonly string[], commands: readonly CommandSpe
   if (flags[HELP_FLAG] !== true) {
     const required = spec.positionals.filter((p) => p.optional !== true).length;
     if (positionals.length > spec.positionals.length) {
-      return fail(`unexpected argument '${positionals[spec.positionals.length] ?? ''}' for command '${name}'`);
+      return fail(`unexpected argument '${positionals[spec.positionals.length] ?? ''}' for command '${name}'`, name);
     }
     const missing = spec.positionals[positionals.length];
-    if (positionals.length < required && missing !== undefined) return fail(`command '${name}' needs ${missing.name}`);
+    if (positionals.length < required && missing !== undefined)
+      return fail(`command '${name}' needs ${missing.name}`, name);
   }
   return { ok: true, spec, args: { command: spec.name, positionals, flags, options, repeated } };
 }

@@ -46,7 +46,11 @@ test('parseAddrArg reads 0x-hex and decimal addresses and nothing else', () => {
   assert.equal(parseAddrArg('0x08000104'), 0x0800_0104);
   assert.equal(parseAddrArg('0X8000104'), 0x0800_0104);
   assert.equal(parseAddrArg('134217988'), 0x0800_0104);
-  for (const bad of ['', 'main', '0x', '0x123456789', '08000104h', '-1', '99999999999'])
+  // Eight hex digits without the prefix, as a listing or sub_080000F8 spells an address; shorter all-digit text is decimal.
+  assert.equal(parseAddrArg('08000104'), 0x0800_0104);
+  assert.equal(parseAddrArg('080000f8'), 0x0800_00f8);
+  assert.equal(parseAddrArg('8000104'), 8000104);
+  for (const bad of ['', 'main', '0x', '0x123456789', '08000104h', '-1', '99999999999', '80000F8', 'sub_080000F8'])
     assert.equal(parseAddrArg(bad), undefined, bad);
 });
 
@@ -143,8 +147,14 @@ test('without --rom outside a project: E_PROJECT_NOT_FOUND (exit 1), with a summ
 test('an address that does not parse is a usage error (exit 2); a missing one too', async () => {
   const out = await run(['explain', 'main', '--rom', ROM]);
   assert.equal(out.code, ExitCode.usage);
-  assert.match(out.stderr, /'main' is not an address/);
+  assert.match(out.stderr, /'main' is not an address .* cannot go with --rom/);
   assert.equal((await run(['explain', '--rom', ROM])).code, ExitCode.usage);
+  const json = await run(['explain', 'main', '--rom', ROM, '--json']);
+  assert.equal(json.code, ExitCode.usage);
+  assert.deepEqual(
+    lines(json.stdout).map((r) => r['code'] ?? r['exitCode']),
+    ['E_USAGE', 2],
+  );
 });
 
 test('an unreadable ROM (exit 1) and an image that is not a cartridge (exit 1) are diagnostics', async () => {
@@ -191,6 +201,17 @@ test('explain names the function holding the address: analysis on a bare ROM, to
   const text = { ...capturingIo(), cwd: dir };
   assert.equal(await main(['explain', '0x08000106'], text), ExitCode.ok);
   assert.match(text.out.join(''), /^ {2}name: FarJumpCaller \(toml, from legacy\)$/m);
+  // A name of romlift.toml is its address; bare hex too; a name no entry carries is a usage error that says so.
+  const byAddress = { ...capturingIo(), cwd: dir };
+  assert.equal(await main(['explain', '0x08000104', '--json'], byAddress), ExitCode.ok);
+  for (const spelling of ['FarJumpCaller', '08000104']) {
+    const byName = { ...capturingIo(), cwd: dir };
+    assert.equal(await main(['explain', spelling, '--json'], byName), ExitCode.ok, byName.err.join(''));
+    assert.equal(byName.out.join(''), byAddress.out.join(''), spelling);
+  }
+  const unknown = { ...capturingIo(), cwd: dir };
+  assert.equal(await main(['explain', 'NoSuchFunction'], unknown), ExitCode.usage);
+  assert.match(unknown.err.join(''), /'NoSuchFunction' is not an address .* no function, entry point or symbol/);
 });
 
 // Phase 6: the signature part, from --signatures on a bare ROM (with the placement's rule) and from romlift.toml's

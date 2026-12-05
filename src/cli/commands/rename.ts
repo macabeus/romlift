@@ -2,8 +2,8 @@
 // function or symbol (or an alias of one): romlift.toml's entry on one line, its `from` key dropped, and the identifier
 // tokens <old> of src/**/*.c, src/**/*.h and include/**, never a comment, string or character literal
 // (shell/project/rename-project.ts renameInProject, under the project lock; core/workflow/rename.ts decides). It never
-// runs `generate`: the chunk file follows at the next one. Text: one line per edited file and the TOML's, then the
-// summary; diagnostics on stderr. --json: one {"type":"edit","path","op","identifiers"} line per edited file, a
+// runs `generate`: the chunk file follows at the next one, which a `next:` line says after a written patch. Text: one
+// line per edited file and the TOML's, then the summary; diagnostics on stderr. --json: one {"type":"edit","path","op","identifiers"} line per edited file, a
 // {"type":"patch","path","written"} line for romlift.toml, the diagnostics, then the summary. Exit codes: 0 ok,
 // 1 a refusal or a failed write (E_RENAME_UNKNOWN, E_RENAME_EXISTS, E_RENAME_INVALID, E_TOML_PATCH_REFUSED,
 // E_STALE_EDIT, E_STALE_CONFIG, E_RENAME_INTERRUPTED, no project, a locked project), with no file changed by a refusal;
@@ -52,7 +52,9 @@ async function printOutcome(io: CliIo, json: boolean, outcome: RenameOutcome, su
   const lines = files.map(
     (f) => `${f.op.padEnd(6)} ${f.path} (${f.identifiers} ${f.identifiers === 1 ? 'identifier' : 'identifiers'})\n`,
   );
-  await writeLines(io, [...lines, ...toml, `rename: ${formatSummaryText(summary)}\n`]);
+  // The tree (asm/, modules.mk) still spells the old name, and the scaffold's make stops on a TOML newer than it.
+  const next = summary.ok && outcome.tomlWritten ? ['next: run npx romlift generate (or ./setup.sh), then make\n'] : [];
+  await writeLines(io, [...lines, ...toml, ...next, `rename: ${formatSummaryText(summary)}\n`]);
 }
 
 export const renameCommand: CommandSpec = {
