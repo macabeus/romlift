@@ -1,12 +1,15 @@
 # The published tarball works on its own (architecture §2, §8.6, g4.packed-e2e). The package is built and packed
-# with Node 24; the tarball must list templates/** and dist/** (with the bin, dist/cli/main.js) and no ROM, ELF, map,
+# with Node 24 (`npm pack` runs prepack, which cleans and builds dist/ and takes the `source` conditions out of the
+# packed package.json; postpack restores them); the tarball must list templates/** and dist/** (with the bin,
+# dist/cli/bin.js, and the command line it runs, dist/cli/main.js) and no ROM, ELF, map,
 # object, save or built signature file. It is then installed with --ignore-scripts into an empty directory, on the
-# matrix's Node (24, the engines floor, D2, D30, D115), on Linux (D108), and every committed fixture but c-data (whose C array must fail the link, g4.c-data-fails-loud) goes through `npx romlift init <rom>`
+# matrix's Node (the newest 24 and 24.7.0, the floor package.json's engines.node names, D2, D30, D115), on Linux (D108), and every committed fixture but c-data (whose C array must fail the link, g4.c-data-fails-loud) goes through `npx romlift init <rom>`
 # in a directory below the install that holds only its ROM, `./setup.sh` and `make`, which must end at the fixture's
 # SHA-1. ROMLIFT_CLI points setup.sh at the installed bin, since the pinned version is not on the registry, and it
 # then skips its npm duty. The checkout's agbcc (tools/agbcc, the submodule at templates/agbcc.json's commit, D120) is
 # built once per job, as fixtures.yml builds it, and copied as installed into each project's tools/agbcc, where
-# setup.sh's agbcc duty finds it.
+# setup.sh's agbcc duty finds it. Last, the installed bin is run on a Node older than the floor, where it must refuse
+# with a message and a non-zero exit instead of doing nothing.
 name: packed
 
 on:
@@ -23,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['24']
+        node: ['24', '24.7.0']
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -40,9 +43,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Build the checkout's agbcc (tools/agbcc)
         run: npm run agbcc
-      - name: Build dist/
-        run: npm run build
-      - name: Pack
+      # prepack cleans and builds dist/, so the tarball never carries a stale or orphaned file.
+      - name: Build dist/ and pack
         run: |
           mkdir -p "$RUNNER_TEMP/pack"
           npm pack --json --pack-destination "$RUNNER_TEMP/pack" > "$RUNNER_TEMP/pack.json"
@@ -56,7 +58,9 @@ jobs:
             const problems = [];
             if (!files.some((f) => f.startsWith("dist/"))) problems.push("no dist/** file");
             if (!files.some((f) => f.startsWith("templates/"))) problems.push("no templates/** file");
-            if (!files.includes("dist/cli/main.js")) problems.push("no dist/cli/main.js (the bin)");
+            if (!files.includes("dist/cli/bin.js")) problems.push("no dist/cli/bin.js (the bin)");
+            if (!files.includes("dist/cli/main.js")) problems.push("no dist/cli/main.js (the command line the bin runs)");
+            if (/"source"\s*:/.test(require("fs").readFileSync("package.json", "utf8")) === false) problems.push("package.json lost its source conditions (postpack did not restore them)");
             const forbidden = files.filter((f) => /\.(gba|elf|map|o|sav)$/i.test(f) || /^signatures\/(?!specs\/)[^/]+\.json$/.test(f));
             if (forbidden.length > 0) problems.push(`forbidden files: ${forbidden.join(", ")}`);
             if (problems.length > 0) { console.error(problems.join("\n")); process.exit(1); }
@@ -135,3 +139,12 @@ jobs:
           [ "$count" -gt 0 ] || { echo '::error::no fixture was built'; exit 1; }
           [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }
           echo "$count fixtures reach their SHA-1 from the installed tarball"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: The installed bin refuses a Node older than engines.node, loudly
+        run: |
+          set -u
+          out=$("$ROMLIFT_BIN" --version 2>&1) && { echo "::error::romlift --version exited 0 on $(node -v): $out"; exit 1; }
+          echo "$out"
+          echo "$out" | grep -q 'Node.js 24.7 or later is required' || { echo '::error::no message naming the required Node.js'; exit 1; }

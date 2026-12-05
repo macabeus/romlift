@@ -1,13 +1,16 @@
 #!/usr/bin/env -S node --max-old-space-size=1024
 // The `romlift` entry point (architecture §2.1). `main` is the whole command line as a function: it
 // prints usage or help, parses, runs the command and maps a thrown error to exit 70. It never reads
-// stdin and never prompts. Run as the process's main module, it wires itself to the process. The first line is the
-// `romlift` bin's launcher (dist/cli/main.js keeps it): Node runs every command with V8's old space capped at 1,024 MiB,
+// stdin and never prompts. Run as the process's main module, it wires itself to the process. The `romlift` bin is
+// bin.ts, which checks the Node version and runs this file in a child Node with V8's old space capped at 1,024 MiB,
 // the cap g3.large-rom measures under (D68 b, D69, D72: the owner's answer to Q7, which replaces Q6's 384;
-// bench/src/large-rom.ts LARGE_ROM_MAX_OLD_SPACE_MIB).
+// bench/src/large-rom.ts LARGE_ROM_MAX_OLD_SPACE_MIB). The first line carries the same cap for a built main.js
+// executed directly. Run directly on a Node older than the supported one, it refuses as the bin does: there
+// `import.meta.main` is undefined (before Node 24.2), so the entry block also tells by the script's path.
 import { IsaInvariantError } from '@match-kit/isa/armv4t';
 
 import { RomliftInvariantError } from '../api/rom.ts';
+import { isMainScript, unsupportedNodeMessage } from '../shell/launcher.ts';
 import { packageVersion } from '../shell/project/read-inputs.ts';
 import { parseArgs } from './args.ts';
 import { COMMANDS } from './commands/index.ts';
@@ -97,7 +100,12 @@ export function exitQuietlyOnEpipe(stream: ErrorEmitter, exit: () => void = () =
   });
 }
 
-if (import.meta.main) {
+const isMain = isMainScript(import.meta.url, import.meta.main);
+const unsupportedNode = isMain ? unsupportedNodeMessage(process.versions.node) : undefined;
+if (unsupportedNode !== undefined) {
+  process.stderr.write(unsupportedNode);
+  process.exitCode = ExitCode.errors;
+} else if (isMain) {
   exitQuietlyOnEpipe(process.stdout);
   exitQuietlyOnEpipe(process.stderr);
   const io: CliIo = {
