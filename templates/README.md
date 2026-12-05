@@ -6,20 +6,24 @@ the original ROM (SHA-1 `@@sha1@@`). The project was created by [romlift](https:
 
 ## Setup
 
-You need:
+The project builds on macOS and Linux; on Windows, use WSL 2 (it needs a POSIX shell, GNU make and a host C
+compiler, and is not tested on MSYS2 or Cygwin). You need:
 
 - GNU binutils for ARM (`arm-none-eabi-as`, `-ld`, `-objcopy`): `brew install arm-none-eabi-binutils` on macOS,
   `apt install binutils-arm-none-eabi` on Debian and Ubuntu;
-- `make`, `git` and a C compiler (agbcc is built from source, and C files go through its preprocessor);
-- Node.js 24.7 or later (npm runs romlift).
+- `make`, `git` and a C compiler, `gcc` included (agbcc is built from source with it, and C files go through the
+  host preprocessor): Xcode's command line tools on macOS, `apt install build-essential` on Debian and Ubuntu;
+- Node.js 24.7 or later (npm installs and runs romlift).
 
 Then:
 
 1. Put your own copy of the ROM at `@@romFile@@`. It is not in this repository and never will be. If this directory
    is not a Git repository yet, run `git init` first: `./setup.sh` then registers `tools/agbcc` as a submodule.
    After a `git init` that came later, run `./setup.sh` again before `git add`: it registers the checkout it finds.
-2. Run `./setup.sh`. It checks the toolchain, fetches and builds agbcc into `tools/agbcc/bin`, installs romlift and
-   generates the disassembly when `asm/` is absent. In a new `git worktree` it copies `@@romFile@@` from the main one.
+2. Run `./setup.sh`. It checks the toolchain and the ROM's SHA-1, fetches and builds agbcc into `tools/agbcc/bin`
+   (a few minutes, once), installs romlift with npm and generates the disassembly when `asm/` is absent. In a new
+   `git worktree` it copies `@@romFile@@` from the main one. When this directory lies inside another Git repository,
+   it leaves that repository alone and registers no submodule.
 3. Run `make`. It builds `@@builtRom@@` and ends with `@@builtRom@@: OK` when the SHA-1 matches `@@sha1File@@`.
 
 The generated files are not in Git, so after a `git pull` or a checkout that changes `romlift.toml`, run `npx romlift
@@ -27,35 +31,37 @@ generate` (or `./setup.sh`) before `make`; until you do, `make` stops and says s
 version `package.json` pins, run `./setup.sh` (it installs that version) and then `npx romlift generate` yourself:
 `make` checks only `romlift.toml`, not which romlift generated the tree.
 
-Until romlift is published to the npm registry (a pre-release limitation), the version `package.json` pins does not
-resolve, so step 2 cannot install it. Set `ROMLIFT_CLI` to a romlift command you have, for example a built checkout
-of romlift (`npm run build` there):
+`./setup.sh` installs the romlift version `package.json` pins, and `npx romlift` runs it. To run another romlift
+instead, such as a source checkout you built (`npm ci && npm run build` there), set `ROMLIFT_CLI` to its command:
 
 ```sh
-ROMLIFT_CLI="node /path/to/romlift/dist/cli/main.js" ./setup.sh
+ROMLIFT_CLI="node /path/to/romlift/dist/cli/bin.js" ./setup.sh
 ```
 
-setup.sh then skips the npm install and runs that command to generate the tree; run the other romlift commands
-through node the same way (`node /path/to/romlift/dist/cli/main.js generate` where this file says `npx romlift
-generate`).
+setup.sh then skips the npm install and runs that command to generate the tree; run the other romlift commands the
+same way (`node /path/to/romlift/dist/cli/bin.js generate` where this file says `npx romlift generate`).
 
-The same limitation stops the CI workflow, `.github/workflows/build.yml`: once you store the repository secret
-`BASEROM_URL` (the workflow builds nothing without it), its `./setup.sh` step fails at the npm install with a 404 until
-romlift is published. To build there before then, check out and build romlift in the workflow and set `ROMLIFT_CLI` on
-that step, or leave `BASEROM_URL` unset.
+The CI workflow, `.github/workflows/build.yml`, builds the ROM and checks its SHA-1 only where the repository secret
+`BASEROM_URL` is set: a URL it downloads the ROM from, which must be private storage of your own dump and never a
+public link. Without the secret its `build` job is skipped and the run's summary says "Not built", so a skipped
+`build` is not a match. Never commit the ROM or upload it as an artifact.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `romlift.toml` | the project: modules, function names and boundaries, symbols |
+| `romlift.toml` | the project: modules, function names and boundaries, symbols (yours; `AGENTS.md` has its reference) |
+| `decomp.yaml` | the settings the project's tools share (the ROM, the build's paths, asmlift's compiler line); written once, yours |
+| `package.json`, `package-lock.json` | pin the romlift version every checkout generates with; commit both |
+| `@@sha1File@@` | the SHA-1 `make` compares `@@builtRom@@` with |
 | `src/<module>.c` | the C of each `c` module: `INCLUDE_ASM` lines until a function is decompiled |
 | `asm/`, `data/` | the disassembly and the data, generated by `npx romlift generate` (not in Git: `./setup.sh` generates them) |
 | `ldscript.txt`, `symbols.ld`, `modules.mk` | the link order, the RAM symbols and each C module's compiler, generated (not in Git) |
 | `expected/`, `objdiff.json` | each module's objdiff target source (`make expected` assembles it into `build/expected/`) and objdiff's project file, generated (not in Git) |
 | `include/` | `global.h` with `gba/types.h` and `gba/io_reg.h` (the types and I/O registers decompiled C includes), `include_asm.h` (the `INCLUDE_ASM` macro) and `macros.inc` (the assembler macros) |
-| `Makefile`, `mk/*.mk` | the build, and the recipe of each C compiler |
-| `tools/agbcc` | the compiler, a submodule of [agbcc](@@agbccUrl@@) |
+| `Makefile`, `mk/*.mk`, `setup.sh` | the build, the recipe of each C compiler, and the setup of a checkout (written once, yours) |
+| `tools/agbcc` | the compiler, a submodule of [agbcc](@@agbccUrl@@) pinned to one commit (`AGBCC_URL=<mirror> ./setup.sh` fetches it from elsewhere) |
+| `.romlift/` | romlift's own state (the list of files it generated, its lock); not in Git, never edit it |
 
 Never edit the generated files: change `romlift.toml` and run `npx romlift generate`. Decompiled C goes in
 `src/<module>.c` (or a `src/*.c` file it `#include`s); a `const` array in C needs its module's data range (`data_start`

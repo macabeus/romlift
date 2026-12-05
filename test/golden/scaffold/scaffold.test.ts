@@ -19,7 +19,7 @@ const PACKAGE_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const UPDATE = process.env['UPDATE_GOLDEN'] === '1';
 
 /** setup.sh's duties in the order of architecture §6.3 (1 to 5), as its functions are named. */
-const DUTIES = ['check_toolchain', 'setup_agbcc', 'copy_baserom', 'install_romlift', 'generate_tree'] as const;
+const DUTIES = ['check_toolchain', 'copy_baserom', 'setup_agbcc', 'install_romlift', 'generate_tree'] as const;
 
 function check(relative: string, actual: string): void {
   const file = join(DIR, relative);

@@ -11,10 +11,10 @@ refuses an unknown member, a target that is not a project path, a repeated targe
 | Target in a project | Source here | Rendered by |
 | --- | --- | --- |
 | `Makefile` | `Makefile` | its template; `include modules.mk` and the `mk/<id>.mk` fragments |
-| `setup.sh` (executable) | `setup.sh` | its template; the five duties of §6.3 |
+| `setup.sh` (executable) | `setup.sh` | its template; the five duties of §6.3 (the toolchain, the ROM, agbcc, romlift, the tree) |
 | `AGENTS.md` | `AGENTS.md` | its template: the project's agent instructions |
 | `README.md` | `README.md` | its template |
-| `.github/workflows/build.yml` | `build.yml` | its template |
+| `.github/workflows/build.yml` | `build.yml` | its template: actions pinned to commits, a read-only token, and a `build` job that is skipped, not passed, where the `BASEROM_URL` secret is absent |
 | `.gitignore` | `gitignore` | its template (npm drops a file named `.gitignore` from a package) |
 | `mk/<id>.mk` | `compilers/<id>.mk` | one per build compiler (`BUILD_COMPILERS`, D47): the C pattern rule |
 | `<name>.sha1` (`@@sha1File@@`) | none | romlift: `<sha1>  <name>.gba` in sha1sum format |
@@ -30,5 +30,11 @@ own `tools/agbcc` submodule and the one the synthetic fixtures were built with (
 
 Templates and manifest targets spell a value of `ScaffoldVars` as `@@<placeholder>@@`, one of `name`,
 `romFile`, `builtRom`, `sha1`, `sha1File`, `romliftVersion`, `title`, `agbccUrl`, `agbccCommit`
-(`SCAFFOLD_PLACEHOLDERS`). The template files land in phase 4's wave 2 (`p4-scaffold`); the manifest is the
+(`SCAFFOLD_PLACEHOLDERS`). `title` is the header's title as `displayTitle` shows it (the build name when the header
+has none), with Markdown's markup characters escaped, so only Markdown templates spell it. `decomp.yaml` and
+`romlift.toml` are not scaffold files: `init` renders them from the config (`core/config`).
+
+A project keeps these files as `init` wrote them, so their text must stay true after the release that wrote it: no
+decision number, no document the package does not ship, and romlift named as the npm package it is
+(`test/unit/scaffold/render.test.ts` checks it). The template files land in phase 4's wave 2 (`p4-scaffold`); the manifest is the
 phase lead's.

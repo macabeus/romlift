@@ -1,8 +1,15 @@
 # .github/workflows/build.yml: builds @@builtRom@@ and checks its SHA-1 against @@sha1File@@ (written once by romlift init).
 #
-# The ROM is not in the repository and must never be committed. The build runs only where the ROM is available:
-# store a URL this workflow may download it from in the repository secret BASEROM_URL (a private location you
-# control). Without that secret the workflow passes with a notice and builds nothing.
+# The ROM is not in the repository and must never be committed, attached to a release or uploaded as an artifact.
+# The build therefore runs only where the ROM is available: the repository secret BASEROM_URL holds a URL this
+# workflow downloads it from. Use private storage of a ROM you dumped yourself, behind a URL that carries its own
+# access token; never a public link. setup.sh refuses a download whose SHA-1 is not the one in @@sha1File@@.
+#
+# Without the secret (a fork, a pull request from a fork, or a repository where it is not set) nothing is built,
+# and the workflow says so instead of failing: the `rom` job's summary reads "Not built" and the `build` job is
+# shown as skipped. A skipped `build` is not a match; only a `build` job that ran and passed is.
+#
+# The actions are pinned to commits (each followed by the version that commit is tagged as): update the two together.
 name: build
 
 on:
@@ -10,39 +17,56 @@ on:
   pull_request:
   workflow_dispatch:
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+permissions:
+  contents: read
 
-      - name: Fetch the ROM
-        id: rom
+jobs:
+  rom:
+    name: ROM available?
+    runs-on: ubuntu-latest
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - name: Check for the BASEROM_URL secret
+        id: check
         env:
-          BASEROM_URL: ${{ secrets.BASEROM_URL }}
+          HAS_BASEROM_URL: ${{ secrets.BASEROM_URL != '' }}
         run: |
-          if [ -z "$BASEROM_URL" ]; then
-            echo "::notice::No BASEROM_URL secret: the ROM is not in the repository, so nothing is built."
-            echo "available=false" >> "$GITHUB_OUTPUT"
+          echo "available=$HAS_BASEROM_URL" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_BASEROM_URL" = true ]; then
+            echo "The ROM is available: the build job builds @@builtRom@@ and checks its SHA-1." >> "$GITHUB_STEP_SUMMARY"
           else
-            curl -fsSL "$BASEROM_URL" -o @@romFile@@
-            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Not built::No BASEROM_URL secret in this run, so @@builtRom@@ was not built and nothing was checked."
+            echo "**Not built.** This run has no BASEROM_URL secret, so @@builtRom@@ was not built and its SHA-1 was not checked. The skipped build job is not a match." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  build:
+    name: build
+    needs: rom
+    if: needs.rom.outputs.available == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the ROM
+        env:
+          BASEROM_URL: ${{ secrets.BASEROM_URL }}
+        run: curl -fsSL "$BASEROM_URL" -o @@romFile@@
+
       - name: Install the toolchain
-        if: steps.rom.outputs.available == 'true'
         run: sudo apt-get update && sudo apt-get install -y binutils-arm-none-eabi build-essential
 
-      - uses: actions/setup-node@v4
-        if: steps.rom.outputs.available == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          package-manager-cache: false
 
       # Both directories agbcc's install.sh fills: a cache hit skips the build, and the Makefile preprocesses
       # with -I tools/agbcc/include.
       - name: Cache agbcc
-        if: steps.rom.outputs.available == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             tools/agbcc/bin
@@ -50,9 +74,7 @@ jobs:
           key: agbcc-include-${{ runner.os }}-@@agbccCommit@@
 
       - name: Set up
-        if: steps.rom.outputs.available == 'true'
         run: ./setup.sh
 
       - name: Build and compare
-        if: steps.rom.outputs.available == 'true'
         run: make

@@ -1455,15 +1455,20 @@ only `update --write` and `rename` patch the TOML.
 - `tools/agbcc` is a submodule at the commit pinned in `templates/agbcc.json`, the repository and commit of romlift's
   own `tools/agbcc` (D120). `init` writes `.gitmodules` (`ignore = dirty`, `shallow = true`); `setup.sh` registers
   and checks out the submodule (or clones it outside Git).
-- `setup.sh` has five duties, each a template with a golden test: (1) check the toolchain
-  (`arm-none-eabi-as`, `-ld`, `-objcopy`, `make`, a host C compiler for agbcc); (2) fetch and build agbcc
-  and old_agbcc when `tools/agbcc/bin/agbcc` is missing; (3) in a `git worktree` without the ROM, copy
-  `baserom.gba` from the main worktree (the first entry of `git worktree list --porcelain`) and check it
-  against `<name>.sha1`; (4) `npm ci`, or `npm install` when no lock exists yet; (5) `npx romlift
+- `setup.sh` has five duties, each a template with a golden test: (1) check the toolchain, every program the
+  duties below and `make` run, before any of them starts (`${PREFIX}as`, `-ld`, `-objcopy` with the Makefile's
+  `PREFIX`, `make`, the host C compiler `HOSTCC`; `git` and `gcc`, which agbcc's own build names, while agbcc is not
+  built; `node` at the engines floor and `npm` unless `ROMLIFT_CLI` is set); (2) in a `git worktree` without the
+  ROM, copy `baserom.gba` from the main worktree (the first entry of `git worktree list --porcelain`) and check it
+  against `<name>.sha1`, before the slow duty, so a missing or wrong ROM is the first thing a user hears of;
+  (3) fetch and build agbcc and old_agbcc when `tools/agbcc/bin/agbcc` is missing, registering the checkout as a
+  submodule only when the project directory is the top of its Git repository (inside another repository it changes
+  nothing of that repository and says so);
+  (4) `npm ci`, or `npm install` when no lock exists yet; (5) `npx romlift
   generate` when `asm/` is absent, or when `romlift.toml` is not the one `modules.mk` records (its
   `ROMLIFT_TOML_SHA1`: a pull or a checkout changed it since the last `generate`; fix round 6, D82 a). `ROMLIFT_CLI`, when set, is the romlift command setup.sh runs instead of `npx
-  romlift`, and duty 4 is then skipped: the way to drive an unpublished romlift (a checkout's source CLI, an installed
-  tarball's bin). The gates set it; `g4.packed-e2e` runs one fixture without it, its package.json pointed at the
+  romlift`, and duty 4 is then skipped: the way to drive a romlift that is not the pinned npm version (a checkout's
+  source CLI, an installed tarball's bin). The gates set it; `g4.packed-e2e` runs one fixture without it, its package.json pointed at the
   packed tarball, so duties 4 and 5 run as a user's (D75 o). The scaffold's `.gitignore` ignores the generated roots
   (`/asm/`, `/data/`, `/expected/`, `/ldscript.txt`, `/symbols.ld`, `/modules.mk`, `/objdiff.json`; R4, the owner's
   answer to phase-4 Q9, D79 b), so a fresh clone or worktree has no `asm/` and duty 5 writes the tree; `g4.worktree`
@@ -1472,7 +1477,7 @@ only `update --write` and `rename` patch the TOML.
   `romlift.toml` bytes it was generated from (`ROMLIFT_TOML_SHA1`, the shell's hash passed in as
   `EmitContext.configSha1`; absent outside a project), and the `Makefile` stops before any build while the file's
   SHA-1 differs (`make clean` excepted), naming `$(ROMLIFT_CLI) generate` when that is set, else `npx romlift
-  generate` with the `ROMLIFT_CLI` remedy, and stops with a message while `baserom.gba` is missing (D106 j); a C
+  generate`, and stops with a message while `baserom.gba` is missing (D106 j); a C
   object's recorded SHA-1 leaves that line out (D82 a). The `Makefile` includes `modules.mk` and uses the per-compiler rule of
   `templates/compilers/<id>.mk`; an explicit rule the user adds for one object takes precedence over the
   pattern rule, which is how a legacy project keeps hand-written compile steps (D47).
