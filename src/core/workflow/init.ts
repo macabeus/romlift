@@ -170,6 +170,35 @@ export function replacedProblems(
   return problems;
 }
 
+/** The project path of the scaffold's ignore file, the one scaffold file init extends when it already exists. */
+export const GITIGNORE_PATH = '.gitignore';
+
+/** The comment over the patterns init appends to a .gitignore it did not write. */
+export const GITIGNORE_ADDED_HEADER =
+  '# Added by romlift init: the ROM, what make builds and the files romlift generates are never committed.';
+
+/**
+ * What `init` appends to a `.gitignore` that was there before it (a repository created from a template): the pattern
+ * lines of the scaffold's own file (`wanted`) that `existing` lacks, under GITIGNORE_ADDED_HEADER, or undefined when it
+ * lacks none (the scaffold's own file, or a second init). A scaffold file is otherwise written only when absent, but
+ * a kept .gitignore without these lines lets `git add .` stage the ROM and the generated tree. `missing` lists the
+ * patterns added.
+ */
+export function gitignoreAddition(
+  existing: string,
+  wanted: string,
+): { readonly text: string; readonly missing: readonly string[] } | undefined {
+  const isPattern = (line: string): boolean => line !== '' && !line.startsWith('#');
+  const have = new Set(existing.split('\n').map((line) => line.trim()));
+  const missing: string[] = [];
+  for (const line of wanted.split('\n').map((l) => l.trim())) {
+    if (isPattern(line) && !have.has(line) && !missing.includes(line)) missing.push(line);
+  }
+  if (missing.length === 0) return undefined;
+  const gap = existing === '' ? '' : existing.endsWith('\n') ? '\n' : '\n\n';
+  return { text: `${gap}${GITIGNORE_ADDED_HEADER}\n${missing.join('\n')}\n`, missing };
+}
+
 /** Whether `init` runs its lock step (npm install --package-lock-only): its write succeeded and no lock file exists yet. */
 export function wantsLockStep(diagnostics: readonly Diagnostic[], hasPackageLock: boolean): boolean {
   return !hasPackageLock && !diagnostics.some((d) => d.severity === 'error');

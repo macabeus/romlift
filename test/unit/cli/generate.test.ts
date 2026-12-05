@@ -6,7 +6,19 @@
 // carried into the INCLUDE_ASM lines of src/<module>.c (D75 b).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -134,6 +146,54 @@ test('--out writes the tree into another directory and leaves the project alone'
   assert.ok((await stat(path.join(out, 'ldscript.txt'))).isFile());
   assert.ok((await stat(path.join(out, 'src', 'main.c'))).isFile());
   assert.ok((await stat(path.join(out, '.romlift', 'manifest.json'))).isFile());
+});
+
+test('--out never replaces a file of a directory romlift has not written; nothing is written and the ops are not listed', async () => {
+  const dir = await initProject(FAR_JUMP.rom, []);
+  const out = path.join(TMP, `out-${fresh++}`);
+  await mkdir(path.join(out, 'asm'), { recursive: true });
+  await writeFile(path.join(out, 'ldscript.txt'), 'MY LINKER SCRIPT\n');
+  await writeFile(path.join(out, 'asm', 'crt0.s'), '@ mine\n');
+  const refused = await run(dir, ['generate', '--out', out]);
+  assert.equal(refused.code, ExitCode.errors);
+  assert.match(refused.stderr, /^E_PATH_NOT_OWNED error ldscript\.txt: .*--out takes an empty directory/m);
+  assert.match(refused.stderr, /^E_PATH_NOT_OWNED error asm\/crt0\.s: /m);
+  assert.doesNotMatch(refused.stdout, /^write /m, 'no op is listed as done');
+  assert.match(refused.stdout, /^generate: nothing was written \(\d+ planned changes\)\ngenerate: failed \(exit 1\)/m);
+  assert.equal(await readFile(path.join(out, 'ldscript.txt'), 'utf8'), 'MY LINKER SCRIPT\n');
+  assert.equal(await readFile(path.join(out, 'asm', 'crt0.s'), 'utf8'), '@ mine\n');
+  assert.deepEqual((await readdir(out)).sort(), ['.romlift', 'asm', 'ldscript.txt']);
+  assert.match(
+    (await run(dir, ['generate', '--help'])).stdout,
+    /--out <dir> .*an empty directory, or one an earlier --out run wrote/,
+  );
+});
+
+test('a write that fails part-way lists only what it did; the next run removes its temporaries and finishes', async () => {
+  if (process.getuid?.() === 0) return; // root writes into a read-only directory
+  const dir = await initProject(FAR_JUMP.rom, []);
+  await rm(path.join(dir, 'asm'), { recursive: true });
+  await rm(path.join(dir, 'expected'), { recursive: true });
+  await mkdir(path.join(dir, 'expected'));
+  await chmod(path.join(dir, 'expected'), 0o555);
+  const failed = await run(dir, ['generate']);
+  await chmod(path.join(dir, 'expected'), 0o755);
+  assert.equal(failed.code, ExitCode.errors, failed.stdout);
+  assert.match(failed.stderr, /^E_IO_WRITE error /m);
+  const listed = [...failed.stdout.matchAll(/^write +(\S+)$/gm)].map((m) => m[1] ?? '');
+  assert.ok(listed.length > 0 && listed.every((p) => p.startsWith('asm/')), failed.stdout);
+  for (const p of listed) assert.ok((await stat(path.join(dir, p))).isFile(), `${p} was listed, so it was written`);
+  assert.match(failed.stdout, /^generate: stopped at the error above with \d+ planned changes? not applied; /m);
+  assert.match(failed.stdout, new RegExp(`generate: failed \\(exit 1\\): .*write ${listed.length}\\b`));
+  // What a killed run leaves: a temporary beside a generated file. The next run removes it and finishes the tree.
+  const temporary = path.join(dir, 'asm', '.crt0.s.aabbccddeeff.tmp');
+  await writeFile(temporary, 'half');
+  const next = await run(dir, ['generate']);
+  assert.equal(next.code, ExitCode.ok, next.stderr);
+  assert.doesNotMatch(next.stderr, /W_UNOWNED_FILE/);
+  assert.match(next.stdout, /^delete asm\/\.crt0\.s\.aabbccddeeff\.tmp$/m);
+  await assert.rejects(stat(temporary));
+  assert.ok((await stat(path.join(dir, 'expected', 'crt0.s'))).isFile());
 });
 
 test('a renamed and a deleted function reach src/<module>.c: its INCLUDE_ASM lines follow the TOML', async () => {

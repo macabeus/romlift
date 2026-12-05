@@ -12,6 +12,7 @@ import {
   planWrites,
   staleEdit,
 } from '../../../src/core/write-plan/plan-writes.ts';
+import { isWriteTemporary } from '../../../src/core/write-plan/types.ts';
 import type { DiskFileState, Manifest, WritePlan, WritePlanInputs } from '../../../src/core/write-plan/types.ts';
 import { RomliftInvariantError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 
@@ -556,5 +557,65 @@ test('the write of modules.mk, the staleness stamp, is the last op, after every 
       'write symbols.ld',
       'write modules.mk',
     ],
+  );
+});
+
+test("a killed run's temporary file under a generated root is deleted, with or without a manifest; other dot-files are not", () => {
+  for (const manifest of [null, manifestOf({ 'asm/a.s': 'A' })]) {
+    const p = plan({
+      entries: [gen('asm/a.s', 'A')],
+      manifest,
+      disk: diskOf({
+        'asm/a.s': 'A',
+        'asm/.a.s.aabbccddeeff.tmp': 'half',
+        'asm/nonmatchings/main/.F.s.0123456789ab.tmp': '',
+        'asm/.keep.tmp': 'not a write temporary',
+        'asm/notes.aabbccddeeff.tmp': 'no leading dot',
+      }),
+    });
+    assert.deepEqual(
+      p.ops.map((o) => `${o.op} ${o.path}`),
+      ['delete asm/.a.s.aabbccddeeff.tmp', 'keep asm/a.s', 'delete asm/nonmatchings/main/.F.s.0123456789ab.tmp'],
+    );
+    assert.deepEqual(codes(p), ['W_UNOWNED_FILE asm/.keep.tmp', 'W_UNOWNED_FILE asm/notes.aabbccddeeff.tmp']);
+    assert.deepEqual(Object.keys(p.manifest.files), ['asm/a.s']);
+  }
+  assert.equal(isWriteTemporary('.romlift/.manifest.json.aabbccddeeff.tmp'), true);
+  assert.equal(isWriteTemporary('asm/.a.s.AABBCCDDEEFF.tmp'), false);
+});
+
+test('a foreign directory (generate --out) romlift has not written: a file with other content is never replaced', () => {
+  const entries = (): FileEntry[] => [gen('asm/a.s', 'A'), gen('ldscript.txt', 'L'), gen('data/d.s', 'D')];
+  const disk = diskOf({
+    'asm/a.s': 'A',
+    'ldscript.txt': 'MY LINKER SCRIPT',
+    'data/d.s': null,
+    'asm/.a.s.aabbccddeeff.tmp': 'x',
+  });
+  const refused = plan({ entries: entries(), disk, foreign: true });
+  assert.deepEqual(codes(refused), ['W_UNOWNED_FILE asm/.a.s.aabbccddeeff.tmp', 'E_PATH_NOT_OWNED ldscript.txt']);
+  assert.match(
+    refused.diagnostics[1]?.message ?? '',
+    /--out takes an empty directory or one an earlier --out run wrote/,
+  );
+  assert.equal(planHasErrors(refused), true);
+  assert.ok(!refused.ops.some((o) => o.op === 'delete'), 'nothing is deleted in a directory romlift did not write');
+  // The same directory as a project's own: the generated roots are romlift's, so the file is rewritten.
+  const project = plan({ entries: entries(), disk });
+  assert.equal(planHasErrors(project), false);
+  assert.ok(project.ops.some((o) => o.op === 'write' && o.path === 'ldscript.txt'));
+  // Once romlift has written there (a manifest, or the journal of an interrupted run), it rewrites its files.
+  const again = plan({ entries: entries(), disk, foreign: true, manifest: manifestOf({ 'asm/a.s': 'A' }) });
+  assert.equal(planHasErrors(again), false);
+  assert.ok(again.ops.some((o) => o.op === 'write' && o.path === 'ldscript.txt'));
+  // An empty directory is written whole.
+  const empty = plan({
+    entries: entries(),
+    disk: diskOf({ 'asm/a.s': null, 'ldscript.txt': null, 'data/d.s': null }),
+    foreign: true,
+  });
+  assert.deepEqual(
+    empty.ops.map((o) => o.op),
+    ['write', 'write', 'write'],
   );
 });

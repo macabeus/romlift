@@ -232,6 +232,7 @@ export async function atomicWrite(path: string, data: Data, options: AtomicWrite
       return failure('E_IO_WRITE', path, 'cannot write', error);
     }
   }
+  // The name core/write-plan's isWriteTemporary recognises, so a later run removes one a killed run left.
   const temp = join(dirname(path), `.${basename(path)}.${randomBytes(6).toString('hex')}.tmp`);
   try {
     const handle = await open(temp, 'wx');

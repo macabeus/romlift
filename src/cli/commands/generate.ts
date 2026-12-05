@@ -32,12 +32,30 @@ function opText(op: WriteOp): string {
   return op.op === 'keep' ? '' : `${op.op.padEnd(6)} ${op.path}\n`;
 }
 
+/**
+ * The ops a write applied: all of `ops`, or, when it stopped part-way after `applied` changing ops, those up to the
+ * one that failed (keeps change nothing and are not counted).
+ */
+export function opsApplied(ops: readonly WriteOp[], applied: number | undefined): readonly WriteOp[] {
+  if (applied === undefined) return ops;
+  let changed = 0;
+  const done: WriteOp[] = [];
+  for (const op of ops) {
+    if (op.op !== 'keep' && changed++ >= applied) break;
+    done.push(op);
+  }
+  return done;
+}
+
 /** The exit code of a write: 1 when it raised an error, else 0. */
 function writeExitCode(diagnostics: readonly Diagnostic[]): ExitCode {
   return diagnostics.some((d) => d.severity === 'error') ? ExitCode.errors : ExitCode.ok;
 }
 
-/** Prints a run's outcome: the op lines (all with --json and --dry-run, the changing ones in text), the diagnostics, the summary. */
+/**
+ * Prints a run's outcome: the op lines (all with --json and --dry-run, the changing ones in text), the diagnostics,
+ * in text a `note` on what a failed write left undone, the summary.
+ */
 async function printOutcome(
   io: CliIo,
   json: boolean,
@@ -45,6 +63,7 @@ async function printOutcome(
   ops: readonly WriteOp[],
   diagnostics: readonly Diagnostic[],
   summary: RunSummary,
+  note?: string,
 ): Promise<void> {
   if (json) {
     await writeLines(io, [
@@ -55,7 +74,11 @@ async function printOutcome(
     return;
   }
   if (diagnostics.length > 0) io.stderr(diagnostics.map((d) => `${formatDiagnosticText(d)}\n`).join(''));
-  await writeLines(io, [...ops.map(opText), `generate${dryRun ? ' --dry-run' : ''}: ${formatSummaryText(summary)}\n`]);
+  await writeLines(io, [
+    ...ops.map(opText),
+    ...(note === undefined ? [] : [note]),
+    `generate${dryRun ? ' --dry-run' : ''}: ${formatSummaryText(summary)}\n`,
+  ]);
 }
 
 export const generateCommand: CommandSpec = {
@@ -80,7 +103,8 @@ export const generateCommand: CommandSpec = {
     {
       name: 'out',
       kind: 'string',
-      summary: 'Writes the tree into this directory instead of the project',
+      summary:
+        'Writes the tree into this directory instead of the project: an empty directory, or one an earlier --out run wrote (a file there with other content is never replaced)',
       value: '<dir>',
     },
   ],
@@ -124,7 +148,14 @@ export const generateCommand: CommandSpec = {
       version.value,
       dryRun,
     );
-    const ops: readonly WriteOp[] = written.ok ? written.value.plan.ops : [];
+    // A write that stopped part-way lists only what it did: the ops before the one that failed.
+    const planned: readonly WriteOp[] = written.ok ? written.value.plan.ops : [];
+    // A plan refused for an error of its own (E_PATH_NOT_OWNED, E_STALE_EDIT) applied nothing.
+    const refused =
+      written.ok && !dryRun && !written.value.applied && written.value.diagnostics.some((d) => d.severity === 'error');
+    const applied = written.ok ? (written.value.appliedOps ?? (refused ? 0 : undefined)) : undefined;
+    const ops = opsApplied(planned, applied);
+    const notApplied = planned.filter((op) => op.op !== 'keep').length - ops.filter((op) => op.op !== 'keep').length;
     const diagnostics: readonly Diagnostic[] = [
       ...project.notes,
       ...checked,
@@ -136,7 +167,13 @@ export const generateCommand: CommandSpec = {
       exitCode,
       counts: { ...opCounts(ops), files: result.paths.length },
     };
-    await printOutcome(io, json, dryRun, ops, diagnostics, summary);
+    const note =
+      notApplied === 0
+        ? undefined
+        : applied === 0
+          ? `generate: nothing was written (${notApplied} planned ${notApplied === 1 ? 'change' : 'changes'})\n`
+          : `generate: stopped at the error above with ${notApplied} planned ${notApplied === 1 ? 'change' : 'changes'} not applied; fix it and run generate again, which finishes the tree\n`;
+    await printOutcome(io, json, dryRun, ops, diagnostics, summary, note);
     return exitCode;
   },
 };

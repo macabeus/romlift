@@ -12,6 +12,11 @@ export const ShellCodes = defineCodes({
     severity: 'error',
     meaning: 'no decomp.yaml in the directory or any parent: not inside a romlift project',
   },
+  I_GITIGNORE_EXTENDED: {
+    severity: 'info',
+    meaning:
+      "init found a .gitignore it did not write and appended the scaffold's patterns it lacked (the ROM, what make builds, the generated tree), so `git add .` cannot stage them",
+  },
   W_LOCKFILE_DEFERRED: {
     severity: 'warning',
     meaning:

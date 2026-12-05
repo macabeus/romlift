@@ -298,3 +298,29 @@ test('init with no built signature file: W_SIGNATURES_ABSENT, a warning, and the
   const help = await run(off, ['init', '--help']);
   assert.match(help.stdout, /--no-signatures/);
 });
+
+test('a .gitignore that was there before init gets the patterns it lacks, so git never stages the ROM or the tree', async () => {
+  const dir = await romDir();
+  await writeFile(path.join(dir, '.gitignore'), 'node_modules/\n*.log');
+  const out = await run(dir, ['init', 'composite.gba', '--no-signatures', '--no-lock', '--json']);
+  assert.equal(out.code, ExitCode.ok, out.stdout);
+  const note = lines(out.stdout).find((l) => l['code'] === 'I_GITIGNORE_EXTENDED');
+  assert.equal(note?.['severity'], 'info');
+  assert.equal(note?.['path'], '.gitignore');
+  const text = await readFile(path.join(dir, '.gitignore'), 'utf8');
+  assert.ok(text.startsWith('node_modules/\n*.log\n\n# Added by romlift init: '), text);
+  const added = text.split('\n');
+  for (const pattern of ['baserom.gba', '*.gba', '.romlift/', '/asm/', '/modules.mk', 'build/', '*.o'])
+    assert.ok(added.includes(pattern), pattern);
+  assert.equal(added.filter((l) => l === 'node_modules/').length, 1, 'a pattern already there is not repeated');
+  // Run again in the project: nothing is missing any more, so the file is left alone and nothing is said.
+  const again = await run(dir, ['init', 'composite.gba', '--no-signatures', '--no-lock', '--json']);
+  assert.equal(again.code, ExitCode.ok, again.stdout);
+  assert.ok(!lines(again.stdout).some((l) => l['code'] === 'I_GITIGNORE_EXTENDED'));
+  assert.equal(await readFile(path.join(dir, '.gitignore'), 'utf8'), text);
+  // The scaffold's own file, written by init into a directory without one, is never extended.
+  const fresh = await romDir();
+  const plain = await run(fresh, ['init', 'composite.gba', '--no-signatures', '--no-lock', '--json']);
+  assert.ok(!lines(plain.stdout).some((l) => l['code'] === 'I_GITIGNORE_EXTENDED'));
+  assert.doesNotMatch(await readFile(path.join(fresh, '.gitignore'), 'utf8'), /Added by romlift init/);
+});
