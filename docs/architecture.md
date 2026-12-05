@@ -2601,6 +2601,13 @@ in roadmap.md pass. The gates per phase are those of §1.
     unchanged at a commit raising `phase.json` again; no gate change; a further failure is a new owner question), and
     that run passed every command at `0784b4e`.
 
+11. The decisions open before the first npm release, found by the release audit of 5 December 2026 (D128): the
+    version and the `private` flag, the npm name, whether signatures ship (item 1), the release procedure, the public
+    process log under `docs/`, the personal email in the commit history, the provenance of `templates/include/gba/io_reg.h`,
+    third-party symbol names in bench data and specs, the agbcc fork, the `./internal` export and the library API, and
+    the proof of concept the real tier's `doctor-real` needs. Built default: nothing is published; `package.json`
+    stays `private` at `0.0.0`.
+
 ## 13. Gate index
 
 Every gate of §1, with its tier and what it asserts. "ci" gates need no local input; "real" gates need
