@@ -1,9 +1,16 @@
 ==> .github/workflows/build.yml (scaffold, scaffold) <==
 # .github/workflows/build.yml: builds klonoa-eod.gba and checks its SHA-1 against klonoa-eod.sha1 (written once by romlift init).
 #
-# The ROM is not in the repository and must never be committed. The build runs only where the ROM is available:
-# store a URL this workflow may download it from in the repository secret BASEROM_URL (a private location you
-# control). Without that secret the workflow passes with a notice and builds nothing.
+# The ROM is not in the repository and must never be committed, attached to a release or uploaded as an artifact.
+# The build therefore runs only where the ROM is available: the repository secret BASEROM_URL holds a URL this
+# workflow downloads it from. Use private storage of a ROM you dumped yourself, behind a URL that carries its own
+# access token; never a public link. setup.sh refuses a download whose SHA-1 is not the one in klonoa-eod.sha1.
+#
+# Without the secret (a fork, a pull request from a fork, or a repository where it is not set) nothing is built,
+# and the workflow says so instead of failing: the `rom` job's summary reads "Not built" and the `build` job is
+# shown as skipped. A skipped `build` is not a match; only a `build` job that ran and passed is.
+#
+# The actions are pinned to commits (each followed by the version that commit is tagged as): update the two together.
 name: build
 
 on:
@@ -11,39 +18,56 @@ on:
   pull_request:
   workflow_dispatch:
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+permissions:
+  contents: read
 
-      - name: Fetch the ROM
-        id: rom
+jobs:
+  rom:
+    name: ROM available?
+    runs-on: ubuntu-latest
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - name: Check for the BASEROM_URL secret
+        id: check
         env:
-          BASEROM_URL: ${{ secrets.BASEROM_URL }}
+          HAS_BASEROM_URL: ${{ secrets.BASEROM_URL != '' }}
         run: |
-          if [ -z "$BASEROM_URL" ]; then
-            echo "::notice::No BASEROM_URL secret: the ROM is not in the repository, so nothing is built."
-            echo "available=false" >> "$GITHUB_OUTPUT"
+          echo "available=$HAS_BASEROM_URL" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_BASEROM_URL" = true ]; then
+            echo "The ROM is available: the build job builds klonoa-eod.gba and checks its SHA-1." >> "$GITHUB_STEP_SUMMARY"
           else
-            curl -fsSL "$BASEROM_URL" -o baserom.gba
-            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Not built::No BASEROM_URL secret in this run, so klonoa-eod.gba was not built and nothing was checked."
+            echo "**Not built.** This run has no BASEROM_URL secret, so klonoa-eod.gba was not built and its SHA-1 was not checked. The skipped build job is not a match." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  build:
+    name: build
+    needs: rom
+    if: needs.rom.outputs.available == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the ROM
+        env:
+          BASEROM_URL: ${{ secrets.BASEROM_URL }}
+        run: curl -fsSL "$BASEROM_URL" -o baserom.gba
+
       - name: Install the toolchain
-        if: steps.rom.outputs.available == 'true'
         run: sudo apt-get update && sudo apt-get install -y binutils-arm-none-eabi build-essential
 
-      - uses: actions/setup-node@v4
-        if: steps.rom.outputs.available == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          package-manager-cache: false
 
       # Both directories agbcc's install.sh fills: a cache hit skips the build, and the Makefile preprocesses
       # with -I tools/agbcc/include.
       - name: Cache agbcc
-        if: steps.rom.outputs.available == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             tools/agbcc/bin
@@ -51,11 +75,9 @@ jobs:
           key: agbcc-include-${{ runner.os }}-a0f70c956e8f982ee2a1f67f9fbead46cbaef339
 
       - name: Set up
-        if: steps.rom.outputs.available == 'true'
         run: ./setup.sh
 
       - name: Build and compare
-        if: steps.rom.outputs.available == 'true'
         run: make
 ==> .gitignore (scaffold, scaffold) <==
 # .gitignore of klonoa-eod, written once by romlift init.
@@ -72,8 +94,10 @@ klonoa-eod.map
 build/
 *.o
 
-# romlift's own state: its manifest, its journal and its lock.
+# romlift's own state: its manifest, its journal and its lock. A `.<name>.<hex>.tmp` is a file romlift was writing
+# when it was interrupted; it is safe to delete.
 .romlift/
+.*.tmp
 
 node_modules/
 
@@ -126,12 +150,14 @@ was created by [romlift](https://github.com/macabeus/romlift) 0.4.0 (`package.js
 
 `baserom.gba` is the original ROM. It is never committed (`.gitignore`); bring your own copy.
 
-**`ROMLIFT_CLI`, until romlift is published.** romlift is not on the npm registry yet (a pre-release limitation), so
-`package.json`'s pinned version does not resolve and `./setup.sh` cannot install it. Set `ROMLIFT_CLI` to a romlift
-command (for example `ROMLIFT_CLI="node /path/to/romlift/dist/cli/main.js" ./setup.sh`, from a built checkout of
-romlift): setup.sh then skips the npm install and runs that command instead of `npx romlift`. Run every other romlift
-command of this file through node the same way (`node /path/to/romlift/dist/cli/main.js generate` for `npx romlift
-generate`).
+`npx romlift` runs the romlift version `package.json` pins, which `./setup.sh` installs (romlift is an npm package;
+`package-lock.json` records the exact install). It needs Node.js 24.7 or later, and the project builds on macOS and
+Linux (on Windows, inside WSL 2).
+
+**`ROMLIFT_CLI`** runs another romlift instead, such as a source checkout you built: with
+`ROMLIFT_CLI="node /path/to/romlift/dist/cli/bin.js" ./setup.sh`, setup.sh skips the npm install and runs that command
+instead of `npx romlift`. Run every other romlift command of this file the same way then
+(`node /path/to/romlift/dist/cli/bin.js generate` for `npx romlift generate`).
 
 ## What is generated and what is yours
 
@@ -143,11 +169,20 @@ generate`).
   `modules.mk` records the SHA-1 of the `romlift.toml` it was generated from, and `make` stops with a message while
   they differ, rather than build a stale tree. After one that changes the romlift version `package.json` pins, run
   `./setup.sh` and then `npx romlift generate` yourself: neither `make` nor `./setup.sh` notices a new romlift.
+  `.romlift/` is romlift's own state (the list of the files it generated, its lock), not committed either: never
+  edit it.
 - **Yours:** `romlift.toml` (modules, function names and boundaries, symbols; the one place to change what is
   generated), `src/*.c`, `include/` (`global.h` with `gba/types.h` and `gba/io_reg.h`, the types and I/O registers
-  decompiled C includes; `include_asm.h` and `macros.inc`, which the stubs need), `Makefile`, `mk/*.mk`, `setup.sh` and
-  this file. romlift wrote them once and does not overwrite them. Also yours: any hand-written assembly a module builds
-  from (`source`, below).
+  decompiled C includes; `include_asm.h` and `macros.inc`, which the stubs need), `Makefile`, `mk/*.mk`, `setup.sh`,
+  `decomp.yaml` (the settings the project's tools share: the ROM, the build's paths, asmlift's compiler line),
+  `package.json` (it pins the romlift version), `klonoa-eod.sha1`, `.gitignore`, `.gitmodules`,
+  `.github/workflows/build.yml`, `README.md` and this file. `romlift init` wrote them once and no romlift command
+  writes them again, so a later romlift version does not update them: commit them all. Also yours: any hand-written
+  assembly a module builds from (`source`, below).
+- **The build name** (`klonoa-eod`) is written into those files, not read from `romlift.toml` after `init`: changing
+  `[build] name` alone changes nothing (`romlift generate` warns, `W_BUILD_NAME_IGNORED`). To rename the build, change
+  `NAME` in the `Makefile`, `SHA1_FILE` in `setup.sh`, the names in `.gitignore` and `decomp.yaml`, and `klonoa-eod.sha1`
+  (its file name and the ROM name inside it) together with the key.
 
 ## Decompiling a function
 
@@ -207,8 +242,10 @@ a symbolic link (an edit would replace the link with a file), a file that is not
 listed) and the default data names `gUnk_<ADDR>`: renaming one adds its `[symbols]` entry under the new name
 (`0x03004FD4 = "gPlayer"`); add `size` to that entry when you know it. Every RAM address the code loads has such a name
 until you give it one: `symbols.ld` defines `gUnk_<ADDR>`, so C can name it at once (`extern u32 gUnk_03004FD4;`),
-except the BIOS's top of IWRAM, 0x03007F00 to 0x03007FFF (its stacks, and `INTR_CHECK`, `INTR_VECTOR` and
-`SOUND_INFO_PTR` of `gba/defines.h`), whose words stay numbers, as the C's constants compile. A
+except the BIOS's top of IWRAM, 0x03007F00 to 0x03007FFF (its stacks, and the words at 0x03007FF8, 0x03007FFC and
+0x03007FF0 that GBA projects usually name `INTR_CHECK`, `INTR_VECTOR` and `SOUND_INFO_PTR`; this project's headers
+do not define them, so add the constants to a header of yours when C needs them), whose words stay numbers, as the
+C's constants compile. A
 word inside a sized symbol prints as `name + offset` instead, and a symbol without `size` is sized by the furthest
 access the code makes through its address. Any other default name (`unk_<ADDR>`, a chunk's) needs its entry first.
 
@@ -222,9 +259,9 @@ lists the libraries whose signature files `update` uses (`init` writes the ones 
 add a library, to let it use another. `update` warns (`W_SIGNATURE_LIBRARY_UNLISTED`) when a library the list leaves
 out has code in the ROM.
 
-Signature files are not shipped with romlift: `init` names no library (`W_SIGNATURES_ABSENT`) unless they were built
-(`npm run signatures -- build`, in a romlift source checkout with the reference decomp checkouts) or `ROMLIFT_SIGNATURES`
-names a directory of them. Built after `init`, `update --write` renames the library's functions but adds no
+romlift names a library only when it has that library's signature file. When it finds none, `init` names no library
+and says so (`W_SIGNATURES_ABSENT`); set `ROMLIFT_SIGNATURES` to a directory of signature files to give it some. When
+the files arrive after `init`, `update --write` renames the library's functions but adds no
 library module where `init`'s default modules already lie (`W_LIBRARY_MODULE_DROPPED`, naming the region): it only
 inserts modules. To give the library its `asm` module by hand, in `romlift.toml`: delete the `[[modules]]` blocks with
 default names (`main_<n>`, `asm_<ADDR>`) that start inside the region the warning names; add, at the region's start,
@@ -293,8 +330,66 @@ Each C module is compiled by `tools/agbcc/bin/<compiler>` (`[[modules]] compiler
 at -O1. `romlift init` writes, and `romlift update` proposes, the `compiler` and `cflags` a module's code shows (a save
 library's own build, found by its ID string such as `EEPROM_V124`; the frame pointer every function sets up at -O0;
 the spelling -O1 gives `x & ~k` and `x == -k`), printing the evidence; neither ever changes a module whose `compiler`
-or `cflags` you set. At -O1, agbcc also writes each address a function loads into `.rodata`, as a word nothing reads:
+or `cflags` you set: when the code of such a module shows another build than the one you gave it, they warn
+(`W_BUILD_FLAGS_DISAGREE`, with the evidence) and keep yours. At -O1, agbcc also writes each address a function loads into `.rodata`, as a word nothing reads:
 the original build did too, so once such a function is C, its module needs a data range (`data_start`, below).
+
+## romlift.toml reference
+
+`romlift.toml` is the one file that decides what is generated. `init` writes it, `update --write` and `rename` patch it
+(keeping your comments), and you edit it by hand; `romlift generate` only reads it. An unknown key or a wrong value is
+refused with its line (`E_TOML_SCHEMA`). Addresses are written `0x` plus hex digits; an address used as a key is `0x`
+plus exactly eight upper-case hex digits (`0x08000470`; anything else is `E_TOML_KEY_SPELLING`), and an address is
+listed once (`E_DUPLICATE_ADDRESS`).
+
+| Key | Value | Meaning |
+| --- | --- | --- |
+| `schema` | `1` | the format's version |
+| `[rom] path` | `"baserom.gba"` | the ROM in the project; always this name |
+| `[rom] sha1` | 40 lower-case hex digits | the ROM the project was made from; every command refuses another (`E_ROM_SHA1_MISMATCH`) |
+| `[build] name` | letters, digits, `.`, `_` and `-` | the build name `init` used (`<name>.gba`, `<name>.sha1`); read by `init` only, see "The build name" above |
+| `[build] compiler` | `"agbcc"` or `"old_agbcc"` | the compiler of every C module that names none |
+| `[signatures] enabled` | `true` or `false` | whether romlift uses library signatures in this project (`init --no-signatures` writes `false`) |
+| `[signatures] libraries` | array of library names; optional | the libraries whose signature files are used; absent, every file found is |
+
+`[[modules]]`, one block per module, in ROM order (the link order):
+
+| Key | Value | Meaning |
+| --- | --- | --- |
+| `name` | letters, digits and `_`, not starting with a digit | names the module's files (`src/<name>.c`, `asm/<name>.s`, `data/<name>.s`) and its object |
+| `start` | address | where the module begins; it ends where the next one starts. Not every address is a legal start (`E_MODULE_BORDER` says why; `npx romlift explain <addr>` shows what lies there) |
+| `kind` | `"c"`, `"asm"` or `"data"` | `c`: built from `src/<name>.c`, one `INCLUDE_ASM` line per function until it is decompiled; `asm`: built from generated assembly, or from `source`; `data`: no code |
+| `data_start` | address; optional, `c` only | the module's C data range ("Data defined in C") |
+| `source` | a `.s` path in the project; optional, `asm` only | hand-written assembly the module is built from ("Hand-written assembly") |
+| `compiler` | `"agbcc"` or `"old_agbcc"`; optional, `c` only | this module's compiler instead of `[build] compiler` |
+| `cflags` | array of strings; optional, `c` only | flags after the compiler's default ones; the last `-O` wins |
+| `library`, `version` | strings; optional | the library a signature recognised in the module, and which release of it |
+| `generated` | `true` (default) or `false` | `false`: romlift neither writes nor deletes this module's files, and gives it no objdiff target |
+
+`[functions]`, `[entry_points]` and `[symbols]` map an address to a name, as a string (`0x08000470 = "AgbMain"`) or as
+a table with more keys (`0x080000FC = { name = "IntrMain", mode = "arm" }`):
+
+| Key | In | Meaning |
+| --- | --- | --- |
+| `name` | all three | the name, an assembler symbol (a letter or `_`, then letters, digits, `_`, `.` and `$`), unique in the project |
+| `mode` | functions, entry points | `"thumb"` (default) or `"arm"`. A Thumb address is even here: the function's address, not the pointer to it with bit 0 set (`E_FUNCTION_MISALIGNED`) |
+| `size` | all three | bytes. A function's or entry point's extent when you know it (even; otherwise the analysis finds it); a symbol's size, which makes a word pointing inside it print as `name + offset` |
+| `type` | symbols | for a sized symbol in the ROM: `"pointers"` prints it as words that name labels, `"bytes"` as bytes that are never read as pointers |
+| `aliases` | all three | array of other names defined at the same address, for code that still uses an old name; `rename` finds an entry by an alias too |
+| `from` | all three | where a name romlift proposed came from (`"sig:m4a@2001"`, "Entries named by library signatures"); `rename` drops it |
+
+`[[overrides]]`, facts the analysis cannot find, written by hand:
+
+| Key | Value | Meaning |
+| --- | --- | --- |
+| `start`, `size` | address, bytes | the range |
+| `kind` | `"code"` or `"data"` | `data`: the range is data, no function extends into it; `code`: the range is code |
+| `mode` | `"thumb"` (default) or `"arm"`; `code` only | its instruction set |
+| `runs_at` | address; optional | the range is copied to this address and runs there ("Code that runs from RAM") |
+
+An override that changes nothing is reported (`W_OVERRIDE_IGNORED`), an illegal one refused (`E_OVERRIDE_INVALID`).
+Every diagnostic romlift prints carries its code (`E_…` an error, `W_…` a warning, `I_…` a note) and says what to
+do; with `--json` a command prints them as NDJSON lines.
 
 ## Comparing a function with objdiff
 
@@ -533,17 +628,16 @@ SHA1SUM  := $(shell command -v sha1sum >/dev/null 2>&1 && echo sha1sum || echo '
 
 all: compare
 
-# The romlift command the messages below name: $(ROMLIFT_CLI) when it is set (a romlift checkout, as setup.sh runs it),
-# else npx romlift, which works once romlift is on the npm registry.
-ROMLIFT_RUN  := $(if $(ROMLIFT_CLI),$(ROMLIFT_CLI),npx romlift)
-ROMLIFT_HINT := $(if $(ROMLIFT_CLI),,; until romlift is on the npm registry, set ROMLIFT_CLI to a romlift checkout's command (README.md))
+# The romlift command the messages below name: npx romlift (the version package.json pins, which ./setup.sh
+# installs), or $(ROMLIFT_CLI) when it is set (another romlift, such as a source checkout, as setup.sh runs it).
+ROMLIFT_RUN := $(if $(ROMLIFT_CLI),$(ROMLIFT_CLI),npx romlift)
 
 # OBJS (every object in link order), C_OBJS (the C objects), EXPECTED_OBJS (their objdiff targets) and, per C object,
 # CC1 and CFLAGS.
 ifneq ($(wildcard modules.mk),)
 include modules.mk
 else ifeq ($(filter clean,$(MAKECMDGOALS)),)
-$(error modules.mk is missing: run ./setup.sh, or $(ROMLIFT_RUN) generate$(ROMLIFT_HINT))
+$(error modules.mk is missing: run ./setup.sh, or $(ROMLIFT_RUN) generate)
 endif
 
 # modules.mk records the SHA-1 of the romlift.toml it was generated from (ROMLIFT_TOML_SHA1). A pull, a checkout or an
@@ -551,7 +645,7 @@ endif
 # tree reads its bytes from $(BASEROM) (.incbin), so make also stops, with a message, while that file is missing.
 ifeq ($(filter clean,$(MAKECMDGOALS)),)
 ifneq ($(ROMLIFT_TOML_SHA1),$(shell $(SHA1SUM) romlift.toml 2>/dev/null | cut -d ' ' -f 1))
-$(error romlift.toml changed since romlift generate last ran (a pull, a checkout or an edit): run $(ROMLIFT_RUN) generate (or ./setup.sh), then make$(ROMLIFT_HINT))
+$(error romlift.toml changed since romlift generate last ran (a pull, a checkout or an edit): run $(ROMLIFT_RUN) generate (or ./setup.sh), then make)
 endif
 ifeq ($(wildcard $(BASEROM)),)
 $(error $(BASEROM) is missing: put your own copy of the ROM there (it is never committed), or run ./setup.sh in a git worktree to copy it from the main one)
@@ -640,20 +734,24 @@ the original ROM (SHA-1 `a0a298d9dba1ba15d04a42fc2eb35893d1a9569b`). The project
 
 ## Setup
 
-You need:
+The project builds on macOS and Linux; on Windows, use WSL 2 (it needs a POSIX shell, GNU make and a host C
+compiler, and is not tested on MSYS2 or Cygwin). You need:
 
 - GNU binutils for ARM (`arm-none-eabi-as`, `-ld`, `-objcopy`): `brew install arm-none-eabi-binutils` on macOS,
   `apt install binutils-arm-none-eabi` on Debian and Ubuntu;
-- `make`, `git` and a C compiler (agbcc is built from source, and C files go through its preprocessor);
-- Node.js 24.7 or later (npm runs romlift).
+- `make`, `git` and a C compiler, `gcc` included (agbcc is built from source with it, and C files go through the
+  host preprocessor): Xcode's command line tools on macOS, `apt install build-essential` on Debian and Ubuntu;
+- Node.js 24.7 or later (npm installs and runs romlift).
 
 Then:
 
 1. Put your own copy of the ROM at `baserom.gba`. It is not in this repository and never will be. If this directory
    is not a Git repository yet, run `git init` first: `./setup.sh` then registers `tools/agbcc` as a submodule.
    After a `git init` that came later, run `./setup.sh` again before `git add`: it registers the checkout it finds.
-2. Run `./setup.sh`. It checks the toolchain, fetches and builds agbcc into `tools/agbcc/bin`, installs romlift and
-   generates the disassembly when `asm/` is absent. In a new `git worktree` it copies `baserom.gba` from the main one.
+2. Run `./setup.sh`. It checks the toolchain and the ROM's SHA-1, fetches and builds agbcc into `tools/agbcc/bin`
+   (a few minutes, once), installs romlift with npm and generates the disassembly when `asm/` is absent. In a new
+   `git worktree` it copies `baserom.gba` from the main one. When this directory lies inside another Git repository,
+   it leaves that repository alone and registers no submodule.
 3. Run `make`. It builds `klonoa-eod.gba` and ends with `klonoa-eod.gba: OK` when the SHA-1 matches `klonoa-eod.sha1`.
 
 The generated files are not in Git, so after a `git pull` or a checkout that changes `romlift.toml`, run `npx romlift
@@ -661,35 +759,37 @@ generate` (or `./setup.sh`) before `make`; until you do, `make` stops and says s
 version `package.json` pins, run `./setup.sh` (it installs that version) and then `npx romlift generate` yourself:
 `make` checks only `romlift.toml`, not which romlift generated the tree.
 
-Until romlift is published to the npm registry (a pre-release limitation), the version `package.json` pins does not
-resolve, so step 2 cannot install it. Set `ROMLIFT_CLI` to a romlift command you have, for example a built checkout
-of romlift (`npm run build` there):
+`./setup.sh` installs the romlift version `package.json` pins, and `npx romlift` runs it. To run another romlift
+instead, such as a source checkout you built (`npm ci && npm run build` there), set `ROMLIFT_CLI` to its command:
 
 ```sh
-ROMLIFT_CLI="node /path/to/romlift/dist/cli/main.js" ./setup.sh
+ROMLIFT_CLI="node /path/to/romlift/dist/cli/bin.js" ./setup.sh
 ```
 
-setup.sh then skips the npm install and runs that command to generate the tree; run the other romlift commands
-through node the same way (`node /path/to/romlift/dist/cli/main.js generate` where this file says `npx romlift
-generate`).
+setup.sh then skips the npm install and runs that command to generate the tree; run the other romlift commands the
+same way (`node /path/to/romlift/dist/cli/bin.js generate` where this file says `npx romlift generate`).
 
-The same limitation stops the CI workflow, `.github/workflows/build.yml`: once you store the repository secret
-`BASEROM_URL` (the workflow builds nothing without it), its `./setup.sh` step fails at the npm install with a 404 until
-romlift is published. To build there before then, check out and build romlift in the workflow and set `ROMLIFT_CLI` on
-that step, or leave `BASEROM_URL` unset.
+The CI workflow, `.github/workflows/build.yml`, builds the ROM and checks its SHA-1 only where the repository secret
+`BASEROM_URL` is set: a URL it downloads the ROM from, which must be private storage of your own dump and never a
+public link. Without the secret its `build` job is skipped and the run's summary says "Not built", so a skipped
+`build` is not a match. Never commit the ROM or upload it as an artifact.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `romlift.toml` | the project: modules, function names and boundaries, symbols |
+| `romlift.toml` | the project: modules, function names and boundaries, symbols (yours; `AGENTS.md` has its reference) |
+| `decomp.yaml` | the settings the project's tools share (the ROM, the build's paths, asmlift's compiler line); written once, yours |
+| `package.json`, `package-lock.json` | pin the romlift version every checkout generates with; commit both |
+| `klonoa-eod.sha1` | the SHA-1 `make` compares `klonoa-eod.gba` with |
 | `src/<module>.c` | the C of each `c` module: `INCLUDE_ASM` lines until a function is decompiled |
 | `asm/`, `data/` | the disassembly and the data, generated by `npx romlift generate` (not in Git: `./setup.sh` generates them) |
 | `ldscript.txt`, `symbols.ld`, `modules.mk` | the link order, the RAM symbols and each C module's compiler, generated (not in Git) |
 | `expected/`, `objdiff.json` | each module's objdiff target source (`make expected` assembles it into `build/expected/`) and objdiff's project file, generated (not in Git) |
 | `include/` | `global.h` with `gba/types.h` and `gba/io_reg.h` (the types and I/O registers decompiled C includes), `include_asm.h` (the `INCLUDE_ASM` macro) and `macros.inc` (the assembler macros) |
-| `Makefile`, `mk/*.mk` | the build, and the recipe of each C compiler |
-| `tools/agbcc` | the compiler, a submodule of [agbcc](https://github.com/macabeus/agbcc.git) |
+| `Makefile`, `mk/*.mk`, `setup.sh` | the build, the recipe of each C compiler, and the setup of a checkout (written once, yours) |
+| `tools/agbcc` | the compiler, a submodule of [agbcc](https://github.com/macabeus/agbcc.git) pinned to one commit (`AGBCC_URL=<mirror> ./setup.sh` fetches it from elsewhere) |
+| `.romlift/` | romlift's own state (the list of files it generated, its lock); not in Git, never edit it |
 
 Never edit the generated files: change `romlift.toml` and run `npx romlift generate`. Decompiled C goes in
 `src/<module>.c` (or a `src/*.c` file it `#include`s); a `const` array in C needs its module's data range (`data_start`
@@ -1095,13 +1195,15 @@ endef
 #!/bin/sh
 # setup.sh: prepares this checkout of klonoa-eod to build klonoa-eod.gba (written once by romlift init; yours to edit).
 # Run it after cloning and in every new git worktree; it is safe to run again. Its five duties, in order:
-#   1. check_toolchain   the assembler, linker and objcopy for ARM, make, and a host C compiler
-#   2. setup_agbcc       when tools/agbcc/bin/agbcc is missing: fetch agbcc into tools/agbcc and build it
-#   3. copy_baserom      in a git worktree without baserom.gba: copy it from the main worktree; check its SHA-1
+#   1. check_toolchain   every program the steps below and make run, before any of them starts
+#   2. copy_baserom      in a git worktree without baserom.gba: copy it from the main worktree; check its SHA-1
+#   3. setup_agbcc       when tools/agbcc/bin/agbcc is missing: fetch agbcc into tools/agbcc and build it
 #   4. install_romlift   npm ci (npm install while there is no package-lock.json); skipped when ROMLIFT_CLI is set
 #   5. generate_tree     romlift generate, when asm/ is absent or romlift.toml changed since it last ran
-# It never writes romlift.toml. ROMLIFT_CLI names the romlift command to run instead of `npx romlift`, and
-# AGBCC_URL another place to fetch agbcc from (a mirror; the submodule still records the pinned URL).
+# It never writes romlift.toml. It reads four variables: PREFIX (the binutils prefix, default arm-none-eabi-) and
+# HOSTCC (the host C compiler, default cc), as the Makefile does; AGBCC_URL, another place to fetch agbcc from (a
+# mirror; the submodule still records the pinned URL); and ROMLIFT_CLI, a romlift command to run instead of the
+# version package.json pins (`npx romlift`), such as a source checkout's.
 set -eu
 
 cd "$(dirname "$0")"
@@ -1112,6 +1214,9 @@ AGBCC_DIR='tools/agbcc'
 AGBCC_PIN_URL='https://github.com/macabeus/agbcc.git'
 AGBCC_URL="${AGBCC_URL:-$AGBCC_PIN_URL}"
 AGBCC_COMMIT='a0f70c956e8f982ee2a1f67f9fbead46cbaef339'
+PREFIX="${PREFIX:-arm-none-eabi-}"
+# The oldest Node.js romlift runs on, as major.minor.
+NODE_MIN='24.7'
 
 say() {
   printf 'setup.sh: %s\n' "$*"
@@ -1130,25 +1235,62 @@ in_git() {
   have git && git rev-parse --is-inside-work-tree >/dev/null 2>&1
 }
 
+# This directory is the top of its Git repository (or of a worktree of it), not a directory inside another one.
+at_git_root() {
+  in_git && [ -z "$(git rev-parse --show-prefix)" ]
+}
+
+node_is_recent() {
+  node -e 'const [want, have] = [process.argv[1], process.versions.node].map((v) => v.split(".").map(Number)); process.exit(have[0] > want[0] || (have[0] === want[0] && have[1] >= want[1]) ? 0 : 1)' "$NODE_MIN"
+}
+
 sha1_of() {
   if have sha1sum; then sha1sum "$1"; else shasum -a 1 "$1"; fi | cut -d ' ' -f 1
 }
 
-# Duty 1: every program the build runs.
+# Duty 1: every program the build runs, and those the steps below run in this checkout: git and gcc while agbcc is
+# not built yet (its own build names gcc), node and npm unless ROMLIFT_CLI replaces the installed romlift.
 check_toolchain() {
+  tools="${PREFIX}as ${PREFIX}ld ${PREFIX}objcopy make ${HOSTCC:-cc}"
+  [ -x "$AGBCC_DIR/bin/agbcc" ] || tools="$tools git gcc"
+  [ -n "${ROMLIFT_CLI:-}" ] || tools="$tools node npm"
   missing=''
-  for tool in arm-none-eabi-as arm-none-eabi-ld arm-none-eabi-objcopy make "${HOSTCC:-cc}"; do
+  for tool in $tools; do
     have "$tool" || missing="$missing $tool"
   done
   if [ -n "$missing" ]; then
-    die "missing:$missing. Install GNU binutils for ARM (macOS: brew install arm-none-eabi-binutils; Debian and Ubuntu: apt install binutils-arm-none-eabi), make and a C compiler (Xcode's command line tools, or build-essential)"
+    die "missing:$missing. Install GNU binutils for ARM (macOS: brew install arm-none-eabi-binutils; Debian and Ubuntu: apt install binutils-arm-none-eabi), make, git and a C compiler (Xcode's command line tools, or build-essential), and Node.js $NODE_MIN or later"
+  fi
+  if [ -z "${ROMLIFT_CLI:-}" ] && ! node_is_recent; then
+    die "Node.js $(node --version) is too old: romlift needs Node.js $NODE_MIN or later"
   fi
 }
 
-# Duty 2: agbcc and old_agbcc in tools/agbcc/bin, built by agbcc's own build.sh and install.sh. In a git
+# Duty 2: the ROM, before anything slow. A new git worktree has none (it is never committed): copy it from the main
+# worktree, the first entry of `git worktree list --porcelain`, at the same path inside it. Then check it against the
+# SHA-1 file.
+copy_baserom() {
+  if [ ! -f "$ROM" ] && in_git; then
+    main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+    here=$(git rev-parse --show-toplevel)
+    prefix=$(git rev-parse --show-prefix)
+    if [ -n "$main" ] && [ -f "$main/$prefix$ROM" ] && [ "$(cd "$main" && pwd -P)" != "$(cd "$here" && pwd -P)" ]; then
+      say "copying $ROM from the main worktree $main"
+      cp "$main/$prefix$ROM" "$ROM"
+    fi
+  fi
+  [ -f "$ROM" ] || die "$ROM is missing: put your own copy of the ROM there (it is never committed)"
+  expected=$(cut -d ' ' -f 1 "$SHA1_FILE")
+  actual=$(sha1_of "$ROM")
+  [ "$actual" = "$expected" ] || die "$ROM has SHA-1 $actual, but $SHA1_FILE expects $expected"
+}
+
+# Duty 3: agbcc and old_agbcc in tools/agbcc/bin, built by agbcc's own build.sh and install.sh. In a git
 # repository tools/agbcc is a submodule (.gitmodules): checked out when it is registered, else fetched at the pinned
 # commit. Outside one it is fetched at the pinned commit. A checkout the repository does not know as a submodule yet
-# (just fetched, or fetched before `git init`) is registered on every run (commit the result).
+# (just fetched, or fetched before `git init`) is registered on every run (commit the result), but only when this
+# directory is the top of the repository: inside another repository (a monorepo, a home directory under Git) this
+# script changes nothing of that repository, and says so.
 setup_agbcc() {
   if [ ! -x "$AGBCC_DIR/bin/agbcc" ]; then
     have git || die "git is needed to fetch agbcc into $AGBCC_DIR"
@@ -1174,34 +1316,20 @@ setup_agbcc() {
   fi
   if in_git && [ -e "$AGBCC_DIR/.git" ]; then
     if ! git ls-files --stage -- "$AGBCC_DIR" | grep -q '^160000'; then
-      say "registering $AGBCC_DIR as a submodule at $AGBCC_COMMIT (commit .gitmodules and $AGBCC_DIR)"
-      git submodule add -- "$AGBCC_PIN_URL" "$AGBCC_DIR" >/dev/null
+      if at_git_root; then
+        say "registering $AGBCC_DIR as a submodule at $AGBCC_COMMIT (commit .gitmodules and $AGBCC_DIR)"
+        git submodule add -- "$AGBCC_PIN_URL" "$AGBCC_DIR" >/dev/null
+      else
+        say "this directory is inside the Git repository $(git rev-parse --show-toplevel): not registering $AGBCC_DIR as a submodule there. Run git init here to give the project its own repository, or add the submodule to that one yourself"
+      fi
     elif ! git config --get "submodule.$AGBCC_DIR.url" >/dev/null; then
       git submodule init -q -- "$AGBCC_DIR"
     fi
   fi
 }
 
-# Duty 3: the ROM. A new git worktree has none (it is never committed): copy it from the main worktree, the first
-# entry of `git worktree list --porcelain`, at the same path inside it. Then check it against the SHA-1 file.
-copy_baserom() {
-  if [ ! -f "$ROM" ] && in_git; then
-    main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
-    here=$(git rev-parse --show-toplevel)
-    prefix=$(git rev-parse --show-prefix)
-    if [ -n "$main" ] && [ -f "$main/$prefix$ROM" ] && [ "$(cd "$main" && pwd -P)" != "$(cd "$here" && pwd -P)" ]; then
-      say "copying $ROM from the main worktree $main"
-      cp "$main/$prefix$ROM" "$ROM"
-    fi
-  fi
-  [ -f "$ROM" ] || die "$ROM is missing: put your own copy of the ROM there (it is never committed)"
-  expected=$(cut -d ' ' -f 1 "$SHA1_FILE")
-  actual=$(sha1_of "$ROM")
-  [ "$actual" = "$expected" ] || die "$ROM has SHA-1 $actual, but $SHA1_FILE expects $expected"
-}
-
-# Duty 4: romlift, at the exact version package.json pins. Until romlift is on the npm registry, npm cannot install it:
-# set ROMLIFT_CLI to a romlift checkout's command instead (see README.md).
+# Duty 4: romlift, at the exact version package.json pins. ROMLIFT_CLI replaces it with another romlift command,
+# such as a source checkout's (see README.md), and npm is then not run.
 install_romlift() {
   if [ -n "${ROMLIFT_CLI:-}" ]; then
     if [ -f package-lock.json ]; then
@@ -1211,7 +1339,6 @@ install_romlift() {
     fi
     return 0
   fi
-  have npm || die "npm is missing: install Node.js 24.7 or later"
   if [ -f package-lock.json ]; then
     npm ci || npm_failed
   else
@@ -1220,7 +1347,7 @@ install_romlift() {
 }
 
 npm_failed() {
-  die "npm could not install romlift. If it is not on the npm registry yet, build a romlift checkout (npm ci && npm run build) and run: ROMLIFT_CLI=\"node /path/to/romlift/dist/cli/main.js\" ./setup.sh"
+  die "npm could not install the romlift version package.json pins; its own message is above. Check the network and the version, then run ./setup.sh again"
 }
 
 # Duty 5: the generated tree (asm/, data/, ldscript.txt, symbols.ld, modules.mk), none of it in Git: when asm/ is
@@ -1242,8 +1369,8 @@ generate_tree() {
 
 main() {
   check_toolchain
-  setup_agbcc
   copy_baserom
+  setup_agbcc
   install_romlift
   generate_tree
   say "ready: run make"

@@ -5,7 +5,7 @@
 # Phase 2 adds: `bench regression` against the merge-base (the full history is fetched so that
 # `git merge-base origin/main HEAD` resolves), the determinism run of the synthetic-tier analysis with a
 # varied environment and another working directory, which must give the same synthetic-tier analysis digests
-# (bench/tools/ci-digests.ts). Every job runs on Linux (D108), on Node 24, the engines floor (D115).
+# (bench/tools/ci-digests.ts). Every job runs on Linux (D108), on the newest Node 24 and on 24.7.0, the floor package.json's engines.node names (D115).
 #
 # Phase 3 adds the tree digest per fixture to the same file (ci-digests@2: the digest g3.tree-determinism
 # computes of the tree emitted from the discover model), so the varied-environment run compares the emitted
@@ -26,14 +26,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['24']
+        node: ['24', '24.7.0']
     runs-on: ubuntu-latest
     steps:
       # The whole history: bench regression's default base is `git merge-base origin/main HEAD`.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm

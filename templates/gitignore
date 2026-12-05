@@ -12,8 +12,10 @@
 build/
 *.o
 
-# romlift's own state: its manifest, its journal and its lock.
+# romlift's own state: its manifest, its journal and its lock. A `.<name>.<hex>.tmp` is a file romlift was writing
+# when it was interrupted; it is safe to delete.
 .romlift/
+.*.tmp
 
 node_modules/
 

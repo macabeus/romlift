@@ -3,8 +3,8 @@
 The record of phase 3 (roadmap "Phase 3", architecture §3.4, §5, §6, §8.4, §9.4, D14 to D17, D19 to D21,
 D34, D41, D42, D44 to D47, D49, D62). It is kept by the phase lead: the components as they merge, every
 deviation from the roadmap, the measured numbers, the owner questions and the closing gate. Every number is
-measured on the owner's machine with `ROMLIFT_BENCH_ROOT=/Users/macabeus/ApenasMeu/decompiler` and
-`ROMLIFT_POC=/Users/macabeus/ApenasMeu/decompiler/romlift-poc`. The tuning set is six ROMs (fe7j, klonoa,
+measured on the owner's machine with `ROMLIFT_BENCH_ROOT=<bench-root>` and
+`ROMLIFT_POC=<bench-root>/romlift-poc`. The tuning set is six ROMs (fe7j, klonoa,
 pokeemerald, sa2, sa3, tmc; D60), and every phase-3 threshold applies to all six (D62 h); the held-out ROMs
 (pokefirered, pokeruby) run sealed and report counts only (D25).
 
@@ -1451,7 +1451,7 @@ The phase is not merged, and the branch is not pushed for its pull request, unti
 
 ### Closing round
 
-Run at `682da72` in the main checkout (`/Users/macabeus/ApenasMeu/decompiler/romlift`), every command from the
+Run at `682da72` in the main checkout (`<bench-root>/romlift`), every command from the
 repository root in this order, the environment above, `test/gates/phase.json` at `{ "landed": 2 }`:
 
 | Command | Exit | Output |

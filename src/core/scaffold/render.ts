@@ -67,7 +67,7 @@ export function packageJsonText(vars: ScaffoldVars): string {
     name: npmPackageName(vars.name),
     version: '0.0.0',
     private: true,
-    description: `A matching decompilation of ${vars.title.length > 0 ? vars.title : vars.name}, scaffolded by romlift`,
+    description: `A matching decompilation of ${vars.title}, scaffolded by romlift`,
     scripts: { generate: 'romlift generate' },
     devDependencies: { romlift: vars.romliftVersion },
   };

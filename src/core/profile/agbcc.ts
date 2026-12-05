@@ -198,8 +198,11 @@ const CMP = 0x4280;
 
 /**
  * `x & ~k` and `x == -k` (D126): agbcc -O1 writes `movs t, #k; bics x, t` and `movs t, #k; cmn x, t`, -O2 `movs t, #k;
- * negs t, t; ands x, t` and `movs t, #k; negs t, t; cmp x, t`. `t` is the movs register, every later instruction's
- * second operand (and negs's first), and never `x`.
+ * negs t, t; ands x, t` and `movs t, #k; negs t, t; cmp x, t`. `t` is the movs register, and never `x`. It is the
+ * second operand of bics, cmn and cmp (and negs's both). `ands` is commutative, so -O2 writes it either way: `ands x,
+ * t` when the result stays in x's register, `ands t, x` when x is still needed or the result belongs elsewhere
+ * (`int f(int x) { return x & ~3; }` is `adds r1, r0, #0; movs r0, #4; negs r0, r0; ands r0, r1`); both orders are the
+ * -O2 spelling.
  */
 function levelIdiomAt(rom: Rom, a: Addr, end: Addr): LevelIdiom | undefined {
   if (a + 4 > end || !contains(rom, a, 4)) return undefined;
@@ -214,6 +217,7 @@ function levelIdiomAt(rom: Rom, a: Addr, end: Addr): LevelIdiom | undefined {
   const third = alu(u16(rom, a + 4));
   if ((third.op === ANDS || third.op === CMP) && third.rs === t && third.rd !== t)
     return { level: '-O2', operation: third.op === ANDS ? 'and-not' : 'equals-negative', size: 6 };
+  if (third.op === ANDS && third.rd === t && third.rs !== t) return { level: '-O2', operation: 'and-not', size: 6 };
   return undefined;
 }
 

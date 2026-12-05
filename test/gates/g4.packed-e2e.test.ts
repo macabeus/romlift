@@ -92,7 +92,8 @@ function contentProblems(files: readonly string[]): readonly string[] {
   const problems: string[] = [];
   if (!files.some((f) => f.startsWith('dist/'))) problems.push('no dist/** file');
   if (!files.some((f) => f.startsWith('templates/'))) problems.push('no templates/** file');
-  if (!files.includes('dist/cli/main.js')) problems.push('no dist/cli/main.js (the bin)');
+  if (!files.includes('dist/cli/bin.js')) problems.push('no dist/cli/bin.js (the bin)');
+  if (!files.includes('dist/cli/main.js')) problems.push('no dist/cli/main.js (the command line the bin runs)');
   const forbidden = files.filter((f) => FORBIDDEN.test(f) || BUILT_SIGNATURES.test(f));
   if (forbidden.length > 0) problems.push(`forbidden files: ${forbidden.slice(0, 8).join(', ')}`);
   return problems;

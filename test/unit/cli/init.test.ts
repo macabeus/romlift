@@ -4,7 +4,7 @@
 // second run in the project changing nothing, the directory rule (E_DIR_NOT_EMPTY, nothing written), a changed TOML
 // refused, and the usage and input errors.
 import assert from 'node:assert/strict';
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -176,7 +176,54 @@ test('usage errors exit 2; a colliding --name, a missing file and an image that 
   const notRom = await run(junk, ['init', 'junk.gba', '--json']);
   assert.equal(notRom.code, ExitCode.errors);
   assert.equal(lines(notRom.stdout)[0]?.['code'], 'E_ROM_NOT_GBA');
+  assert.deepEqual(
+    lines(notRom.stdout).map((l) => l['code'] ?? l['type']),
+    ['E_ROM_NOT_GBA', 'summary'],
+    'a refusal says why and nothing else: no note on signature files',
+  );
   assert.deepEqual((await readdir(junk)).sort(), ['junk.gba']);
+  // With --json a usage error raised by the command itself ends in NDJSON too.
+  const size = await run(dir, ['init', 'composite.gba', '--module-size', '3', '--json']);
+  assert.equal(size.code, ExitCode.usage);
+  assert.deepEqual(
+    lines(size.stdout).map((l) => l['code'] ?? l['exitCode']),
+    ['E_USAGE', 2],
+  );
+});
+
+test('the lock step: one stderr line before npm is asked in text mode, none with --json, and --no-lock skips npm', async () => {
+  const bin = path.join(TMP, `npm-bin-${fresh++}`);
+  await mkdir(bin);
+  await writeFile(
+    path.join(bin, 'npm'),
+    '#!/bin/sh\necho ran >> "$(dirname "$0")/runs.txt"\necho "{}" > package-lock.json\n',
+  );
+  await chmod(path.join(bin, 'npm'), 0o755);
+  const env = { PATH: `${bin}${path.delimiter}/usr/bin:/bin` };
+  const runs = async (): Promise<number> =>
+    (await readFile(path.join(bin, 'runs.txt'), 'utf8').catch(() => '')).split('\n').filter((l) => l !== '').length;
+  const withEnv = async (cwd: string, argv: readonly string[]) => {
+    const io = { ...capturingIo(), cwd, env };
+    const code = await main(argv, io);
+    return { code, stdout: io.out.join(''), stderr: io.err.join('') };
+  };
+  const text = await withEnv(await romDir(), ['init', 'composite.gba', '--no-signatures']);
+  assert.equal(text.code, ExitCode.ok, text.stderr);
+  assert.match(
+    text.stderr,
+    /^init: writing package-lock\.json with npm, which asks the npm registry \(--no-lock skips this\)…\n/m,
+  );
+  assert.equal(await runs(), 1);
+  const json = await withEnv(await romDir(), ['init', 'composite.gba', '--no-signatures', '--json']);
+  assert.equal(json.code, ExitCode.ok, json.stdout);
+  assert.equal(json.stderr, '');
+  assert.equal(await runs(), 2);
+  const skippedDir = await romDir();
+  const skipped = await withEnv(skippedDir, ['init', 'composite.gba', '--no-signatures', '--no-lock']);
+  assert.equal(skipped.code, ExitCode.ok, skipped.stderr);
+  assert.equal(skipped.stderr, '', 'no line and no W_LOCKFILE_DEFERRED: the user asked for it');
+  assert.equal(await runs(), 2, 'npm was not run');
+  assert.ok(!(await readdir(skippedDir)).includes('package-lock.json'));
 });
 
 test('parseModuleSize: 0x… or decimal, a positive multiple of 4 up to 32 MiB', () => {
@@ -250,4 +297,72 @@ test('init with no built signature file: W_SIGNATURES_ABSENT, a warning, and the
   assert.doesNotMatch(offToml, /from = /);
   const help = await run(off, ['init', '--help']);
   assert.match(help.stdout, /--no-signatures/);
+});
+
+test('a .gitignore that was there before init gets the patterns it lacks, so git never stages the ROM or the tree', async () => {
+  const dir = await romDir();
+  await writeFile(path.join(dir, '.gitignore'), 'node_modules/\n*.log');
+  const out = await run(dir, ['init', 'composite.gba', '--no-signatures', '--no-lock', '--json']);
+  assert.equal(out.code, ExitCode.ok, out.stdout);
+  const note = lines(out.stdout).find((l) => l['code'] === 'I_GITIGNORE_EXTENDED');
+  assert.equal(note?.['severity'], 'info');
+  assert.equal(note?.['path'], '.gitignore');
+  const text = await readFile(path.join(dir, '.gitignore'), 'utf8');
+  assert.ok(text.startsWith('node_modules/\n*.log\n\n# Added by romlift init: '), text);
+  const added = text.split('\n');
+  for (const pattern of ['baserom.gba', '*.gba', '.romlift/', '/asm/', '/modules.mk', 'build/', '*.o'])
+    assert.ok(added.includes(pattern), pattern);
+  assert.equal(added.filter((l) => l === 'node_modules/').length, 1, 'a pattern already there is not repeated');
+  // Run again in the project: nothing is missing any more, so the file is left alone and nothing is said.
+  const again = await run(dir, ['init', 'composite.gba', '--no-signatures', '--no-lock', '--json']);
+  assert.equal(again.code, ExitCode.ok, again.stdout);
+  assert.ok(!lines(again.stdout).some((l) => l['code'] === 'I_GITIGNORE_EXTENDED'));
+  assert.equal(await readFile(path.join(dir, '.gitignore'), 'utf8'), text);
+  // The scaffold's own file, written by init into a directory without one, is never extended.
+  const fresh = await romDir();
+  const plain = await run(fresh, ['init', 'composite.gba', '--no-signatures', '--no-lock', '--json']);
+  assert.ok(!lines(plain.stdout).some((l) => l['code'] === 'I_GITIGNORE_EXTENDED'));
+  assert.doesNotMatch(await readFile(path.join(fresh, '.gitignore'), 'utf8'), /Added by romlift init/);
+});
+
+test('an odd-sized ROM is refused up front as an input error (exit 1), not by a self-check at the end (exit 3)', async () => {
+  const dir = path.join(TMP, `odd-${fresh++}`);
+  await mkdir(dir);
+  const bytes = await readFile(COMPOSITE.rom);
+  await writeFile(path.join(dir, 'odd.gba'), bytes.subarray(0, bytes.length - 1));
+  const out = await run(dir, ['init', 'odd.gba', '--no-signatures', '--json']);
+  assert.equal(out.code, ExitCode.errors, out.stdout);
+  const records = lines(out.stdout);
+  assert.deepEqual(
+    records.map((l) => l['code'] ?? l['exitCode']),
+    ['E_ROM_NOT_GBA', 1],
+  );
+  assert.match(String(records[0]?.['message']), /an odd length/);
+  assert.deepEqual((await readdir(dir)).sort(), ['odd.gba']);
+});
+
+test('a signature file whose library or member name romlift.toml cannot hold is skipped by name; init does not crash', async () => {
+  const golden = JSON.parse(await readFile(path.join(SYNTHETIC_ROOT, 'library', 'signatures.golden.json'), 'utf8')) as {
+    library: string;
+    versions: { functions: { name: string }[] }[];
+  };
+  const badLibrary = path.join(TMP, `sig-lib-${fresh++}`);
+  await mkdir(badLibrary);
+  await writeFile(path.join(badLibrary, 'libfix-2001.json'), JSON.stringify({ ...golden, library: 'libfix-2001' }));
+  const badMember = path.join(TMP, `sig-member-${fresh++}`);
+  await mkdir(badMember);
+  const renamed = structuredClone(golden);
+  for (const version of renamed.versions) for (const f of version.functions) f.name = `${f.name} (copy)`;
+  await writeFile(path.join(badMember, 'libfix.json'), JSON.stringify(renamed));
+  for (const [signatures, what] of [
+    [badLibrary, /library: 'libfix-2001' is not a library name/],
+    [badMember, /name: '.* \(copy\)' is not an assembler symbol name/],
+  ] as const) {
+    const dir = await gameDir();
+    const out = await runWith(dir, ['init', 'game.gba', '--no-lock', '--json'], signatures);
+    assert.equal(out.code, ExitCode.ok, out.stdout);
+    const skipped = lines(out.stdout).find((l) => l['code'] === 'W_SIGNATURE_FILE_SKIPPED');
+    assert.match(String(skipped?.['message']), what);
+    assert.ok(parseConfig(await readFile(path.join(dir, 'romlift.toml'), 'utf8')).ok);
+  }
 });

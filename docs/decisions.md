@@ -6244,6 +6244,195 @@ clean and `bench regression` finds nothing.
   through files is enough for the commands that cost the most.
 - **Keeping `historical`** for a gate that no longer exists.
 
+## D128. Preparing the first npm release: what the release audit found, what was fixed, and what the owner still decides; 5 December 2026
+
+**Context.** romlift has no release yet: `package.json` is `private` at `0.0.0`, and the repository has been public
+since 21 November 2026. Before the first `npm publish` the owner had the tree audited as a stranger would meet it:
+the tarball, a fresh user's first run, the README and docs, the internal docs, the core, the shell and CLI, and the
+generated project. Each finding was then checked again by a second reader. 87 findings were confirmed: 8 blockers,
+24 major and 55 minor; 55 a change of code or text could settle, 20 that need the owner, and 12 about the
+project's guide page, which is not in this repository. The blockers were three facts seen from several sides: on a Node older than 24.2
+every command printed nothing and exited 0; the README, the templates and one diagnostic said romlift is not on npm;
+and the README was a development log with no usage documentation. This record covers the three steps that fixed the
+first kind, on the branch `release-prep`, and lists the second kind. No gate, threshold or budget changed, and
+`version` and `private` were left as they are.
+
+**Decision.**
+
+- **a. The bin is a launcher that refuses an old Node** (amending D68 b and D72). `package.json`'s `bin` is
+  `dist/cli/bin.js`: `src/cli/bin.ts`, a plain `#!/usr/bin/env node` file, calls `src/shell/launcher.ts`, which
+  refuses a Node below 24.7 with one line and exit 1, then runs `main.js` in a child Node under the heap cap. Before,
+  the bin was `main.js` behind `#!/usr/bin/env -S node --max-old-space-size=1024`: `import.meta.main` is undefined
+  before Node 24.2, so its entry block never ran, and `env -S` needs an `env` that splits its argument. Both files
+  keep to syntax an old Node parses. The cap stays 1,024 MiB (D72) and `ROMLIFT_MAX_OLD_SPACE_MIB` replaces it; a
+  command that is aborted, as V8 ends a process at its heap limit, prints how to raise it. `main.ts` keeps its first
+  line for a `main.js` executed directly, and refuses an old Node too.
+- **b. Packaging.** `npm run build` removes `dist/` first and emits nothing on a type error; `prepack` builds, and
+  strips the `source` export conditions from the packed manifest (`bench/tools/pack-manifest.ts`), which `postpack`
+  restores. `package.json` gains `keywords`, `homepage`, `bugs`, a `./package.json` export and `os: ["darwin",
+  "linux"]`. CI and `packed.yml` run the newest Node 24 and 24.7.0, the engines floor.
+- **c. The command line.** A usage error of a known command prints its message and a pointer to that command's
+  help, not the program's usage. With `--json` a usage error and an internal error print a diagnostic line (`E_USAGE`,
+  `E_INTERNAL`, the CLI's own `codes.ts`) and the summary, so every `--json` run ends in NDJSON. `help [command]`,
+  `-v`, an exit-codes line in the usage, `init --no-lock`, a progress line while npm is asked, and `explain` by name
+  or bare eight hex digits are new. `rename` says to run `generate` next.
+- **d. Input and config mistakes are named up front.** An odd-length ROM is `E_ROM_NOT_GBA`, not a failed self-check
+  (exit 1, not 3). An odd `size` on a function is `E_FUNCTION_MISALIGNED`. A `kind = "c"` module over the header or
+  the startup code is `E_MODULE_KIND_INVALID`. A signature file whose library or member name is not a legal name is
+  skipped by name (`W_SIGNATURE_FILE_SKIPPED`) instead of ending `init` with exit 70. `[build] name` edited after
+  `init` is `W_BUILD_NAME_IGNORED`: it is diagnosed, not honoured, because honouring it would rewrite write-once
+  files.
+- **e. Writes.** `init` appends the patterns a `.gitignore` that was already there lacks (`I_GITIGNORE_EXTENDED`),
+  so `git add .` cannot stage the ROM. `generate --out` never replaces a file it does not own (`E_PATH_NOT_OWNED`).
+  Write temporaries are deleted, and the scaffold's `.gitignore` ignores `.*.tmp`.
+- **f. The -O2 idiom reader accepts `ands t, x`** (amending D126). `levelIdiomAt` read only `movs t, #k; negs t, t;
+  ands x, t`; agbcc at -O2 writes either operand order. Checked on agbcc and old_agbcc output of a 24-function
+  sample (only -O2 votes at -O2, -O3 and -Os; none from -O0 or -O1 output) and on the objects of five tuning ROMs'
+  maps (1,065 objects: the new order occurs in 172, in none that also holds an -O1 vote). tmc was not checked. D126's
+  vote counts predate this and were not measured again.
+- **g. What a user reads stands on its own.** No diagnostic message, help text, generated file or template cites a
+  decision number, a phase, a review finding or a document the package does not ship, and none says romlift is not
+  published. romlift is described as the npm package (`npx romlift`, `npm install romlift`); `ROMLIFT_CLI` is the
+  way to run a source checkout, as `node <checkout>/dist/cli/bin.js`. Two tests hold this:
+  `test/unit/diagnostics/user-facing-text.test.ts` over the strings of `src/`, and
+  `test/unit/scaffold/render.test.ts` over every rendered scaffold file. The `meaning` strings of the code tables,
+  which no command prints, and the contributor docs still cite decisions.
+- **h. The generated project.** `setup.sh` checks the ROM before it fetches or builds agbcc, so its duties are now
+  (1) the toolchain, (2) the ROM, (3) agbcc, (4) romlift, (5) the tree; the tool check covers `make`, `git`, the host
+  compiler, binutils under the Makefile's `PREFIX`, and `node` at the engines floor with `npm` unless `ROMLIFT_CLI`
+  is set. It registers `tools/agbcc` as a submodule only when the project is the top of its repository. The scaffold
+  title is one printable line (`displayTitle`), the build name when the header's title is empty. `AGENTS.md` gains a
+  `romlift.toml` reference and no longer cites a header the project lacks; the README and `AGENTS.md` name every
+  file `init` writes, and say macOS, Linux and WSL 2.
+- **i. Workflows.** Every action of romlift's five workflows and of the generated `build.yml` is pinned to a commit
+  SHA with its version in a comment, with `permissions: contents: read` and no persisted checkout credentials. The
+  generated workflow has a `rom` job that checks for the `BASEROM_URL` secret and a `build` job that needs it:
+  without the secret the build is skipped and the run says "Not built", so a green check is not read as a match. Its
+  header says the URL must be private storage of the user's own dump.
+- **j. The README is a user's README**, since it is the page npmjs.com shows: what romlift is and is not, the
+  requirements and platforms, the quick start, the five commands, what a generated project contains, library
+  signatures as they behave today, the limitations, the ROM note, how to report a bug, and running from a source
+  checkout. Every `sh` block in it was run as written in bash and in zsh against the `far-jump` fixture, `npx
+  romlift` through a shim since the package is not on the registry. The phase history that was its Status section
+  is `docs/history.md`, unchanged.
+- **k. Three user references under `docs/`**: `cli.md` (each command's options, the environment variables, the exit
+  codes, the `--json` lines), `romlift-toml.md` (every key the schema accepts and how `compiler` and `cflags` are
+  inferred) and `diagnostics.md` (every code, what it means and what to do).
+  `test/unit/diagnostics/reference.test.ts` holds the last equal to the codes the `codes.ts` files define, severity
+  included. They are linked from the README and are not in the tarball: `files` stays `dist/` and `templates/`, and
+  no message points at a document.
+- **l. Contributor docs follow the code.** `AGENTS.md` no longer says there is no formatter (D119), and has the
+  launcher, the heap variable, the CI matrix and a section on what a user reads. `signatures/index.md` no longer
+  names `romlift signatures build` (D108) or says the specs ship. Four stale rows of architecture.md are corrected
+  (§13 `g1.runtime-deps`, the §2 tree's exports, the file of the sig rules in §4.1, §8.5's commands and scripts).
+  The owner's home directory in eight documents is `<bench-root>`, a path text change only.
+  `CHANGELOG.md` starts with an "Unreleased" entry for the first release.
+
+**Measured after it** (5 December 2026, on the owner's machine, macOS, Node 24.15). `npm test`: 2,874 pass, 0
+fail; `npm run lint`, `npm run format:check` and `npm run typecheck` clean. The packed tarball installed into a
+scratch project built the `far-jump` fixture to its SHA-1 (step 1). A project nested in another repository and one
+at its own repository root both built to their SHA-1 from the real agbcc (step 2). The README's blocks: a fresh
+clone, `npm ci` and `npm run build`; `init`, `./setup.sh` and `make` ending `rlfx.gba: OK`; `generate --dry-run`,
+`update --write`, `rename`, `generate` and `explain` by address and by name, in bash and in zsh (step 3). The
+refusal of an old Node was seen on Node 14.20, 16.20.2, 18.20.4, 20.12.1 and 22.12.0.
+
+The job's last step then ran the real tier once, on the same machine, and committed `bench/results.json` at
+`c08ca5a6`. `npm run corpus`: 100% round-trip. `npm run bench -- run --scaffold` (213 s): every tuning ROM links
+to its SHA-1 with both printers and builds as a user builds it (`init`, `./setup.sh`, `make`); no count of any row
+moved against the artifact of D127 (entries, extents, signatures placements, objdiff differences, readability),
+both sealed ROMs pass, and only the tree digests, the source digest and the memory figures changed (32 MiB synthetic
+ROM under the 1,024 MiB cap: `init` peak RSS 1,130 MiB, `generate` 1,007 MiB). `npm run bench -- gates --require 6
+--tier real`: 24 of 24 gates pass in 1,805 s (`g2.speed` at calibration ratio 1.009, load average about 2 to 4).
+The `ands t, x` order (f) moved one figure of `g6.build-flags`: tmc, which step 1 could not check, now has 1 object
+whose level votes are mixed (0 before); the objects and `init` modules given flags are the same on all six ROMs
+(tmc 1 object, 0 of 53 modules), so no inferred flag changed. Which tmc object it is was not looked up. `bench
+provenance` and `bench stale-check` accept the artifact, and `bench regression` finds none against `e4cadd7d`. The same step packed the
+tarball (715 files), installed it into an empty directory and ran the README's quick start on the `far-jump`
+fixture from the installed bin, to `rlfx.gba: OK`, with `ROMLIFT_CLI` set for `./setup.sh` because the registry
+answers 404 for `romlift`; without it `init` defers the lock (`W_LOCKFILE_DEFERRED`) and `./setup.sh` stops at its
+npm duty with npm's own message.
+
+**Not verified.**
+
+- Node 24.7.0 itself, the engines floor, was not run locally (the oldest local Node 24 is 24.13). Its first run was
+  the CI matrix of pull request 26, where `ci.yml` (`npm test`, the ci-tier gates) and `packed.yml` (the installed
+  tarball through `init`, `./setup.sh` and `make`) pass on it.
+- The generated `build.yml` has not run on GitHub. romlift's own five pinned workflows have: all seven jobs of pull
+  request 26 pass.
+- The npm path of a generated project (`init`'s lock step, `setup.sh`'s `npm ci`, a bare `npx romlift generate`)
+  has never run against a registry that holds romlift: every end-to-end run so far sets `ROMLIFT_CLI` or installs a
+  local tarball (`g4.packed-e2e`).
+- No run on Linux was made in these steps, and none on Windows or WSL at any time.
+
+**Open owner decisions before the release.** The audit's findings that code cannot settle. Facts as found; no legal
+conclusion is drawn here.
+
+1. **The version and the `private` flag.** `package.json` has `"version": "0.0.0"` and `"private": true`. `init`
+   writes the package's version as an exact pin into each project's `package.json`, so the first released version
+   is what every new project installs, and the projects made so far pin `0.0.0`.
+2. **The npm name.** `npm view romlift` returned E404 at the audit: the name is not registered. The public README
+   and every generated project install `romlift` by that name.
+3. **Whether library signatures ship** (D40). The tarball holds no signature file and no spec, so an installed
+   romlift names no library and prints `W_SIGNATURES_ABSENT`. Built files hold masked bytes of library code read
+   from commercial ROMs; building them needs six reference checkouts with their ROMs. D40's alternatives stand:
+   ship nothing, ship the built files, or ship hashed windows. The README describes today's behaviour and announces
+   none of them.
+4. **The release procedure.** No workflow has a tag or release trigger or an `npm publish` step, there is no
+   version tag, and no run of the default install path against a registry (see "Not verified"). `prepack` now
+   builds, so a manual publish cannot ship a stale `dist/`. A prerelease under a dist-tag other than `latest` would
+   exercise that path before `latest` exists.
+5. **The public `docs/` process log.** `docs/` holds about 19,000 lines of plan, phase records, reviews and
+   decisions. They link an artifact outside readers cannot open, name files and a project that are not public, and
+   describe a private proof of concept. This step moved the README's log into `docs/history.md` and changed nothing
+   else there.
+6. **The personal email in the commit history.** The audit counted 1,170 commits under the owner's personal
+   address and 24 under GitHub's noreply address. The repository is already public.
+7. **The provenance of `templates/include/gba/io_reg.h`.** 222 of its 236 macro names also appear in
+   pret/pokeemerald's header, and it follows that header's conventions. D106 d records that the scaffold writes
+   these headers, not where their content came from. Whether text was copied was not established. The file ships in
+   the tarball under romlift's MIT licence.
+8. **Third-party symbol names in bench data and specs.** `bench/baseline/`, `bench/results.json`, the datasets and
+   `signatures/specs/` name symbols, object paths and commits of the reference decompilations (pret, SAT-R,
+   zeldaret, MokhaLeee, testyourmine). No ROM bytes are present, and none of it is in the tarball.
+9. **The agbcc fork.** Every generated project fetches `https://github.com/macabeus/agbcc.git` at one pinned commit
+   (`templates/agbcc.json`). GitHub reports it as a fork of pret/agbcc with no licence file detected. A project
+   already made breaks at `setup.sh` if that commit stops being reachable; `AGBCC_URL` names a mirror.
+10. **The `./internal` export and the library API.** `package.json` exports `.`, `./node` and `./internal`, and the
+    tarball carries modules only the bench reaches (the corpus harness, the signature builder). No user document
+    describes the API or says whether it is stable; the README describes the CLI only.
+11. **The proof of concept behind the real tier.** `bench doctor-real` and part of `npm run test:local` need the
+    checkout `ROMLIFT_POC` names, which has no remote. Since D127 no gate and no `bench run` reads a PoC dump, but an
+    outside contributor cannot pass `doctor-real`.
+
+Two findings of that kind were settled as the job's instructions directed, and stay the owner's to reverse: the
+platform statement with `os: ["darwin", "linux"]` (b, h, j), and the generated workflow's ROM secret (i).
+
+**Consequences.**
+
+- An unsupported Node, an unusable command line and a bug each end in a message and a non-zero exit, in text and in
+  NDJSON.
+- A change a user can see now touches more than the code: the README, one of the three references, the changelog,
+  and for a new code a row of `diagnostics.md`, which a test demands.
+- One more Node start per command (the launcher's child).
+- The generated tree's bytes changed (comment tags in `modules.mk`), as did the scaffold's, so every tree and
+  source digest of `bench/results.json` was regenerated by the job's last step. More small -O2 modules can reach
+  the vote minimum (f); no row of the real tier moved, and one tmc object's votes became mixed (see "Measured after
+  it").
+- Projects made before this keep their old write-once files: no romlift command rewrites them.
+
+**Rejected.**
+
+- **Shipping the three references in the tarball** so that a message could point at them. No message points at a
+  document (g), and the README's links resolve on GitHub and on npmjs.com.
+- **Generating `diagnostics.md` from the code tables.** A table's `meaning` is written for contributors and cites
+  files and decisions; a user's row says what to do. The test holds the two sets equal instead.
+- **Honouring a `[build] name` edited after `init`** (d): it would rewrite files `init` wrote once.
+- **Editing `bench/baseline/poc-2026-10-16.json`**, which holds the owner's home directory as `benchRoot`: it is the
+  proof of concept's frozen baseline, pinned by content (D11, D50).
+- **Rewriting the phase records** beyond the path text: they are history.
+- **Announcing a decision on signatures, the version or the API in the README.** It states what the package does
+  today.
+
 ## Review findings index
 
 The findings of the four adversarial reviews of the architecture (17 October 2026) are indexed, one row per

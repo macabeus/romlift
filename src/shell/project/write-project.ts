@@ -18,7 +18,7 @@ import {
   reconciledTextsOf,
 } from '../../core/workflow/generate.ts';
 import type { GenerateResult } from '../../core/workflow/generate.ts';
-import { replacedProblems } from '../../core/workflow/init.ts';
+import { GITIGNORE_PATH, gitignoreAddition, replacedProblems } from '../../core/workflow/init.ts';
 import type { InitFile } from '../../core/workflow/types.ts';
 import { planWrites } from '../../core/write-plan/plan-writes.ts';
 import { planChangesNothing, projectPlanInputs } from '../../core/write-plan/project-plan.ts';
@@ -28,7 +28,7 @@ import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Rom } from '../../foundation/rom/rom.ts';
 import { ShellCodes } from '../codes.ts';
 import { saveConfig } from '../config/save.ts';
-import { errorReason } from '../fs.ts';
+import { atomicWrite, errorReason, readTextIfPresent } from '../fs.ts';
 import { sha1Of } from '../hash.ts';
 import { applyWrites } from './apply-writes.ts';
 import { readExecutables } from './disk-state.ts';
@@ -40,6 +40,11 @@ import { restoreCaseRenames } from './spelling.ts';
 export interface TreeWrite {
   readonly plan: WritePlan;
   readonly applied: boolean;
+  /**
+   * When the apply step stopped part-way: how many of the plan's changing ops (every op but a keep, in plan order)
+   * it had applied. Absent when the plan was applied whole or not applied at all.
+   */
+  readonly appliedOps?: number;
   readonly diagnostics: readonly Diagnostic[];
 }
 
@@ -114,13 +119,22 @@ export async function planAndApply(
       (text) => sha1Of(text),
       romlift,
       retainedPrefixes(source.result.model),
+      source.target === 'out',
     ),
   );
   const errors = plan.diagnostics.some((d) => d.severity === 'error');
   if (dryRun || errors || planChangesNothing(plan, state.value))
     return { ok: true, value: { plan, applied: false, diagnostics: plan.diagnostics } };
   const applied = await applyWrites(dir, plan);
-  return { ok: true, value: { plan, applied: applied.ok, diagnostics: [...plan.diagnostics, ...applied.diagnostics] } };
+  return {
+    ok: true,
+    value: {
+      plan,
+      applied: applied.ok,
+      ...(applied.ok ? {} : { appliedOps: applied.applied }),
+      diagnostics: [...plan.diagnostics, ...applied.diagnostics],
+    },
+  };
 }
 
 /** `fn` under the project lock of `dir`, its outcome flattened: the lock's own diagnostics (W_STALE_LOCK) first. */
@@ -195,6 +209,31 @@ async function writeInitFiles(dir: string, files: InitFiles): Promise<Diagnostic
 }
 
 /**
+ * A .gitignore that was in `dir` before init (the scaffold's is written only when absent) gets the scaffold's patterns
+ * it lacks appended (core/workflow/init.ts gitignoreAddition decides), with I_GITIGNORE_EXTENDED; one that lacks none,
+ * the scaffold's own included, is left alone. An E_IO_READ or E_IO_WRITE when it cannot be read or written.
+ */
+async function extendGitignore(dir: string, scaffold: readonly FileEntry[]): Promise<Diagnostic | undefined> {
+  const wanted = scaffold.find((entry) => entry.path === GITIGNORE_PATH);
+  if (wanted === undefined || wanted.ownership !== 'scaffold') return undefined;
+  const file = join(dir, GITIGNORE_PATH);
+  const existing = await readTextIfPresent(file);
+  if (!existing.ok) return existing.diagnostic;
+  if (existing.value === undefined) return undefined;
+  const addition = gitignoreAddition(existing.value, wanted.text);
+  if (addition === undefined) return undefined;
+  const written = await atomicWrite(file, existing.value + addition.text);
+  if (!written.ok) return written.diagnostic;
+  const count = addition.missing.length;
+  return diagnostic(
+    ShellCodes,
+    'I_GITIGNORE_EXTENDED',
+    `${GITIGNORE_PATH} was here before init, which appended ${count} pattern${count === 1 ? '' : 's'} it lacked (the ROM, what make builds and the generated files), so \`git add .\` does not stage them`,
+    { path: GITIGNORE_PATH },
+  );
+}
+
+/**
  * `init`'s write: a tree write, or a failure, `refused` when init's directory check refused it before anything was
  * written (one of init's own files differs from what init writes, or its digest could not be read), so the command
  * prints only that refusal.
@@ -214,7 +253,8 @@ function initDigests(files: InitFiles, rom: Rom): ReadonlyMap<string, string> {
  * replacedProblems decides, E_DIR_NOT_EMPTY), read under the lock so a file changed since the command looked cannot
  * be kept beside a tree made from another config (D77 j; computed here since fix round 3, so the check cannot be
  * skipped, D78 f); then its own files (writeInitFiles, the same set), then the tree and the scaffold (planAndApply
- * with `source.extra` the scaffold; setup.sh is written executable).
+ * with `source.extra` the scaffold; setup.sh is written executable), then the patterns a .gitignore that was already
+ * there lacks (extendGitignore).
  */
 export async function writeInitProject(
   dir: string,
@@ -242,7 +282,12 @@ export async function writeInitProject(
     }
     const failed = await writeInitFiles(dir, files);
     if (failed !== undefined) return { ok: false, diagnostics: [failed] };
-    return planAndApply(dir, source, romlift, false);
+    const tree = await planAndApply(dir, source, romlift, false);
+    if (!tree.ok || tree.value.diagnostics.some((d) => d.severity === 'error')) return tree;
+    const ignore = await extendGitignore(dir, source.extra ?? []);
+    return ignore === undefined
+      ? tree
+      : { ok: true, value: { ...tree.value, diagnostics: [...tree.value.diagnostics, ignore] } };
   });
   return outcome.ok ? outcome : { ok: false, refused, diagnostics: outcome.diagnostics };
 }

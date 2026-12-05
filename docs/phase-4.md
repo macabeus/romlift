@@ -3,8 +3,8 @@
 The record of phase 4 (roadmap "Phase 4", architecture §2.1, §3.4, §6.3 to §6.6, §13, D20, D21, D23, D47, D49, D51,
 D62 to D90). It is kept by the phase lead: the components as they merge, every deviation from the roadmap, the owner
 questions, the known limitations, the measured numbers and the closing gate. Every number is measured on the owner's
-machine with `ROMLIFT_BENCH_ROOT=/Users/macabeus/ApenasMeu/decompiler` and
-`ROMLIFT_POC=/Users/macabeus/ApenasMeu/decompiler/romlift-poc`. The tuning set is six ROMs (fe7j, klonoa, pokeemerald,
+machine with `ROMLIFT_BENCH_ROOT=<bench-root>` and
+`ROMLIFT_POC=<bench-root>/romlift-poc`. The tuning set is six ROMs (fe7j, klonoa, pokeemerald,
 sa2, sa3, tmc; D60), and every phase-4 threshold applies to all six (D74 j); the held-out ROMs (pokefirered, pokeruby)
 run sealed and report counts only (D25).
 
@@ -164,7 +164,7 @@ members beyond the roadmap's names: `GeneratePlan` is a union, `ProjectInputs.pr
 `*src/<m>.o` where architecture §6.6 wrote `src/<m>.o` (D74 f); the `core/verify` edge (D74 g). Every phase-4 threshold
 reads "five tuning ROMs" as the six of D60 (D74 j). The component branches are `phase-4-<component>`, flat, because Git
 cannot hold `phase-4/<component>` beside `phase-4` (D56 h); the lead's worktree is
-`/Users/macabeus/ApenasMeu/decompiler/romlift-wt/phase-4-p4-lead`.
+`<bench-root>/romlift-wt/phase-4-p4-lead`.
 
 The closing runs before the owner's answers (at `a4c753e` and fix round 1's) deviate from roadmap "Phase 4 exit" and
 AGENTS.md in five ways, each by the orchestrator's plan or forced by a fact (the landing run after the answers ran in a

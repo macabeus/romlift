@@ -10,6 +10,11 @@ export const ModelCodes = defineCodes({
     meaning:
       'a module starts where no legal border is (core/layout/borders.ts); the message names the nearest legal borders',
   },
+  E_MODULE_KIND_INVALID: {
+    severity: 'error',
+    meaning:
+      'a kind = "c" module holds the cartridge header or the startup code, which no C file defines; such a module is kind = "asm"',
+  },
   E_MODULE_ORDER: { severity: 'error', meaning: 'the module starts do not increase from the ROM base' },
   E_ENTRY_POINT_OUTSIDE: {
     severity: 'error',

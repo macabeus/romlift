@@ -41,7 +41,9 @@ test("a registry failure is W_LOCKFILE_DEFERRED, a warning quoting npm's error l
     'e404',
     'echo "npm error code E404" >&2; echo "npm error 404 Not Found - GET https://registry.npmjs.org/romlift" >&2; echo "npm error A complete log" >&2; exit 1',
   );
-  const result = await writePackageLock(DIR, { env: { PATH: bin } });
+  let started = 0;
+  const result = await writePackageLock(DIR, { env: { PATH: bin }, onStart: () => started++ });
+  assert.equal(started, 1, 'onStart is called once, before npm runs');
   assert.equal(result.ok, false);
   assert.ok(!result.ok);
   assert.equal(result.diagnostic.code, 'W_LOCKFILE_DEFERRED');
@@ -49,19 +51,23 @@ test("a registry failure is W_LOCKFILE_DEFERRED, a warning quoting npm's error l
   assert.equal(result.diagnostic.path, 'package-lock.json');
   assert.match(
     result.diagnostic.message,
-    /exited 1 \(npm error code E404; npm error 404 Not Found - GET https:\/\/registry\.npmjs\.org\/romlift\); setup\.sh writes it on its first run that installs romlift with npm, and none does while ROMLIFT_CLI is set \(romlift is not on the npm registry until it is published\)$/,
+    /exited 1 \(npm error code E404; npm error 404 Not Found - GET https:\/\/registry\.npmjs\.org\/romlift\); \.\/setup\.sh writes it on its first run that installs romlift with npm$/,
   );
 });
 
 test('with ROMLIFT_CLI set, npm is not run and the lock is deferred saying so (final-review clean-clone-5)', async () => {
   const bin = await stubNpm('never', 'echo ran > "$0.ran"; exit 0');
-  const result = await writePackageLock(DIR, { env: { PATH: bin, ROMLIFT_CLI: 'node /romlift/dist/cli/main.js' } });
+  const result = await writePackageLock(DIR, {
+    env: { PATH: bin, ROMLIFT_CLI: 'node /romlift/dist/cli/bin.js' },
+    onStart: () => assert.fail('npm is not started, so onStart is not called'),
+  });
   assert.ok(!result.ok);
   assert.equal(result.diagnostic.code, 'W_LOCKFILE_DEFERRED');
   assert.match(
     result.diagnostic.message,
-    /^package-lock\.json not written: ROMLIFT_CLI is set, so npm was not asked; /,
+    /^package-lock\.json not written: ROMLIFT_CLI is set, so romlift is not installed with npm and npm was not asked; /,
   );
+  assert.doesNotMatch(result.diagnostic.message, /publish|registry/);
 });
 
 test('npm missing from the PATH, an npm that cannot start and the time limit are each deferred', async () => {

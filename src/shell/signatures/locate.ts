@@ -21,11 +21,11 @@ import type { IoResult } from '../fs.ts';
 export const SIGNATURES_ENV = 'ROMLIFT_SIGNATURES';
 
 /**
- * How a user gets signature files, which W_SIGNATURES_ABSENT ends with (final-review clean-clone-2, end-to-end-user-2):
- * none is shipped (D40), and building one needs a romlift source checkout and the reference decomp checkouts.
+ * What a user can do about W_SIGNATURES_ABSENT, which ends with it (final-review clean-clone-2, end-to-end-user-2):
+ * name a directory of signature files, or turn the signature layer off. Short, and nothing a user of the installed
+ * package cannot do: how the files are built is the repository's documentation, not a diagnostic's.
  */
-export const SIGNATURES_HOWTO =
-  `signature files are not shipped (D40): build them in a romlift source checkout with \`npm run signatures -- build signatures/specs/<library>.json\`, which needs each spec's reference decomp checkouts (ROM, ELF and map) under ROMLIFT_BENCH_ROOT (docs/benchmark-roms.md), or set ${SIGNATURES_ENV} to a directory of built files`;
+export const SIGNATURES_HOWTO = `To name them, set ${SIGNATURES_ENV} to a directory of signature files; to turn this notice off, use \`init --no-signatures\` or \`[signatures] enabled = false\` in romlift.toml`;
 
 export interface LocateSignaturesOptions {
   /** The package whose `signatures/` directory is the default. */
@@ -93,7 +93,7 @@ export async function locateSignatures(options: LocateSignaturesOptions): Promis
  */
 export function signaturesAbsent(located: LocatedSignatures): Diagnostic | undefined {
   if (located.files.length > 0) return undefined;
-  return diagnostic(ShellCodes, 'W_SIGNATURES_ABSENT', `no built signature file in ${located.dir}, so no library is named; ${SIGNATURES_HOWTO}`, { path: located.dir });
+  return diagnostic(ShellCodes, 'W_SIGNATURES_ABSENT', `no signature file in this directory, so libraries (m4a, libgcc, …) are not named; the project builds the same without them. ${SIGNATURES_HOWTO}`, { path: located.dir });
 }
 
 /** The files a command uses and the notes on them (the locator's, then W_SIGNATURES_ABSENT when it found none). */

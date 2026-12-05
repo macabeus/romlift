@@ -3,8 +3,11 @@
 // anything or running a script. It runs with stdin closed and a time limit. When npm is missing, the registry cannot
 // be reached (offline, a mirror down, a version not published), npm fails or the limit passes, the lock is deferred:
 // W_LOCKFILE_DEFERRED, and setup.sh writes it on its first run that installs romlift with npm (`npm install` while no
-// lock exists); with ROMLIFT_CLI set npm is not run at all, since setup.sh then installs nothing. Mechanical: it
-// runs npm and reports; it never decides what the lock holds.
+// lock exists); with ROMLIFT_CLI set npm is not run at all, since setup.sh then installs nothing. `onStart` is called
+// just before npm runs, so the command can say that it is waiting on the registry. While npm runs, a SIGINT, SIGTERM
+// or SIGHUP sent to romlift kills npm's process group first (npm is detached, so the terminal's signal does not reach
+// it), then ends romlift as the signal would have. Mechanical: it runs npm and reports; it never decides what the
+// lock holds.
 import { spawn } from 'node:child_process';
 
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -37,6 +40,8 @@ export interface NpmLockOptions {
   readonly npm?: string;
   /** Default NPM_LOCK_TIME_LIMIT_MS. */
   readonly timeoutMs?: number;
+  /** Called once, just before npm is started (not when the step is deferred without running it). */
+  readonly onStart?: () => void;
 }
 
 /** The lock written, or why not (W_LOCKFILE_DEFERRED). */
@@ -48,7 +53,7 @@ function deferred(message: string): NpmLockResult {
     diagnostic: diagnostic(
       ShellCodes,
       'W_LOCKFILE_DEFERRED',
-      `package-lock.json not written: ${message}; setup.sh writes it on its first run that installs romlift with npm, and none does while ROMLIFT_CLI is set (romlift is not on the npm registry until it is published)`,
+      `package-lock.json not written: ${message}; ./setup.sh writes it on its first run that installs romlift with npm`,
       { path: 'package-lock.json' },
     ),
   };
@@ -82,6 +87,9 @@ function killGroup(pid: number | undefined): void {
   }
 }
 
+/** The signals that end a run from outside; while npm runs they must end npm too. */
+const INTERRUPTS: readonly NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+
 function runNpm(
   npm: string,
   cwd: string,
@@ -95,7 +103,14 @@ function runNpm(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      for (const signal of INTERRUPTS) process.removeListener(signal, interrupted);
       resolve(run);
+    };
+    // npm runs in its own process group, so a signal to romlift's does not reach it: kill it, then die on the signal.
+    const interrupted = (signal: NodeJS.Signals): void => {
+      killGroup(child.pid);
+      for (const name of INTERRUPTS) process.removeListener(name, interrupted);
+      process.kill(process.pid, signal);
     };
     // Its own process group, so the time limit kills the scripts and fetchers npm started too.
     const child = spawn(npm, [...NPM_LOCK_ARGS], {
@@ -107,6 +122,7 @@ function runNpm(
     const keep = (chunk: Buffer): void => {
       if (output.length < OUTPUT_KEPT) output += chunk.toString('utf8');
     };
+    for (const signal of INTERRUPTS) process.on(signal, interrupted);
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);
     const timer = setTimeout(() => {
@@ -124,10 +140,12 @@ export async function writePackageLock(dir: string, options: NpmLockOptions = {}
   // final-review clean-clone-5, end-to-end-user-13: with ROMLIFT_CLI set romlift runs from a checkout, so the registry
   // is not asked for a package it does not hold.
   const cli = env['ROMLIFT_CLI'];
-  if (cli !== undefined && cli !== '') return deferred('ROMLIFT_CLI is set, so npm was not asked');
+  if (cli !== undefined && cli !== '')
+    return deferred('ROMLIFT_CLI is set, so romlift is not installed with npm and npm was not asked');
   const npm = options.npm ?? findExecutable('npm', env);
   if (npm === undefined) return deferred('npm is not on the PATH');
   const timeoutMs = options.timeoutMs ?? NPM_LOCK_TIME_LIMIT_MS;
+  options.onStart?.();
   const run = await runNpm(npm, dir, env, timeoutMs);
   if (run.kind === 'failed') return deferred(`npm did not start (${run.reason})`);
   if (run.timedOut) return deferred(`npm ${NPM_LOCK_ARGS.join(' ')} took longer than ${timeoutMs} ms`);

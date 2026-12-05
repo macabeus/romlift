@@ -3,8 +3,8 @@
 The record of phase 6 (roadmap "Phase 6", architecture §2.1, §6.6 to §6.8, §7, §8.4, §13, D9, D21, D24, D31, D32, D34,
 D35, D40, D46, D68 a, D76 g, D91 to D93). It is kept by the phase lead: the components as they merge, every deviation
 from the roadmap, the owner questions, the known limitations, the measured numbers and the closing gate. Every number
-is measured on the owner's machine with `ROMLIFT_BENCH_ROOT=/Users/macabeus/ApenasMeu/decompiler` and
-`ROMLIFT_POC=/Users/macabeus/ApenasMeu/decompiler/romlift-poc`. The tuning set is six ROMs (fe7j, klonoa, pokeemerald,
+is measured on the owner's machine with `ROMLIFT_BENCH_ROOT=<bench-root>` and
+`ROMLIFT_POC=<bench-root>/romlift-poc`. The tuning set is six ROMs (fe7j, klonoa, pokeemerald,
 sa2, sa3, tmc; D60), and every phase-6 threshold applies to all six; the held-out ROMs (pokefirered, pokeruby) run sealed
 and report counts only (D25).
 
@@ -787,8 +787,8 @@ npm run bench -- provenance
 Then the phase pull request: `ci.yml`, `printer.yml`, `provenance.yml`, `fixtures.yml` and `packed.yml` must run, or,
 if GitHub refuses to start them, the checks they run are run locally (the owner's landing answer, D103). Runs 1 to 4
 did not pass the list, so no pull request was opened; runs 5, 6 and 7 pass it. This is the orchestrator's list (roadmap "Phase
-6 exit" now reads the same); the owner's answers of 25 October 2026 changed none of its commands. Every run used `ROMLIFT_BENCH_ROOT=/Users/macabeus/ApenasMeu/decompiler`,
-`ROMLIFT_POC=/Users/macabeus/ApenasMeu/decompiler/romlift-poc` and a fresh worktree with `bench/.local/poc` and
+6 exit" now reads the same); the owner's answers of 25 October 2026 changed none of its commands. Every run used `ROMLIFT_BENCH_ROOT=<bench-root>`,
+`ROMLIFT_POC=<bench-root>/romlift-poc` and a fresh worktree with `bench/.local/poc` and
 `bench/.local/agbcc` copied in.
 
 ### Run 1 (`87bfced`, worktree `romlift-wt/phase-6-closing`)

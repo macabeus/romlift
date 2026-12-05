@@ -7,9 +7,10 @@
 // `parseSignatureSpec` validates with zod, like parseSignatureFile (D95 d), refuses unknown keys and never throws.
 import { z } from 'zod';
 
+import { SYMBOL_NAME_RULE, isSymbolName } from '../../foundation/asm/dialect.ts';
 import { compareCodeUnits } from '../../foundation/util/sorted.ts';
 import { firstIssue } from './issues.ts';
-import { isMemberId, libraryBuildSchema } from './schema.ts';
+import { LIBRARY_NAME_RULE, isLibraryName, isMemberId, libraryBuildSchema } from './schema.ts';
 import type { LibraryBuild, MemberId } from './schema.ts';
 import { anyText, exactObject, listOf, nonEmptyText } from './zod-helpers.ts';
 
@@ -42,14 +43,6 @@ export interface SignatureSpec {
 
 export type SignatureSpecParse = { readonly ok: true; readonly value: SignatureSpec } | { readonly ok: false; readonly error: string };
 
-/** What a library name is: it names the built file `signatures/<library>.json`. */
-const LIBRARY_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
-
-/** Whether `name` can be a library's name (LIBRARY_NAME): one file name, no path. */
-export function isLibraryName(name: string): boolean {
-  return LIBRARY_NAME.test(name);
-}
-
 const referenceSchema = exactObject({
   dataset: nonEmptyText,
   objects: listOf(nonEmptyText).min(1, { error: 'names no object' }),
@@ -65,7 +58,7 @@ const versionSchema = exactObject({
 });
 
 const reviewedSchema = z
-  .record(z.string(), exactObject({ name: nonEmptyText, reason: nonEmptyText }), { error: 'must be an object' })
+  .record(z.string(), exactObject({ name: nonEmptyText.refine(isSymbolName, { error: (issue) => `'${String(issue.input)}' is not an assembler symbol name (${SYMBOL_NAME_RULE})` }), reason: nonEmptyText }), { error: 'must be an object' })
   .superRefine((names, ctx) => {
     for (const key of Object.keys(names)) if (!isMemberId(key)) ctx.addIssue({ code: 'custom', path: [key], message: `'${key}' is not a member id (<symbol>@<object>.o)` });
   })
@@ -78,7 +71,7 @@ const reviewedSchema = z
     return out;
   });
 
-const specSchema = exactObject({ library: nonEmptyText.refine(isLibraryName, { error: (issue) => `'${String(issue.input)}' is no file name (letters, digits, '_', '.' and '-', not starting with '.' or '-')` }), versions: listOf(versionSchema).min(1, { error: 'names no version' }), reviewedNames: reviewedSchema });
+const specSchema = exactObject({ library: nonEmptyText.refine(isLibraryName, { error: (issue) => `'${String(issue.input)}' is not a library name (${LIBRARY_NAME_RULE})` }), versions: listOf(versionSchema).min(1, { error: 'names no version' }), reviewedNames: reviewedSchema });
 
 /** Decodes a parsed spec (JSON.parse output); the refusal names the member at fault. Never throws. */
 export function parseSignatureSpec(json: unknown): SignatureSpecParse {

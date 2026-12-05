@@ -3,6 +3,22 @@
   "version": "0.0.0",
   "private": true,
   "description": "Turns a GBA ROM into a matching-decompilation project that rebuilds it byte for byte",
+  "keywords": [
+    "gba",
+    "game-boy-advance",
+    "decompilation",
+    "decomp",
+    "matching-decompilation",
+    "disassembler",
+    "agbcc",
+    "arm",
+    "thumb",
+    "rom"
+  ],
+  "homepage": "https://github.com/macabeus/romlift#readme",
+  "bugs": {
+    "url": "https://github.com/macabeus/romlift/issues"
+  },
   "license": "MIT",
   "author": "Bruno Macabeus",
   "repository": {
@@ -13,8 +29,12 @@
   "engines": {
     "node": ">=24.7"
   },
+  "os": [
+    "darwin",
+    "linux"
+  ],
   "bin": {
-    "romlift": "./dist/cli/main.js"
+    "romlift": "./dist/cli/bin.js"
   },
   "exports": {
     ".": {
@@ -28,7 +48,8 @@
     "./internal": {
       "source": "./src/internal.ts",
       "default": "./dist/internal.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist/",
@@ -48,7 +69,10 @@
     "fixtures": "node --conditions=source bench/tools/fixtures.ts",
     "signatures": "node --conditions=source bench/tools/signatures.ts",
     "toolchain": "node --conditions=source bench/tools/toolchain.ts",
-    "build": "tsc -p tsconfig.build.json"
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prepack": "npm run build && node bench/tools/pack-manifest.ts strip",
+    "postpack": "node bench/tools/pack-manifest.ts restore"
   },
   "dependencies": {
     "@match-kit/decomp-yaml": "^0.1.0",

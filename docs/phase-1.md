@@ -9,8 +9,8 @@ at `9f6dd96` (the section "The closing gate"). Every
 number here was measured on the owner's machine (macOS, Node 24.15.0, binutils 2.45.1 from Arm's
 ArmGNUToolchain 15.3.Rel1 bundle in `/Applications/ArmGNUToolchain/15.3.rel1`, linked into
 `/opt/homebrew/bin`; not Homebrew's `arm-none-eabi-binutils` formula) with
-`ROMLIFT_BENCH_ROOT=/Users/macabeus/ApenasMeu/decompiler` and
-`ROMLIFT_POC=/Users/macabeus/ApenasMeu/decompiler/romlift-poc`. Only the five tuning ROMs were read;
+`ROMLIFT_BENCH_ROOT=<bench-root>` and
+`ROMLIFT_POC=<bench-root>/romlift-poc`. Only the five tuning ROMs were read;
 the held-out checkouts were not opened.
 
 **Verdict.** Phase 1 passes its gate. All fourteen commands of the closing gate exit 0 at `9f6dd96`;
@@ -137,9 +137,9 @@ the waves merged them.
 
 ## The closing gate
 
-Run from `/Users/macabeus/ApenasMeu/decompiler/romlift` on branch `phase-1` at `9f6dd96` (clean tree,
+Run from `<bench-root>/romlift` on branch `phase-1` at `9f6dd96` (clean tree,
 after review round 2), in this order; `$ENV` stands for
-`ROMLIFT_BENCH_ROOT=/Users/macabeus/ApenasMeu/decompiler ROMLIFT_POC=/Users/macabeus/ApenasMeu/decompiler/romlift-poc`.
+`ROMLIFT_BENCH_ROOT=<bench-root> ROMLIFT_POC=<bench-root>/romlift-poc`.
 
 | # | Command | Exit | Time | Output summary |
 | ---: | --- | ---: | ---: | --- |

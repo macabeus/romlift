@@ -22,7 +22,7 @@ import type { Item } from '../../api/model.ts';
 import type { RuleMeta, TrailEvent, TrailKind } from '../../api/profile.ts';
 import { hexAddr, parseHexAddr } from '../../api/rom.ts';
 import type { Addr, Diagnostic } from '../../api/rom.ts';
-import { explainOutcome, explainProject } from '../../core/workflow/explain.ts';
+import { configAddressOf, explainOutcome, explainProject } from '../../core/workflow/explain.ts';
 import type { ExplainChunk, ExplainName, ExplainOutcome, ExplainReport } from '../../core/workflow/explain.ts';
 import type { ExplainSignature } from '../../core/workflow/explain.ts';
 import { projectConfigIgnored } from '../../shell/project/locate.ts';
@@ -36,9 +36,14 @@ import type { RecordFields } from '../reporters/ndjson.ts';
 import { formatDiagnosticText, formatSummaryText } from '../reporters/text.ts';
 import { exitCodeOf, printDiagnosticsOnly, provenanceJson, spanJson, usageError } from './command-common.ts';
 
-/** The address argument: '0x' and one to eight hex digits, or a decimal number; undefined otherwise. */
+/**
+ * The address argument: '0x' and one to eight hex digits, exactly eight hex digits without the prefix (an address as
+ * a listing or a default name such as sub_080000F8 spells it; no decimal ROM address has eight digits), or a decimal
+ * number; undefined otherwise.
+ */
 export function parseAddrArg(text: string): Addr | undefined {
   if (/^0[xX]/.test(text)) return parseHexAddr(text);
+  if (/^[0-9A-Fa-f]{8}$/.test(text)) return parseHexAddr(`0x${text}`);
   if (!/^\d{1,10}$/.test(text)) return undefined;
   const n = Number.parseInt(text, 10);
   return n <= 0xffff_ffff ? n : undefined;
@@ -236,15 +241,20 @@ export function explainText(report: ExplainReport, summary: RunSummary): string 
 async function explainAt(
   io: CliIo,
   romPath: string | undefined,
-  addr: Addr,
+  target: Addr | string,
   signatures: string | undefined,
-): Promise<ExplainOutcome | { readonly refused: readonly Diagnostic[] }> {
+): Promise<ExplainOutcome | { readonly refused: readonly Diagnostic[] } | { readonly unknownName: string }> {
   if (romPath === undefined) {
     const read = await readProject(io.cwd, { withoutC: true });
     if (!read.ok) return { refused: read.diagnostics };
+    // A name is looked up in the project's romlift.toml; a bare ROM has none, so --rom takes an address only.
+    const addr = typeof target === 'string' ? configAddressOf(read.value.inputs.config, target) : target;
+    if (addr === undefined) return { unknownName: String(target) };
     const explained = explainProject(read.value.inputs, addr);
     return explained.ok ? explained : { refused: explained.diagnostics };
   }
+  if (typeof target === 'string') return { unknownName: target };
+  const addr = target;
   const loaded = await readRom(resolveFrom(io.cwd, romPath));
   if (!loaded.ok) return { refused: [loaded.diagnostic] };
   const located = await loadSignatureFiles(io, signatures === undefined ? {} : { dir: signatures });
@@ -261,7 +271,7 @@ async function explainAt(
 export const explainCommand: CommandSpec = {
   name: 'explain',
   summary:
-    'Explains what romlift decided about one address: claim, owner, provenance, chunk, item, rejections, verdicts, rules',
+    'Explains what romlift decided about one address: claim, owner, provenance, chunk, item, rejections, verdicts, rules; <addr> is 0x and hex digits, eight hex digits, a decimal number or, inside a project, a function or symbol name of romlift.toml',
   usage: 'explain <addr> [--rom <rom>] [--signatures <dir>] [--json]',
   positionals: [{ name: '<addr>' }],
   options: [
@@ -284,16 +294,30 @@ export const explainCommand: CommandSpec = {
     const json = args.flags['json'] === true;
     const text = args.positionals[0] ?? '';
     const addr = parseAddrArg(text);
-    if (addr === undefined)
-      return usageError(io, 'explain', `'${text}' is not an address (0x and hex digits, or decimal)`);
+    const NOT_AN_ADDRESS = 'is not an address (0x and hex digits, eight hex digits, or decimal)';
+    if (addr === undefined && args.options['rom'] !== undefined)
+      return usageError(
+        io,
+        'explain',
+        `'${text}' ${NOT_AN_ADDRESS}; a name is looked up in a project's romlift.toml, so it cannot go with --rom`,
+        json,
+      );
     const signatures = args.options['signatures'];
     if (signatures !== undefined && args.options['rom'] === undefined)
       return usageError(
         io,
         'explain',
         "--signatures goes with --rom; in a project the signature is read from romlift.toml's from key",
+        json,
       );
-    const outcome = await explainAt(io, args.options['rom'], addr, signatures);
+    const outcome = await explainAt(io, args.options['rom'], addr ?? text, signatures);
+    if ('unknownName' in outcome)
+      return usageError(
+        io,
+        'explain',
+        `'${outcome.unknownName}' ${NOT_AN_ADDRESS} and no function, entry point or symbol of romlift.toml has that name; a default name the analysis gave (sub_080000F8, gUnk_03000000) is not in the TOML: give its address`,
+        json,
+      );
     if ('refused' in outcome) {
       printDiagnosticsOnly(io, json, 'explain', outcome.refused, { ok: false, exitCode: ExitCode.errors });
       return ExitCode.errors;

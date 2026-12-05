@@ -12,6 +12,7 @@ import {
   SCAFFOLD_PLACEHOLDERS,
   decodeAgbccPin,
   decodeScaffoldManifest,
+  markdownText,
   placeholderText,
   placeholderValues,
   placeholdersIn,
@@ -151,4 +152,14 @@ test('decodeAgbccPin reads templates/agbcc.json strictly', () => {
     assert.equal(decoded.ok, false, text);
     if (!decoded.ok) assert.ok(decoded.message.includes(message), decoded.message);
   }
+});
+
+test('the title is a display name: the build name when the header has none, one printable line, Markdown text', () => {
+  const titled = (title: string): ScaffoldVars => scaffoldVars({ ...VARS, agbcc: PIN, title });
+  assert.equal(titled('').title, 'klonoa-eod', 'a homebrew ROM with a zeroed title');
+  assert.equal(titled('\u0000\u0001').title, 'klonoa-eod');
+  assert.equal(titled('TWO\nLINES').title, 'TWO LINES');
+  assert.equal(placeholderValues(titled('A_B*C')).title, 'A\\_B\\*C');
+  assert.equal(markdownText('<b>#1 [x](y) `c` \\'), '\\<b\\>\\#1 \\[x\\](y) \\`c\\` \\\\');
+  assert.equal(placeholderValues(VARS).title, 'KLONOA');
 });

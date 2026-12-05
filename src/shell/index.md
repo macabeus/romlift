@@ -32,3 +32,5 @@ and agbcc, applying a write plan atomically under a lock. (The evidence and trac
 | `project/read-inputs.ts` | a missing project ROM is E_IO_READ naming the remedies; `generate --rom` while the project's own ROM is missing warns `W_PROJECT_ROM_ABSENT` |
 | `signatures/locate.ts`, `signatures/build-from-references.ts` | `W_SIGNATURES_ABSENT` and an unreadable reference say that signature files are not shipped and that a build needs the reference decomp checkouts under `ROMLIFT_BENCH_ROOT` |
 | `toolchain/npm.ts` | with `ROMLIFT_CLI` set, init's lock step runs no npm (`W_LOCKFILE_DEFERRED` says so) |
+| `launcher.ts` | the `romlift` bin's launcher (`cli/bin.ts`): refuses a Node older than `engines.node` with a message and exit 1, then runs `cli/main.ts` in a child Node under the heap cap (1,024 MiB, or `ROMLIFT_MAX_OLD_SPACE_MIB`), forwarding signals and the exit code; written in syntax an old Node parses |
+| `toolchain/npm.ts` | the lock step calls `onStart` before npm runs and, while it runs, kills npm's process group on SIGINT, SIGTERM or SIGHUP before dying on the signal |

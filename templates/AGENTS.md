@@ -21,12 +21,14 @@ was created by [romlift](https://github.com/macabeus/romlift) @@romliftVersion@@
 
 `@@romFile@@` is the original ROM. It is never committed (`.gitignore`); bring your own copy.
 
-**`ROMLIFT_CLI`, until romlift is published.** romlift is not on the npm registry yet (a pre-release limitation), so
-`package.json`'s pinned version does not resolve and `./setup.sh` cannot install it. Set `ROMLIFT_CLI` to a romlift
-command (for example `ROMLIFT_CLI="node /path/to/romlift/dist/cli/main.js" ./setup.sh`, from a built checkout of
-romlift): setup.sh then skips the npm install and runs that command instead of `npx romlift`. Run every other romlift
-command of this file through node the same way (`node /path/to/romlift/dist/cli/main.js generate` for `npx romlift
-generate`).
+`npx romlift` runs the romlift version `package.json` pins, which `./setup.sh` installs (romlift is an npm package;
+`package-lock.json` records the exact install). It needs Node.js 24.7 or later, and the project builds on macOS and
+Linux (on Windows, inside WSL 2).
+
+**`ROMLIFT_CLI`** runs another romlift instead, such as a source checkout you built: with
+`ROMLIFT_CLI="node /path/to/romlift/dist/cli/bin.js" ./setup.sh`, setup.sh skips the npm install and runs that command
+instead of `npx romlift`. Run every other romlift command of this file the same way then
+(`node /path/to/romlift/dist/cli/bin.js generate` for `npx romlift generate`).
 
 ## What is generated and what is yours
 
@@ -38,11 +40,20 @@ generate`).
   `modules.mk` records the SHA-1 of the `romlift.toml` it was generated from, and `make` stops with a message while
   they differ, rather than build a stale tree. After one that changes the romlift version `package.json` pins, run
   `./setup.sh` and then `npx romlift generate` yourself: neither `make` nor `./setup.sh` notices a new romlift.
+  `.romlift/` is romlift's own state (the list of the files it generated, its lock), not committed either: never
+  edit it.
 - **Yours:** `romlift.toml` (modules, function names and boundaries, symbols; the one place to change what is
   generated), `src/*.c`, `include/` (`global.h` with `gba/types.h` and `gba/io_reg.h`, the types and I/O registers
-  decompiled C includes; `include_asm.h` and `macros.inc`, which the stubs need), `Makefile`, `mk/*.mk`, `setup.sh` and
-  this file. romlift wrote them once and does not overwrite them. Also yours: any hand-written assembly a module builds
-  from (`source`, below).
+  decompiled C includes; `include_asm.h` and `macros.inc`, which the stubs need), `Makefile`, `mk/*.mk`, `setup.sh`,
+  `decomp.yaml` (the settings the project's tools share: the ROM, the build's paths, asmlift's compiler line),
+  `package.json` (it pins the romlift version), `@@sha1File@@`, `.gitignore`, `.gitmodules`,
+  `.github/workflows/build.yml`, `README.md` and this file. `romlift init` wrote them once and no romlift command
+  writes them again, so a later romlift version does not update them: commit them all. Also yours: any hand-written
+  assembly a module builds from (`source`, below).
+- **The build name** (`@@name@@`) is written into those files, not read from `romlift.toml` after `init`: changing
+  `[build] name` alone changes nothing (`romlift generate` warns, `W_BUILD_NAME_IGNORED`). To rename the build, change
+  `NAME` in the `Makefile`, `SHA1_FILE` in `setup.sh`, the names in `.gitignore` and `decomp.yaml`, and `@@sha1File@@`
+  (its file name and the ROM name inside it) together with the key.
 
 ## Decompiling a function
 
@@ -102,8 +113,10 @@ a symbolic link (an edit would replace the link with a file), a file that is not
 listed) and the default data names `gUnk_<ADDR>`: renaming one adds its `[symbols]` entry under the new name
 (`0x03004FD4 = "gPlayer"`); add `size` to that entry when you know it. Every RAM address the code loads has such a name
 until you give it one: `symbols.ld` defines `gUnk_<ADDR>`, so C can name it at once (`extern u32 gUnk_03004FD4;`),
-except the BIOS's top of IWRAM, 0x03007F00 to 0x03007FFF (its stacks, and `INTR_CHECK`, `INTR_VECTOR` and
-`SOUND_INFO_PTR` of `gba/defines.h`), whose words stay numbers, as the C's constants compile. A
+except the BIOS's top of IWRAM, 0x03007F00 to 0x03007FFF (its stacks, and the words at 0x03007FF8, 0x03007FFC and
+0x03007FF0 that GBA projects usually name `INTR_CHECK`, `INTR_VECTOR` and `SOUND_INFO_PTR`; this project's headers
+do not define them, so add the constants to a header of yours when C needs them), whose words stay numbers, as the
+C's constants compile. A
 word inside a sized symbol prints as `name + offset` instead, and a symbol without `size` is sized by the furthest
 access the code makes through its address. Any other default name (`unk_<ADDR>`, a chunk's) needs its entry first.
 
@@ -117,9 +130,9 @@ lists the libraries whose signature files `update` uses (`init` writes the ones 
 add a library, to let it use another. `update` warns (`W_SIGNATURE_LIBRARY_UNLISTED`) when a library the list leaves
 out has code in the ROM.
 
-Signature files are not shipped with romlift: `init` names no library (`W_SIGNATURES_ABSENT`) unless they were built
-(`npm run signatures -- build`, in a romlift source checkout with the reference decomp checkouts) or `ROMLIFT_SIGNATURES`
-names a directory of them. Built after `init`, `update --write` renames the library's functions but adds no
+romlift names a library only when it has that library's signature file. When it finds none, `init` names no library
+and says so (`W_SIGNATURES_ABSENT`); set `ROMLIFT_SIGNATURES` to a directory of signature files to give it some. When
+the files arrive after `init`, `update --write` renames the library's functions but adds no
 library module where `init`'s default modules already lie (`W_LIBRARY_MODULE_DROPPED`, naming the region): it only
 inserts modules. To give the library its `asm` module by hand, in `romlift.toml`: delete the `[[modules]]` blocks with
 default names (`main_<n>`, `asm_<ADDR>`) that start inside the region the warning names; add, at the region's start,
@@ -188,8 +201,66 @@ Each C module is compiled by `tools/agbcc/bin/<compiler>` (`[[modules]] compiler
 at -O1. `romlift init` writes, and `romlift update` proposes, the `compiler` and `cflags` a module's code shows (a save
 library's own build, found by its ID string such as `EEPROM_V124`; the frame pointer every function sets up at -O0;
 the spelling -O1 gives `x & ~k` and `x == -k`), printing the evidence; neither ever changes a module whose `compiler`
-or `cflags` you set. At -O1, agbcc also writes each address a function loads into `.rodata`, as a word nothing reads:
+or `cflags` you set: when the code of such a module shows another build than the one you gave it, they warn
+(`W_BUILD_FLAGS_DISAGREE`, with the evidence) and keep yours. At -O1, agbcc also writes each address a function loads into `.rodata`, as a word nothing reads:
 the original build did too, so once such a function is C, its module needs a data range (`data_start`, below).
+
+## romlift.toml reference
+
+`romlift.toml` is the one file that decides what is generated. `init` writes it, `update --write` and `rename` patch it
+(keeping your comments), and you edit it by hand; `romlift generate` only reads it. An unknown key or a wrong value is
+refused with its line (`E_TOML_SCHEMA`). Addresses are written `0x` plus hex digits; an address used as a key is `0x`
+plus exactly eight upper-case hex digits (`0x08000470`; anything else is `E_TOML_KEY_SPELLING`), and an address is
+listed once (`E_DUPLICATE_ADDRESS`).
+
+| Key | Value | Meaning |
+| --- | --- | --- |
+| `schema` | `1` | the format's version |
+| `[rom] path` | `"@@romFile@@"` | the ROM in the project; always this name |
+| `[rom] sha1` | 40 lower-case hex digits | the ROM the project was made from; every command refuses another (`E_ROM_SHA1_MISMATCH`) |
+| `[build] name` | letters, digits, `.`, `_` and `-` | the build name `init` used (`<name>.gba`, `<name>.sha1`); read by `init` only, see "The build name" above |
+| `[build] compiler` | `"agbcc"` or `"old_agbcc"` | the compiler of every C module that names none |
+| `[signatures] enabled` | `true` or `false` | whether romlift uses library signatures in this project (`init --no-signatures` writes `false`) |
+| `[signatures] libraries` | array of library names; optional | the libraries whose signature files are used; absent, every file found is |
+
+`[[modules]]`, one block per module, in ROM order (the link order):
+
+| Key | Value | Meaning |
+| --- | --- | --- |
+| `name` | letters, digits and `_`, not starting with a digit | names the module's files (`src/<name>.c`, `asm/<name>.s`, `data/<name>.s`) and its object |
+| `start` | address | where the module begins; it ends where the next one starts. Not every address is a legal start (`E_MODULE_BORDER` says why; `npx romlift explain <addr>` shows what lies there) |
+| `kind` | `"c"`, `"asm"` or `"data"` | `c`: built from `src/<name>.c`, one `INCLUDE_ASM` line per function until it is decompiled; `asm`: built from generated assembly, or from `source`; `data`: no code |
+| `data_start` | address; optional, `c` only | the module's C data range ("Data defined in C") |
+| `source` | a `.s` path in the project; optional, `asm` only | hand-written assembly the module is built from ("Hand-written assembly") |
+| `compiler` | `"agbcc"` or `"old_agbcc"`; optional, `c` only | this module's compiler instead of `[build] compiler` |
+| `cflags` | array of strings; optional, `c` only | flags after the compiler's default ones; the last `-O` wins |
+| `library`, `version` | strings; optional | the library a signature recognised in the module, and which release of it |
+| `generated` | `true` (default) or `false` | `false`: romlift neither writes nor deletes this module's files, and gives it no objdiff target |
+
+`[functions]`, `[entry_points]` and `[symbols]` map an address to a name, as a string (`0x08000470 = "AgbMain"`) or as
+a table with more keys (`0x080000FC = { name = "IntrMain", mode = "arm" }`):
+
+| Key | In | Meaning |
+| --- | --- | --- |
+| `name` | all three | the name, an assembler symbol (a letter or `_`, then letters, digits, `_`, `.` and `$`), unique in the project |
+| `mode` | functions, entry points | `"thumb"` (default) or `"arm"`. A Thumb address is even here: the function's address, not the pointer to it with bit 0 set (`E_FUNCTION_MISALIGNED`) |
+| `size` | all three | bytes. A function's or entry point's extent when you know it (even; otherwise the analysis finds it); a symbol's size, which makes a word pointing inside it print as `name + offset` |
+| `type` | symbols | for a sized symbol in the ROM: `"pointers"` prints it as words that name labels, `"bytes"` as bytes that are never read as pointers |
+| `aliases` | all three | array of other names defined at the same address, for code that still uses an old name; `rename` finds an entry by an alias too |
+| `from` | all three | where a name romlift proposed came from (`"sig:m4a@2001"`, "Entries named by library signatures"); `rename` drops it |
+
+`[[overrides]]`, facts the analysis cannot find, written by hand:
+
+| Key | Value | Meaning |
+| --- | --- | --- |
+| `start`, `size` | address, bytes | the range |
+| `kind` | `"code"` or `"data"` | `data`: the range is data, no function extends into it; `code`: the range is code |
+| `mode` | `"thumb"` (default) or `"arm"`; `code` only | its instruction set |
+| `runs_at` | address; optional | the range is copied to this address and runs there ("Code that runs from RAM") |
+
+An override that changes nothing is reported (`W_OVERRIDE_IGNORED`), an illegal one refused (`E_OVERRIDE_INVALID`).
+Every diagnostic romlift prints carries its code (`E_…` an error, `W_…` a warning, `I_…` a note) and says what to
+do; with `--json` a command prints them as NDJSON lines.
 
 ## Comparing a function with objdiff
 

@@ -479,7 +479,8 @@ export function checkAddressKeys(outline: TomlOutline): Diagnostic<ConfigCode>[]
  * E_FUNCTION_MISALIGNED for every [functions] key of `config` that is no instruction address of its entry's mode
  * (foundation insnAligned: odd for Thumb, not a multiple of 4 for ARM), with the line the outline gives it (fix round
  * 5, correctness-b0-4; raised here since fix round 6, architecture-b1-1, so every command that loads romlift.toml
- * refuses it before any analysis, as it refuses a misspelt key). The pointer-value hint for an odd Thumb key.
+ * refuses it before any analysis, as it refuses a misspelt key). The pointer-value hint for an odd Thumb key. The same
+ * code for an entry whose `size` is odd, which no function's is.
  */
 export function misalignedFunctionKeys(
   config: Pick<RomliftConfig, 'functions' | 'entryPoints'>,
@@ -493,7 +494,7 @@ export function misalignedFunctionKeys(
 
 function misalignedIn(
   table: 'functions' | 'entry_points',
-  entries: ReadonlyMap<Addr, { readonly name: string; readonly mode: Mode }>,
+  entries: ReadonlyMap<Addr, { readonly name: string; readonly mode: Mode; readonly size?: number }>,
   outline: TomlOutline,
 ): Diagnostic<ConfigCode>[] {
   const lines = new Map<Addr, number>();
@@ -501,8 +502,21 @@ function misalignedIn(
     if (use.table === table && use.addr !== undefined && !lines.has(use.addr)) lines.set(use.addr, use.line);
   const out: Diagnostic<ConfigCode>[] = [];
   for (const [entry, f] of sortedEntries(entries)) {
-    if (insnAligned(f.mode, entry)) continue;
     const line = lines.get(entry);
+    // An odd size ends the entry inside a 16-bit word, so whatever code follows would start at an odd address: no
+    // compiler or assembler output has one (no function of the tuning ROMs' ELFs does), and it used to surface only
+    // as a failed self-check of the file after it.
+    if (f.size !== undefined && f.size % 2 !== 0) {
+      out.push(
+        diagnostic(
+          ConfigCodes,
+          'E_FUNCTION_MISALIGNED',
+          `${line === undefined ? '' : `line ${line}: `}the [${table}] entry ${addressKey(entry)} (${f.name}) has size ${f.size}, an odd number of bytes: a function is a whole number of 16-bit words; give its size in bytes up to the next function, or leave size out`,
+          { addr: entry },
+        ),
+      );
+    }
+    if (insnAligned(f.mode, entry)) continue;
     const hint =
       f.mode === 'thumb'
         ? `; a Thumb function's pointer value has bit 0 set, its entry is ${addressKey(entry - 1)}`

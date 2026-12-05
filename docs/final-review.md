@@ -157,7 +157,7 @@ In a fresh clone of `git@github.com:macabeus/romlift.git` at `main`, with Node 2
 and a C compiler:
 
 ```sh
-export ROMLIFT_BENCH_ROOT=/Users/macabeus/ApenasMeu/decompiler      # the benchmark checkouts (docs/benchmark-roms.md)
+export ROMLIFT_BENCH_ROOT=/path/to/bench-root      # the benchmark checkouts (docs/benchmark-roms.md)
 export ROMLIFT_POC=$ROMLIFT_BENCH_ROOT/romlift-poc                 # read-only
 echo '{ "landed": 6 }' | cmp - test/gates/phase.json               # the gates' phase
 mkdir -p bench/.local && cp -R /path/to/main-checkout/bench/.local/agbcc bench/.local/agbcc
