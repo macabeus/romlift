@@ -30,5 +30,6 @@ From phase 4 `romlift` and `romlift/node` add the one-shot pieces (`api/one-shot
 `api/scaffold.ts`, `api/scaffold-files.ts`, `api/config-files.ts`, `api/workflow-one-shot.ts`); from phase 6 the
 signatures (`api/signatures-types.ts`, `api/signatures-match.ts`, `api/signatures-build.ts`, `api/signatures-files.ts`,
 `api/internal-signatures.ts`), rename (`api/rename.ts`, `api/rename-files.ts`) and the reconciler
-(`api/reconcile.ts`). Since the final review `api/project.ts` also exports `runToolchainChecks`, the runner of `verify
---assemble/--link`, with core/workflow/verify.ts's plan (D106 a).
+(`api/reconcile.ts`). Since the final review `api/project.ts` also exports `runToolchainChecks`, which assembles and links a
+tree to check it (the gates' tree checks; the `verify` command that ran it left the CLI with D108), with
+core/workflow/verify.ts's plan (D106 a).

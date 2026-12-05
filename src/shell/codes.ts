@@ -65,7 +65,7 @@ export const ShellCodes = defineCodes({
   W_PROJECT_CONFIG_IGNORED: {
     severity: 'warning',
     meaning:
-      "verify, model or explain --rom ran inside a project: the bare ROM's discover config was used, not the project's romlift.toml",
+      "explain --rom ran inside a project: the bare ROM's discover config was used, not the project's romlift.toml",
   },
   W_PROJECT_ROM_ABSENT: {
     severity: 'warning',
