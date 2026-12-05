@@ -1,4 +1,4 @@
-> This is the proof of concept's own README, copied verbatim from `/Users/macabeus/ApenasMeu/decompiler/romlift-poc/README.md` and kept as the record of its rules, numbers and lessons; the PoC itself lives outside this repository and is not part of it.
+> This is the proof of concept's own README, copied verbatim from `<bench-root>/romlift-poc/README.md` and kept as the record of its rules, numbers and lessons; the PoC itself lives outside this repository and is not part of it.
 
 # romlift proof of concept
 
