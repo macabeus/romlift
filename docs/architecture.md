@@ -91,9 +91,11 @@ objects or string-literal unions.
 romlift/
   AGENTS.md                         agent instructions (never CLAUDE.md)
   README.md
-  package.json                      bin romlift (dist/cli/main.js, whose first line runs Node with
-                                    --max-old-space-size=1024, D68 b, D72); exports ".", "./node", "./isa", "./internal" (source/default
-                                    conditions); engines node >=24.7; files: dist/, templates/
+  package.json                      bin romlift (dist/cli/bin.js, the launcher: it refuses a Node below the engines floor
+                                    and runs dist/cli/main.js in a child Node with --max-old-space-size=1024 or
+                                    ROMLIFT_MAX_OLD_SPACE_MIB, D68 b, D72, D128); exports ".", "./node", "./internal"
+                                    (source/default conditions; prepack strips `source` from the packed manifest) and
+                                    "./package.json"; engines node >=24.7; os darwin, linux; files: dist/, templates/
   package-lock.json
   tsconfig.json, tsconfig.build.json
   eslint.config.js                  the architecture rules of §2 and nothing else (D117); no inline disable comment works
@@ -226,8 +228,11 @@ romlift/
       toolchain/                    binutils.ts, corpus.ts (runCorpus), corpus-inputs.ts (the corpus
                                     inputs digest), link-check.ts, npm.ts (D55)
       signatures/                   build-from-references.ts, locate.ts
+      launcher.ts                   the bin's launcher: refuses a Node below the engines floor, then runs cli/main in a
+                                    child Node under the heap cap (1,024 MiB or ROMLIFT_MAX_OLD_SPACE_MIB, D128)
     cli/
-      main.ts, args.ts, registry.ts, exit-codes.ts
+      bin.ts                        the package's bin: calls shell/launcher.ts and nothing else
+      main.ts, args.ts, registry.ts, exit-codes.ts, codes.ts (E_USAGE, E_INTERNAL)
       commands/                     index.ts (the five commands, D108), one file per command,
                                     command-common.ts (what the commands share: exit codes, usage errors, span and
                                     provenance JSON, op counts, batched output; no command imports another's, D78 f)
@@ -901,7 +906,7 @@ The rules, with the PoC source each one is ported from (`romlift-poc/src/analysi
 | gap | `gap.adr-block-absorb` (GapAbsorb), `gap.tiled-hole` (GapHead), `gap.tiled-hole-inner`, `gap.forward-chain`, `gap.arm-scan`, `gap.end-anchor`, `gap.backward-prologue-chain` (GapProposer), `gap.arm-over-prologueless-thumb` (GapPrefer), `gap.skip-padding-and-pointers` (GapSkip) | `fillGaps()`: `absorbRun`, `holeHead`, `tryTiledHole` and the head acceptance (both through the proposers after the pair, `gap.tiled-hole-inner`, D59), `thumbCandidate`, `armAhead`, the comparison at the same cursor, the end-anchor loop, the backward prologue chain, the padding and pointer-word step; since D60 `gap.end-anchor` also takes a veneer-array element and a `push {.., lr}` on 2 mod 4, and `gap.forward-chain` declines a word holding an accepted function's address |
 | claim | `claim.adjacent-pools`, `claim.far-pools`, `claim.dead-code-in-extent` | `claim()`, `Func.end`; `claim.dead-code-in-extent` leaves an unreached copy of the reading's own `movs rX, #k; b T` entry stub free (D60 d) |
 | region | `region.startup`, `region.padding`, `region.data-after-code` | `startup` getter, classification |
-| sig (§7) | `sig.unique-fit`, `sig.link-order-run`, `sig.neighbour-spacing`, `sig.pinned-both-sides`, `sig.short-member-window` | `signatures/apply.ts`; their own registry in `core/signatures/rules/` |
+| sig (§7) | `sig.unique-fit`, `sig.link-order-run`, `sig.neighbour-spacing`, `sig.pinned-both-sides`, `sig.short-member-window` | `core/signatures/match.ts` runs them in the order of `policy.ts`'s stages, and `resolve.ts` settles the overlaps between versions; their own registry in `core/signatures/rules/` |
 
 The registry test (`g2.rule-registry`) fails on a rule without complete metadata (`summary`, `restsOn`,
 `recovers`, `reads`, `adds`, and `origin` for seed and gap rules), on a rule that is in no pipeline slot
@@ -2294,6 +2299,8 @@ per-ROM thresholds and "at least two sealed ROMs pass" still decide.
 | `dataset-check` | the dataset-against-ELF check |
 | `doctor-real` | checks every ROM, ELF, object directory, the PoC checkout and the toolchain against their recorded digests, before a run |
 | `web [--port 4173] [--base]` | serves the report |
+| `provenance [--json]` | the committed artifact matches the sources, its gate record, families and dataset rows (§8.6) |
+| `large-rom [--json] [--rom <path>] [--bin]` | the memory family: `init` and `generate` on the 32 MiB synthetic ROM (or `--rom`), each in a child process under the bin's heap cap (`g3.large-rom`, §9.4); `--bin` runs the bin's own commands |
 | `gates [--require <phase>] [--tier ci\|real]` | runs the gate tests and prints every gate with its verdict, its wall time and its input digests; `--tier real` writes the gate record, each gate's time (`ms`) included, into `results.json`; gates that read one command's output (`bench run --json`, `bench speed --json`) share a single run of it per invocation, through the directory it passes as `ROMLIFT_GATE_SHARED` (D127) |
 | `signatures [--only <rom>] [--loo] [--json]` | phase 6: the signatures family (§8.4) after a seedless discover run, per tuning ROM (`romlift/bench-signatures@1`), sealed ROMs by counts only; `--loo` rebuilds each multi-reference version without each reference (`romlift/bench-signatures-loo@1`); `g6.signatures-judged`, `-heldout`, `-loo` read it |
 | `build-flags [--only <rom>] [--json]` | the build flags inferred on each tuning ROM after a seedless discover run, per object of the reference map (each made one `c` module) and per `init` module (`romlift/bench-build-flags@1`); sealed datasets are never read; `g6.build-flags` reads it (D126) |
@@ -2301,9 +2308,12 @@ per-ROM thresholds and "at least two sealed ROMs pass" still decide.
 npm scripts: `typecheck` (`tsc --noEmit`), `lint` (ESLint with `eslint.config.js`, D117), `format` and `format:check`
 (Prettier with `.prettierrc.json`, D119), `test` (unit, golden, architecture, property and mutation
 tests, `node --conditions=source --test`), `corpus` (generate and assemble the corpus), `fixtures`
-(`rebuild` and `check`), `bench`, `export-poc` (`--mode scored|parity|queries`; runs
+(`rebuild` and `check`), `bench`, `export-poc` (`--mode scored|parity|queries|raw`; runs
 `bench/tools/export-poc.ts`, which spawns the PoC's own `tsx` from `ROMLIFT_POC`), `test:local` (needs ROMs
-and the PoC), `build` (`dist/`).
+and the PoC), `agbcc` (builds the `tools/agbcc` submodule in place, D120), `signatures` (`build <spec>`, the
+signature builder, D108), `toolchain` (`build`, the toolchain references a spec names, D123), `clean` and `build`
+(`dist/`, removed first and emitted only when the types check), and `prepack` and `postpack`, which npm runs around
+`npm pack` and `npm publish`: the build, then `bench/tools/pack-manifest.ts strip` and `restore` (D128).
 
 ### 8.6 Provenance and CI
 
@@ -2319,12 +2329,13 @@ information.
 
 **Workflows** (`.github/workflows/`):
 
-- `ci.yml` (Node 24, D115): `npm test` (whose test/architecture.test.ts typechecks the repository, so no separate
+- `ci.yml` (the newest Node 24 and 24.7.0, the engines floor; D115, D128): `npm test` (whose test/architecture.test.ts typechecks the repository, so no separate
   `npm run typecheck` step), `npm run bench -- gates --require $(phase) --tier ci`, the determinism runs with a varied environment, which compare the synthetic-tier analysis and tree digests,
   and `npm run bench -- regression` against the merge-base (from phase 2). Until D115 a final job compared the
   digests of Node 22.18 and 24 (D30).
 - `printer.yml`: the corpus on Ubuntu's apt binutils.
-- Every job runs on Linux (`ubuntu-latest`) only (D108).
+- Every job runs on Linux (`ubuntu-latest`) only (D108). Every action is pinned to a commit SHA, with
+  `permissions: contents: read` and no persisted checkout credentials (D128).
 - `fixtures.yml`: builds agbcc at the pinned commit, rebuilds every fixture and compares as above, then
   `init`, `setup.sh` and `make` per fixture (from phase 4).
 - `packed.yml` (from phase 4): `npm pack`, install the tarball into an empty directory with
@@ -2599,7 +2610,7 @@ one is missing.
 | Gate | Tier | Asserts |
 | --- | --- | --- |
 | `g1.architecture` | ci | import edges of §2 (type-only imports included), globals allowlist, Map/Set iteration, rule-file isolation, barrel shape; `tsc --noEmit` passes |
-| `g1.runtime-deps` | ci | `dependencies` is exactly smol-toml, zod, @match-kit/decomp-yaml; no install script, `.node` or `binding.gyp` in the production tree |
+| `g1.runtime-deps` | ci | `dependencies` is exactly smol-toml, zod, @match-kit/decomp-yaml and @match-kit/isa (D121); no install script, `.node` or `binding.gyp` in the production tree |
 | `g1.corpus` | ci | the `as` round-trip corpus (one gate for the five checks below since D127): every printed Thumb mnemonic, `bl` pair and ARM mnemonic assembles to its bytes, with per-row ARM coverage classes recorded; `assemble` equals `as` on every printed text; every PC-relative and branch form agrees with `as` at both alignments and at its offset extremes, under the shared dialect preamble |
 | `g1.provenance` | ci | the source digest, gate record, family and held-out checks of §8.6 run and agree with the committed artifact |
 | `g2.baseline-rows` | real | rows equal the baseline except the improvements in `accepted-diffs.json`; no stale improvement; tmc a benchmark row (rows listed with a category accepted, tp 8,631 a floor; D61 d) |
