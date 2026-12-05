@@ -6354,9 +6354,11 @@ npm duty with npm's own message.
 
 **Not verified.**
 
-- Node 24.7.0 itself, the engines floor, was not run locally (the oldest local Node 24 is 24.13); the CI matrix is
-  its first run.
-- The pinned workflows, romlift's and the generated one, have not run on GitHub.
+- Node 24.7.0 itself, the engines floor, was not run locally (the oldest local Node 24 is 24.13). Its first run was
+  the CI matrix of pull request 26, where `ci.yml` (`npm test`, the ci-tier gates) and `packed.yml` (the installed
+  tarball through `init`, `./setup.sh` and `make`) pass on it.
+- The generated `build.yml` has not run on GitHub. romlift's own five pinned workflows have: all seven jobs of pull
+  request 26 pass.
 - The npm path of a generated project (`init`'s lock step, `setup.sh`'s `npm ci`, a bare `npx romlift generate`)
   has never run against a registry that holds romlift: every end-to-end run so far sets `ROMLIFT_CLI` or installs a
   local tarball (`g4.packed-e2e`).
