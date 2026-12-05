@@ -58,6 +58,19 @@ export function heapCapOf(
   };
 }
 
+/** What the bin adds when the command was aborted, which is how V8 ends a process that reached its heap limit. */
+export function heapHint(mib: number): string {
+  return (
+    'romlift: the command was aborted. If Node.js reported "heap out of memory" above, raise the heap limit (now ' +
+    mib +
+    ' MiB): ' +
+    HEAP_CAP_ENV +
+    '=' +
+    2 * mib +
+    ' romlift ...\n'
+  );
+}
+
 /** The file beside the launcher that holds the command line: `main` with the launcher's own extension (.js built, .ts from source). */
 export function mainPathOf(launcherPath: string): string {
   return launcherPath.replace(/bin(\.[cm]?[jt]s)$/, 'main$1');
@@ -128,6 +141,8 @@ export function runLauncher(launcherUrl: string): void {
       process.exit(code === null ? 70 : code);
       return;
     }
+    // V8 aborts when the heap limit is reached, after its own "heap out of memory" report: say how to raise it.
+    if (signal === 'SIGABRT') process.stderr.write(heapHint(cap.mib));
     // The command died on a signal: die on the same one, so the caller sees what it would have seen without a launcher.
     FORWARDED.forEach(function (name) {
       process.removeListener(name, forward);

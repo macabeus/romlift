@@ -93,7 +93,7 @@ export async function locateSignatures(options: LocateSignaturesOptions): Promis
  */
 export function signaturesAbsent(located: LocatedSignatures): Diagnostic | undefined {
   if (located.files.length > 0) return undefined;
-  return diagnostic(ShellCodes, 'W_SIGNATURES_ABSENT', `no signature file in ${located.dir}, so libraries (m4a, libgcc, …) are not named; the project builds the same without them. ${SIGNATURES_HOWTO}`, { path: located.dir });
+  return diagnostic(ShellCodes, 'W_SIGNATURES_ABSENT', `no signature file in this directory, so libraries (m4a, libgcc, …) are not named; the project builds the same without them. ${SIGNATURES_HOWTO}`, { path: located.dir });
 }
 
 /** The files a command uses and the notes on them (the locator's, then W_SIGNATURES_ABSENT when it found none). */

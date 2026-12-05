@@ -18,6 +18,7 @@ import {
   NODE_FLOOR,
   childArguments,
   heapCapOf,
+  heapHint,
   mainPathOf,
   unsupportedNodeMessage,
 } from '../../../src/shell/launcher.ts';
@@ -59,6 +60,13 @@ test('the heap cap is 1,024 MiB unless ROMLIFT_MAX_OLD_SPACE_MIB names a whole n
     assert.equal(cap.ok, false, bad);
     if (!cap.ok) assert.match(cap.message, /^romlift: ROMLIFT_MAX_OLD_SPACE_MIB is the heap limit in MiB/);
   }
+});
+
+test('an aborted command gets the way to raise the heap limit', () => {
+  assert.equal(
+    heapHint(1024),
+    'romlift: the command was aborted. If Node.js reported "heap out of memory" above, raise the heap limit (now 1024 MiB): ROMLIFT_MAX_OLD_SPACE_MIB=2048 romlift ...\n',
+  );
 });
 
 test('the child runs main beside the launcher, under the cap, with the options Node was started with', () => {
