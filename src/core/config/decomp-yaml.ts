@@ -16,6 +16,7 @@ import { z } from 'zod';
 
 import { RomliftInvariantError, diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
+import { displayTitle } from '../../foundation/rom/header.ts';
 import { AGBCC_INCLUDE_DIR, INCLUDE_DIR, NONMATCHINGS_ROOT } from '../../foundation/util/project-files.ts';
 import { BASEROM_FILE, DECOMP_YAML_FILE, ROMLIFT_CONFIG_FILE } from '../../foundation/util/project-files.ts';
 import { ConfigCodes } from './codes.ts';
@@ -135,6 +136,21 @@ export function readDecompYaml(text: string, path: string = DECOMP_YAML_FILE): D
   };
 }
 
+/**
+ * W_BUILD_NAME_IGNORED when romlift.toml's `[build] name` is not the build name decomp.yaml records, else undefined.
+ * `init` wrote the name into files it never writes again (the Makefile, setup.sh, .gitignore, `<name>.sha1`,
+ * decomp.yaml), so an edit of the TOML key alone changes nothing `make` builds: say so, and what to do.
+ */
+export function buildNameNote(project: DecompYamlProject, configured: string): Diagnostic | undefined {
+  if (configured === project.buildName) return undefined;
+  return diagnostic(
+    ConfigCodes,
+    'W_BUILD_NAME_IGNORED',
+    `[build] name is ${q(configured)}, but this project builds ${project.buildName}.gba: the name is read only by \`romlift init\`, which wrote it into files it does not write again. To rename the build, change it there too (NAME in the Makefile, SHA1_FILE in setup.sh, the names in .gitignore and ${DECOMP_YAML_FILE}, and ${project.buildName}.sha1, both its file name and the ROM name inside it); otherwise set [build] name back to ${q(project.buildName)}`,
+    { path: ROMLIFT_CONFIG_FILE },
+  );
+}
+
 /** The text of a project's decomp.yaml, read back through the validators before it is returned. */
 export function renderDecompYaml(vars: DecompYamlVars): string {
   const region = regionOf(vars.gameCode);
@@ -142,7 +158,7 @@ export function renderDecompYaml(vars: DecompYamlVars): string {
 # decomp.yaml (the decomp_settings format): the settings this project's tools share.
 # Written by romlift init; edit freely, every tool reads it from the project root.
 
-name: ${q(vars.title || vars.name)}
+name: ${q(displayTitle(vars.title, vars.name))}
 platform: gba
 build_system: make
 versions:

@@ -36,6 +36,11 @@ export const ConfigCodes = defineCodes({
     severity: 'error',
     meaning: 'decomp.yaml does not meet the decomp_settings spec or has no valid tools.romlift block',
   },
+  W_BUILD_NAME_IGNORED: {
+    severity: 'warning',
+    meaning:
+      "romlift.toml's [build] name is not the build name decomp.yaml records: init wrote the name into the scaffold, which is never rewritten, so the edit changes nothing make builds (decomp-yaml.ts)",
+  },
 });
 
 export type ConfigCode = keyof typeof ConfigCodes;

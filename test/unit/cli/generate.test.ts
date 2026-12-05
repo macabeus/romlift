@@ -311,6 +311,33 @@ test('a project another live run holds is E_PROJECT_LOCKED (exit 1); the dry run
   assert.ok(lines(dry.stdout).some((l) => l['type'] === 'op' && l['op'] === 'write' && l['path'] === 'ldscript.txt'));
 });
 
+test('[build] name edited after init changes nothing make builds: generate warns W_BUILD_NAME_IGNORED and still writes', async () => {
+  const dir = await initProject();
+  const toml = await readFile(path.join(dir, 'romlift.toml'), 'utf8');
+  const name = /^name = "([^"]+)"$/m.exec(toml)?.[1] ?? assert.fail(toml);
+  await writeFile(path.join(dir, 'romlift.toml'), toml.replace(`name = "${name}"`, 'name = "newname"'));
+  const out = await run(dir, ['generate', '--json']);
+  assert.equal(out.code, ExitCode.ok, out.stdout);
+  const warnings = lines(out.stdout).filter((l) => l['type'] === 'diagnostic');
+  assert.deepEqual(
+    warnings.map((l) => [l['code'], l['severity'], l['path']]),
+    [['W_BUILD_NAME_IGNORED', 'warning', 'romlift.toml']],
+  );
+  assert.match(
+    String(warnings[0]?.['message']),
+    new RegExp(
+      `^\\[build\\] name is "newname", but this project builds ${name}\\.gba: .*NAME in the Makefile.*${name}\\.sha1`,
+    ),
+  );
+  // Set back, the warning is gone.
+  await writeFile(path.join(dir, 'romlift.toml'), toml);
+  const back = await run(dir, ['generate', '--json']);
+  assert.deepEqual(
+    lines(back.stdout).filter((l) => l['type'] === 'diagnostic'),
+    [],
+  );
+});
+
 test('generate takes no positional and no stdin; --help prints its usage', async () => {
   assert.equal((await run(TMP, ['generate', 'extra'])).code, ExitCode.usage);
   const help = await run(TMP, ['generate', '--help']);

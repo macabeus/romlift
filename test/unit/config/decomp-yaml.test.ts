@@ -70,7 +70,7 @@ test('the region and the names follow the header; odd values are quoted', () => 
   assert.equal(spec.name, 'my game');
   assert.equal(spec.versions[0]?.fullname, 'ROM (no game code)');
   const odd = parseDecompYaml(renderDecompYaml({ ...VARS, title: 'A: "B" #c\u0001' }));
-  assert.equal(odd.name, 'A: "B" #c\u0001');
+  assert.equal(odd.name, 'A: "B" #c', 'a control character is no part of a display name');
 });
 
 test('readDecompYaml refuses what the spec or the block refuses, with E_DECOMP_YAML_INVALID', () => {

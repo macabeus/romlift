@@ -5,6 +5,7 @@
 // the template files (shell/project/templates.ts). Pure: a text that is not a manifest or a pin decodes to an
 // error value, never a throw.
 import { DIALECT } from '../../foundation/asm/dialect.ts';
+import { displayTitle } from '../../foundation/rom/header.ts';
 import { BASEROM_FILE, INCLUDE_ASM_HEADER_PATH } from '../../foundation/util/project-files.ts';
 import { isProjectPath } from '../../foundation/util/project-path.ts';
 
@@ -31,11 +32,17 @@ export interface ScaffoldVars {
   /** The exact romlift version package.json pins. */
   readonly romliftVersion: string;
   readonly agbcc: AgbccPin;
-  /** The cartridge header's game title (0x080000A0, twelve bytes, trailing NULs dropped). */
+  /**
+   * The project's display name: the cartridge header's game title (0x080000A0, twelve bytes) as displayTitle shows
+   * it, the build name when the header has none. Never empty, one line of printable ASCII.
+   */
   readonly title: string;
 }
 
-/** The ScaffoldVars of a build name: `<name>.gba` and `<name>.sha1` derived from it. */
+/**
+ * The ScaffoldVars of a build name: `<name>.gba` and `<name>.sha1` derived from it, and `title` the header's title
+ * as given (any twelve bytes) made a display name.
+ */
 export function scaffoldVars(input: {
   readonly name: string;
   readonly sha1: string;
@@ -51,7 +58,7 @@ export function scaffoldVars(input: {
     sha1File: `${input.name}.sha1`,
     romliftVersion: input.romliftVersion,
     agbcc: input.agbcc,
-    title: input.title,
+    title: displayTitle(input.title, input.name),
   };
 }
 
@@ -77,7 +84,12 @@ export function placeholderText(placeholder: ScaffoldPlaceholder): string {
   return `@@${placeholder}@@`;
 }
 
-/** The text each placeholder renders to. */
+/** `text` with every character Markdown reads as markup escaped; `@@title@@` is spelled only in Markdown templates. */
+export function markdownText(text: string): string {
+  return text.replace(/[\\`*_[\]<>#|&~]/g, (c) => `\\${c}`);
+}
+
+/** The text each placeholder renders to; `title` as Markdown text (markdownText). */
 export function placeholderValues(vars: ScaffoldVars): Readonly<Record<ScaffoldPlaceholder, string>> {
   return {
     name: vars.name,
@@ -86,7 +98,7 @@ export function placeholderValues(vars: ScaffoldVars): Readonly<Record<ScaffoldP
     sha1: vars.sha1,
     sha1File: vars.sha1File,
     romliftVersion: vars.romliftVersion,
-    title: vars.title,
+    title: markdownText(vars.title),
     agbccUrl: vars.agbcc.url,
     agbccCommit: vars.agbcc.commit,
   };
