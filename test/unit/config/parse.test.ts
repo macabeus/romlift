@@ -315,7 +315,7 @@ test("the build name is one init accepts, and the project's ROM is always basero
     "E_TOML_SCHEMA line 8: build.name: not a build name (letters, digits, '.', '_' and '-', a letter or digit first, at most 100 characters)",
   ]);
   assert.deepEqual(messages(MINIMAL.replace('path = "baserom.gba"', 'path = "nonexistent.gba"')), [
-    "E_TOML_SCHEMA line 4: rom.path: the project's ROM is always baserom.gba, which setup.sh, the Makefile and every .incbin name (D74 c)",
+    "E_TOML_SCHEMA line 4: rom.path: the project's ROM is always baserom.gba, which setup.sh, the Makefile and every .incbin name",
   ]);
 });
 

@@ -15,7 +15,7 @@ export const ShellCodes = defineCodes({
   W_LOCKFILE_DEFERRED: {
     severity: 'warning',
     meaning:
-      'npm could not write package-lock.json (the registry is unreachable, npm is missing or it timed out); setup.sh writes it on its first run',
+      'init did not write package-lock.json (--no-lock was not given, and the registry is unreachable, npm is missing, it timed out or ROMLIFT_CLI is set); setup.sh writes it on its first run that installs romlift with npm',
   },
   // The signature builder and locator (shell/signatures, phase 6, architecture §7.1, §7.2).
   E_SIGNATURE_SPEC_INVALID: {
@@ -55,7 +55,7 @@ export const ShellCodes = defineCodes({
   },
   W_SIGNATURES_ABSENT: {
     severity: 'warning',
-    meaning: 'no built signature file was found (signatures/ or ROMLIFT_SIGNATURES); nothing is placed',
+    meaning: 'no signature file was found (ROMLIFT_SIGNATURES or the package directory); no library is named',
   },
   W_PROJECT_CONFIG_IGNORED: {
     severity: 'warning',

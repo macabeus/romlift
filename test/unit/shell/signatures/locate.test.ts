@@ -58,6 +58,11 @@ test('signaturesAbsent: W_SIGNATURES_ABSENT naming the directory read when no fi
   assert.equal(absent?.code, 'W_SIGNATURES_ABSENT');
   assert.equal(absent?.severity, 'warning');
   assert.equal(absent?.path, join(TMP, 'absent', 'signatures'));
+  // Short, and only what a user of the installed package can act on.
+  assert.equal(
+    absent?.message,
+    `no signature file in ${join(TMP, 'absent', 'signatures')}, so libraries (m4a, libgcc, …) are not named; the project builds the same without them. To name them, set ROMLIFT_SIGNATURES to a directory of signature files; to turn this notice off, use \`init --no-signatures\` or \`[signatures] enabled = false\` in romlift.toml`,
+  );
   const root = join(TMP, 'present');
   mkdirSync(join(root, 'signatures'), { recursive: true });
   copyFileSync(GOLDEN, join(root, 'signatures', 'libfix.json'));

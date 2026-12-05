@@ -49,7 +49,8 @@ export function init(inputs: InitInputs, hash?: (text: string) => string): InitP
     ...(inputs.profile === undefined ? {} : { profile: inputs.profile }),
     ...(files === undefined ? {} : { signatureFiles: files }),
   });
-  if (!made.ok) return { ok: false, diagnostics: [...made.diagnostics, ...notes] };
+  // A refusal reports why and nothing else: the notes on signature files say nothing about a run that wrote nothing.
+  if (!made.ok) return { ok: false, diagnostics: made.diagnostics };
   const { config, tomlText } = made;
   // modules.mk records the SHA-1 of the TOML init writes (`hash`, the shell's), as generate records the one it reads.
   const configSha1 = hash === undefined ? {} : { configSha1: hash(tomlText) };
@@ -64,7 +65,7 @@ export function init(inputs: InitInputs, hash?: (text: string) => string): InitP
   if (!writable(result)) {
     return {
       ok: false,
-      diagnostics: [...result.diagnostics, ...result.report.checks.flatMap((c) => c.diagnostics), ...notes],
+      diagnostics: [...result.diagnostics, ...result.report.checks.flatMap((c) => c.diagnostics)],
     };
   }
   const decompYamlText = renderDecompYaml({

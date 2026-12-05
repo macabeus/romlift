@@ -118,7 +118,7 @@ export function readDecompYaml(text: string, path: string = DECOMP_YAML_FILE): D
   // (D74 c): the scaffold's Makefile and setup.sh hash romlift.toml by that name against modules.mk's stamp (D82 a).
   if (block.config !== ROMLIFT_CONFIG_FILE)
     return invalid(path, [
-      `tools.${ROMLIFT_TOOL}.config: ${q(block.config)} is not ${q(ROMLIFT_CONFIG_FILE)}: a project's config is always ${ROMLIFT_CONFIG_FILE} beside decomp.yaml, the file the Makefile and setup.sh check against modules.mk (D83 b); move it back and name it ${ROMLIFT_CONFIG_FILE}`,
+      `tools.${ROMLIFT_TOOL}.config: ${q(block.config)} is not ${q(ROMLIFT_CONFIG_FILE)}: a project's config is always ${ROMLIFT_CONFIG_FILE} beside decomp.yaml, the file the Makefile and setup.sh check against modules.mk; move it back and name it ${ROMLIFT_CONFIG_FILE}`,
     ]);
   const version = loaded.config.versions[0];
   if (version === undefined) return invalid(path, ['versions: lists no version']);

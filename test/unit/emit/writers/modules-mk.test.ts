@@ -16,7 +16,7 @@ const CX = { decomp: { defined: [] } };
 
 /** `make debug` as modules.mk writes it (D124) for the debug objects `objects`, before the C units' own rules. */
 function debugHead(objects: readonly string[]): string {
-  return `# make debug: the ELF with DWARF debug information for the C modules, its bytes checked against the ROM (D124).
+  return `# make debug: the ELF with DWARF debug information for the C modules, its bytes checked against the ROM.
 DEBUG_OBJS := $(patsubst build/src/%.o,build/debug/src/%.o,$(OBJS))
 .PHONY: debug
 debug: build/debug/$(NAME).elf
@@ -75,7 +75,7 @@ build/src/main.o: CC1 := tools/agbcc/bin/agbcc
 build/src/main.o: CFLAGS :=
 build/src/old.o: CC1 := tools/agbcc/bin/old_agbcc
 build/src/old.o: CFLAGS := -O1 -g
-# A stub put back by hand for a function the C defined: its file is under asm/matchings/ until generate runs (D111).
+# A stub put back by hand for a function the C defined: its file is under asm/matchings/ until generate runs.
 ROMLIFT_RESTORED := $(strip $(foreach f,$(shell sed -n 's|^[[:space:]]*INCLUDE_ASM("\\([^"]*\\)",[[:space:]]*\\([A-Za-z0-9_]*\\)).*|\\1/\\2.s|p' src/main.c src/old.c 2>/dev/null),$(if $(wildcard $(f)),,$(if $(wildcard $(subst asm/nonmatchings/,asm/matchings/,$(f))),$(f)))))
 ifneq ($(ROMLIFT_RESTORED),)
 $(warning INCLUDE_ASM names $(ROMLIFT_RESTORED), which generate moved to asm/matchings/ when the C defined the function: run $(or $(ROMLIFT_RUN),npx romlift) generate to write it back)

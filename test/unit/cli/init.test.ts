@@ -4,7 +4,7 @@
 // second run in the project changing nothing, the directory rule (E_DIR_NOT_EMPTY, nothing written), a changed TOML
 // refused, and the usage and input errors.
 import assert from 'node:assert/strict';
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -176,7 +176,54 @@ test('usage errors exit 2; a colliding --name, a missing file and an image that 
   const notRom = await run(junk, ['init', 'junk.gba', '--json']);
   assert.equal(notRom.code, ExitCode.errors);
   assert.equal(lines(notRom.stdout)[0]?.['code'], 'E_ROM_NOT_GBA');
+  assert.deepEqual(
+    lines(notRom.stdout).map((l) => l['code'] ?? l['type']),
+    ['E_ROM_NOT_GBA', 'summary'],
+    'a refusal says why and nothing else: no note on signature files',
+  );
   assert.deepEqual((await readdir(junk)).sort(), ['junk.gba']);
+  // With --json a usage error raised by the command itself ends in NDJSON too.
+  const size = await run(dir, ['init', 'composite.gba', '--module-size', '3', '--json']);
+  assert.equal(size.code, ExitCode.usage);
+  assert.deepEqual(
+    lines(size.stdout).map((l) => l['code'] ?? l['exitCode']),
+    ['E_USAGE', 2],
+  );
+});
+
+test('the lock step: one stderr line before npm is asked in text mode, none with --json, and --no-lock skips npm', async () => {
+  const bin = path.join(TMP, `npm-bin-${fresh++}`);
+  await mkdir(bin);
+  await writeFile(
+    path.join(bin, 'npm'),
+    '#!/bin/sh\necho ran >> "$(dirname "$0")/runs.txt"\necho "{}" > package-lock.json\n',
+  );
+  await chmod(path.join(bin, 'npm'), 0o755);
+  const env = { PATH: `${bin}${path.delimiter}/usr/bin:/bin` };
+  const runs = async (): Promise<number> =>
+    (await readFile(path.join(bin, 'runs.txt'), 'utf8').catch(() => '')).split('\n').filter((l) => l !== '').length;
+  const withEnv = async (cwd: string, argv: readonly string[]) => {
+    const io = { ...capturingIo(), cwd, env };
+    const code = await main(argv, io);
+    return { code, stdout: io.out.join(''), stderr: io.err.join('') };
+  };
+  const text = await withEnv(await romDir(), ['init', 'composite.gba', '--no-signatures']);
+  assert.equal(text.code, ExitCode.ok, text.stderr);
+  assert.match(
+    text.stderr,
+    /^init: writing package-lock\.json with npm, which asks the npm registry \(--no-lock skips this\)…\n/m,
+  );
+  assert.equal(await runs(), 1);
+  const json = await withEnv(await romDir(), ['init', 'composite.gba', '--no-signatures', '--json']);
+  assert.equal(json.code, ExitCode.ok, json.stdout);
+  assert.equal(json.stderr, '');
+  assert.equal(await runs(), 2);
+  const skippedDir = await romDir();
+  const skipped = await withEnv(skippedDir, ['init', 'composite.gba', '--no-signatures', '--no-lock']);
+  assert.equal(skipped.code, ExitCode.ok, skipped.stderr);
+  assert.equal(skipped.stderr, '', 'no line and no W_LOCKFILE_DEFERRED: the user asked for it');
+  assert.equal(await runs(), 2, 'npm was not run');
+  assert.ok(!(await readdir(skippedDir)).includes('package-lock.json'));
 });
 
 test('parseModuleSize: 0x… or decimal, a positive multiple of 4 up to 32 MiB', () => {
