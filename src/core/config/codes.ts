@@ -13,7 +13,7 @@ export const ConfigCodes = defineCodes({
   E_FUNCTION_MISALIGNED: {
     severity: 'error',
     meaning:
-      'a [functions] key is no instruction address of its mode: odd for Thumb (a pointer value, bit 0 set), or not word-aligned for ARM (keys.ts; core/model raised it in fix round 5)',
+      'a [functions] or [entry_points] key is no instruction address of its mode: odd for Thumb (a pointer value, bit 0 set), or not word-aligned for ARM; or the entry has an odd size (keys.ts; core/model raised it in fix round 5)',
   },
   E_TOML_SCHEMA: {
     severity: 'error',

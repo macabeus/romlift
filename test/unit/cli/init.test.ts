@@ -324,3 +324,45 @@ test('a .gitignore that was there before init gets the patterns it lacks, so git
   assert.ok(!lines(plain.stdout).some((l) => l['code'] === 'I_GITIGNORE_EXTENDED'));
   assert.doesNotMatch(await readFile(path.join(fresh, '.gitignore'), 'utf8'), /Added by romlift init/);
 });
+
+test('an odd-sized ROM is refused up front as an input error (exit 1), not by a self-check at the end (exit 3)', async () => {
+  const dir = path.join(TMP, `odd-${fresh++}`);
+  await mkdir(dir);
+  const bytes = await readFile(COMPOSITE.rom);
+  await writeFile(path.join(dir, 'odd.gba'), bytes.subarray(0, bytes.length - 1));
+  const out = await run(dir, ['init', 'odd.gba', '--no-signatures', '--json']);
+  assert.equal(out.code, ExitCode.errors, out.stdout);
+  const records = lines(out.stdout);
+  assert.deepEqual(
+    records.map((l) => l['code'] ?? l['exitCode']),
+    ['E_ROM_NOT_GBA', 1],
+  );
+  assert.match(String(records[0]?.['message']), /an odd length/);
+  assert.deepEqual((await readdir(dir)).sort(), ['odd.gba']);
+});
+
+test('a signature file whose library or member name romlift.toml cannot hold is skipped by name; init does not crash', async () => {
+  const golden = JSON.parse(await readFile(path.join(SYNTHETIC_ROOT, 'library', 'signatures.golden.json'), 'utf8')) as {
+    library: string;
+    versions: { functions: { name: string }[] }[];
+  };
+  const badLibrary = path.join(TMP, `sig-lib-${fresh++}`);
+  await mkdir(badLibrary);
+  await writeFile(path.join(badLibrary, 'libfix-2001.json'), JSON.stringify({ ...golden, library: 'libfix-2001' }));
+  const badMember = path.join(TMP, `sig-member-${fresh++}`);
+  await mkdir(badMember);
+  const renamed = structuredClone(golden);
+  for (const version of renamed.versions) for (const f of version.functions) f.name = `${f.name} (copy)`;
+  await writeFile(path.join(badMember, 'libfix.json'), JSON.stringify(renamed));
+  for (const [signatures, what] of [
+    [badLibrary, /library: 'libfix-2001' is not a library name/],
+    [badMember, /name: '.* \(copy\)' is not an assembler symbol name/],
+  ] as const) {
+    const dir = await gameDir();
+    const out = await runWith(dir, ['init', 'game.gba', '--no-lock', '--json'], signatures);
+    assert.equal(out.code, ExitCode.ok, out.stdout);
+    const skipped = lines(out.stdout).find((l) => l['code'] === 'W_SIGNATURE_FILE_SKIPPED');
+    assert.match(String(skipped?.['message']), what);
+    assert.ok(parseConfig(await readFile(path.join(dir, 'romlift.toml'), 'utf8')).ok);
+  }
+});

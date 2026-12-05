@@ -388,6 +388,15 @@ test('a [functions] key no instruction of its mode starts at is E_FUNCTION_MISAL
   );
 });
 
+test('an entry with an odd size is E_FUNCTION_MISALIGNED with its line: no function is half a 16-bit word', () => {
+  const text = `${MINIMAL}\n[functions]\n0x08000100 = { name = "A", size = 0x3 }\n0x08000110 = { name = "B", mode = "arm", size = 9 }\n0x08000120 = { name = "C", size = 6 }\n\n[entry_points]\n0x08000122 = { name = "E", size = 1 }\n`;
+  assert.deepEqual(messages(text), [
+    'E_FUNCTION_MISALIGNED line 15: the [functions] entry 0x08000100 (A) has size 3, an odd number of bytes: a function is a whole number of 16-bit words; give its size in bytes up to the next function, or leave size out',
+    'E_FUNCTION_MISALIGNED line 16: the [functions] entry 0x08000110 (B) has size 9, an odd number of bytes: a function is a whole number of 16-bit words; give its size in bytes up to the next function, or leave size out',
+    'E_FUNCTION_MISALIGNED line 20: the [entry_points] entry 0x08000122 (E) has size 1, an odd number of bytes: a function is a whole number of 16-bit words; give its size in bytes up to the next function, or leave size out',
+  ]);
+});
+
 test("on every committed fixture's config: the illegal edits of g4.toml-mutations give their codes", () => {
   const fixtures = fixtureTexts();
   assert.ok(fixtures.length >= 47, `${fixtures.length} fixtures`);

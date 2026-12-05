@@ -1189,6 +1189,36 @@ test('decomp.yaml naming a config other than romlift.toml is refused, nothing wr
   assert.deepEqual(await snapshot(dir), before, 'nothing written');
 });
 
+test('kind = "c" on the header or the startup module is E_MODULE_KIND_INVALID (exit 1), not a failed self-check', async () => {
+  const dir = await initProject(COMPOSITE.rom, []);
+  const file = path.join(dir, 'romlift.toml');
+  const text = await readFile(file, 'utf8');
+  for (const [module, what] of [
+    ['rom_header', 'the cartridge header'],
+    ['crt0', 'the startup code'],
+  ] as const) {
+    const edited = text.replace(new RegExp(`(name = "${module}"\\nstart = 0x[0-9A-F]{8}\\nkind = )"asm"`), '$1"c"');
+    assert.notEqual(edited, text, module);
+    await writeFile(file, edited);
+    const before = await snapshot(dir);
+    const out = await run(dir, ['generate', '--json']);
+    assert.equal(out.code, ExitCode.errors, out.stdout);
+    const errors = lines(out.stdout).filter((l) => l['severity'] === 'error');
+    assert.deepEqual(
+      errors.map((l) => l['code']),
+      ['E_MODULE_KIND_INVALID'],
+      out.stdout,
+    );
+    assert.equal(
+      errors[0]?.['message'],
+      `module ${module} is kind = "c" but holds ${what} at ${String(errors[0]?.['addr'])}, which no C file defines: make it kind = "asm"`,
+    );
+    assert.deepEqual(await snapshot(dir), before);
+  }
+  await writeFile(file, text);
+  assert.equal((await run(dir, ['generate', '--json'])).code, ExitCode.ok);
+});
+
 // Fix round 5 (D81 c): an odd [functions] key is refused naming it; an override that changes nothing warns.
 
 test('a misaligned [functions] key, with or without `from`, is E_FUNCTION_MISALIGNED alone, naming the key, in generate and update (exit 1), and no file changes', async () => {
