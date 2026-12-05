@@ -85,6 +85,26 @@ test('the level idioms: -O2 negates first, then ands or cmp', () => {
   });
 });
 
+// agbcc -O2 on `int f(int x) { return x & ~3; }`: adds r1, r0, #0; movs r0, #4; negs r0, r0; ands r0, r1; bx lr. The
+// negated constant is the destination, since ands is commutative; -O1 writes movs r1, #3; bics r0, r1 for the same C.
+test('the level idioms: -O2 writes ands in either operand order, cmp only with t second', () => {
+  assert.deepEqual(idiom(movs(0, 4), alu(NEGS, 0, 0), alu(ANDS, 0, 1)), {
+    level: '-O2',
+    operation: 'and-not',
+    size: 6,
+  });
+  assert.deepEqual(idiom(movs(2, 8), alu(NEGS, 2, 2), alu(ANDS, 2, 0)), {
+    level: '-O2',
+    operation: 'and-not',
+    size: 6,
+  });
+  assert.equal(idiom(movs(0, 4), alu(NEGS, 0, 0), alu(CMP, 0, 1)), undefined, 'cmp t, x is not how x == -k is spelt');
+  assert.equal(idiom(movs(0, 4), alu(NEGS, 0, 0), alu(ANDS, 0, 0)), undefined, 'ands t, t has no x');
+  assert.equal(idiom(movs(0, 4), alu(NEGS, 0, 0), alu(ANDS, 2, 1)), undefined, 'ands of two other registers');
+  // The -O1 spelling is unchanged: bics is not commutative, so only `bics x, t` is one.
+  assert.equal(idiom(movs(1, 3), alu(BICS, 1, 0)), undefined, 'bics t, x is another operation');
+});
+
 test('the level idioms: the registers must agree, and t is never x', () => {
   assert.equal(idiom(movs(1, 8), alu(BICS, 0, 2)), undefined, 'bics reads another register than the movs wrote');
   assert.equal(idiom(movs(1, 8), alu(BICS, 1, 1)), undefined, 'x is t');

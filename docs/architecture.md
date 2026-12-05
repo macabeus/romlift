@@ -1717,7 +1717,7 @@ The keys the example does not show in full (final-review docs-and-plan-9):
   `core/signatures/library-ids.ts`) check the version: one no local build shows gets the family's `-O1`, compiler
   unknown; (2) **frame pointer**: at least half of the module's Thumb functions set up `r7` from `sp` within their
   first four instructions, `-O0`; (3) **level idioms**: `x & ~k` and `x == -k` spelled `movs t, #k; bics x, t` and
-  `movs t, #k; cmn x, t` vote `-O1`, `movs t, #k; negs t, t; ands x, t` and `movs t, #k; negs t, t; cmp x, t` vote
+  `movs t, #k; cmn x, t` vote `-O1`, `movs t, #k; negs t, t; ands x, t` (or `ands t, x`: -O2 writes either order) and `movs t, #k; negs t, t; cmp x, t` vote
   `-O2` (`t` the same register throughout and never `x`); at least two votes, all for one level, decide it, and votes
   for two levels are reported (`I_BUILD_FLAGS_MIXED`), never proposed. A library's code beside other code is reported
   the same way. `init` writes the keys that differ from the module's default build and says why
