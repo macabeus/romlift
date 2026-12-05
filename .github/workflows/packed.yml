@@ -30,10 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           submodules: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -67,7 +68,7 @@ jobs:
             console.log(`${packed.filename}: ${files.length} files, no ROM, ELF, map, object or built signature file`);
             require("fs").appendFileSync(process.env.GITHUB_ENV, `ROMLIFT_TARBALL=${process.argv[2]}/${packed.filename}\n`);
           ' "$RUNNER_TEMP/pack.json" "$RUNNER_TEMP/pack"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
       # An empty directory, outside the checkout, so nothing resolves to the repository's sources or node_modules. Its
@@ -139,7 +140,7 @@ jobs:
           [ "$count" -gt 0 ] || { echo '::error::no fixture was built'; exit 1; }
           [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }
           echo "$count fixtures reach their SHA-1 from the installed tarball"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '20'
       - name: The installed bin refuses a Node older than engines.node, loudly
