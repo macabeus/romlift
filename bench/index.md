@@ -6,35 +6,79 @@ imports romlift only through `romlift`, `romlift/node` and `romlift/internal` (D
 
 It scores a seedless discover run of every dataset against the `FUNC` symbols of an ELF that rebuilds
 the ROM, judges signatures afterwards, and runs the gates. ROMs, ELFs and maps are read from
-`ROMLIFT_BENCH_ROOT` and are never committed; what is committed is `dataset/` (authored exception lists,
-SHA-1s and ELF digests), `baseline/` and `results.json`, which only a phase lead regenerates (D43).
-Held-out datasets run sealed: counts and verdicts only (D25, D53).
+`ROMLIFT_BENCH_ROOT` ([docs/benchmark-roms.md](../docs/benchmark-roms.md)) and are never committed. Held-out datasets
+run sealed: counts and verdicts only (D25, D53).
 
-Run it with `npm run bench -- <command>` (the commands are listed in AGENTS.md and architecture §8.5).
-The harness landed in phase 1 (component 1.D) and rescored the proof of concept's dumps; from phase 2
-`bench run` scores romlift's own discover run, with a `parity` digest per row against the PoC's
-(`baseline/poc-digests.json`), and runs the sealed datasets for counts only. `baseline/` holds the PoC's
-rows (`poc-2026-10-16.json`), the improvements accepted against them (`accepted-diffs.json`, each with
-its commit), the parity digests, the pinned PoC source and the speed baseline (`speed.json`, written by
-`bench speed --write-baseline`); `results.json` keeps the PoC-parity evidence of milestone M1 (the
-`parity` member: digests, row diffs and the lockstep of every rule family, recorded before the PoC's LIFO
-worklist was deleted). docs/phase-2.md records the numbers.
+Run it with `npm run bench -- <command>`; architecture §8.5 describes every command, and §8.4 what each family gates.
+This page holds what the code does behind them.
 
-## Phase 3: the emission families
+| Path | What it holds |
+| --- | --- |
+| `dataset/real/` | one file per benchmark ROM: SHA-1s, ELF digest and commit, and the authored exception lists |
+| `dataset/synthetic/` | the committed fixtures ([its index](dataset/synthetic/index.md)) |
+| `dataset/toolchain/` | references built from a compiler's own libraries, for the signature specs (D123) |
+| `overrides/` | hand-written `[[overrides]]` for a tuning ROM (klonoa's RAM code), which `g6.ram-code-mapped` reads |
+| `baseline/` | what runs are compared with (below) |
+| `results.json` | the committed artifact of the last lead run; only the lead of a change regenerates it (D43) |
+| `src/` | the bench CLI (`cli.ts`) and its families |
+| `tools/` | the scripts that are no `bench` command (below) |
+| `web/` | the page `bench web` serves |
+| `.local/`, `timings.json` | gitignored: builds, dumps and wall times |
 
-Every `bench run` also builds the model of each tuning ROM's discover run (`configFromDiscover`,
+`baseline/`:
+
+| File | What it holds |
+| --- | --- |
+| `poc-2026-10-16.json` | the proof of concept's rows on the five ROMs it was scored on |
+| `accepted-diffs.json` | the improvements accepted against those rows, each with its commit |
+| `poc-dump-rows.json` | tmc's PoC row, which `export-poc --mode scored --pin` writes (D127 e) |
+| `poc-digests.json` | the PoC's parity digest per ROM |
+| `poc-source.json` | the sha256 of every PoC source file, which pins the checkout by content (D50) |
+| `speed.json` | the speed baseline, written by `bench speed --write-baseline` |
+| `readability.json` | the readability floors, written by `bench run --scaffold --write-readability-floor` |
+| `objdiff-ceiling.json` | each tuning ROM's ceiling of gated objdiff differences |
+
+The `parity` member of `results.json` is evidence that is no longer re-run: digests, row diffs and the lockstep of
+every rule family, recorded before the PoC's LIFO worklist was deleted (docs/phase-2.md). `test/local/poc-parity.test.ts`
+and `poc-lockstep.test.ts` check it.
+
+## Tools
+
+| Command | Does |
+| --- | --- |
+| `node --conditions=source bench/tools/objdiff-classes.ts [--only <rom>] [--json] [--write-ceiling]` | the objdiff family of `run --scaffold` alone, every difference sorted into its class (`src/objdiff-classes.ts`), with the gated, uncompared and same-word counts. `--write-ceiling` lowers each measured ROM's ceiling to its gated count; it never raises one, and refuses a ROM without one (D104 b) |
+| `bench/tools/replay-regression.sh <from> <to> <out>` | replays a range of commits: per commit, in its own worktree with its own code, a fresh `bench run`, then `bench regression` against its parent's fresh artifact (trailers and base datasets checked), with a summary table |
+| `npm run export-poc -- --mode <mode> [--only <rom>] [--pin]` | runs the read-only PoC (`ROMLIFT_POC`) and dumps into `bench/.local/poc/`: `scored` (its scored run and scaffold verdict; tmc's row is checked against `poc-dump-rows.json`, which `--pin` rewrites), `parity` (its parity view, and `poc-digests.json`), `queries` (the lockstep log; nothing replays it since D59) and `raw` (its raw printer's output on every fixture, for `test/local/poc-raw-printer.test.ts`) |
+| `node --conditions=source bench/tools/seal-dataset.ts …` | creates a sealed held-out dataset without reading a symbol of its ELF |
+| `node --conditions=source bench/tools/pin-poc.ts` | wrote the two PoC pins, `poc-source.json` and `poc-2026-10-16.json`; refuses to change one without `--force` |
+| `node --conditions=source bench/tools/convert-poc-signatures.ts` | converts the PoC's signature files to schema 3, for the comparisons of `g6.signatures-rebuild` and `test/local/signatures-rebuild.test.ts` |
+| `node --conditions=source bench/tools/ci-digests.ts` | the synthetic tier's analysis and tree digests, which `ci.yml` compares between two environments |
+
+`npm run agbcc`, `npm run fixtures`, `npm run signatures` and `npm run toolchain` are in [AGENTS.md](../AGENTS.md) and
+[signatures/index.md](../signatures/index.md); `pack-manifest.ts` is `prepack`'s and `postpack`'s.
+
+## The emission families
+
+Every `bench run` builds the model of each tuning ROM's discover run (`configFromDiscover`,
 `buildModel`) and measures the readability family (`src/readability.ts`): the readable printer's shares over
 the `PrintStats` of every code chunk (`mnemonicShare` = 1 - raw instructions / instructions,
 `symbolicBranchShare`, `symbolicPoolShare`, each 1 over an empty denominator), each row's `readability`
 member with its `floor` from `baseline/readability.json` (`null` when the ROM has none, which fails
-`g3.readability`), and the row's `treeDigest` (sha256 over path, NUL, text, NUL of the readable stream, as
-`g3.tree-determinism` computes it). Sealed datasets get no emission family.
+`g3.readability`; an existing floor is never changed), and the row's `treeDigest` (sha256 over path, NUL, text, NUL of
+the readable stream, as `g3.tree-determinism` computes it). Sealed datasets get no readability, tree or objdiff
+numbers.
 
-| Command | Does |
-| --- | --- |
-| `run --scaffold [--json]` | also builds each printer's tree in a temporary directory as a fresh project (`planWrites` without a manifest, `applyWrites`) and links it (`linkCheck`): the raw link is the row's `scaffold: {ok}` (it replaces the PoC dump's verdict from phase 3 on), the readable link is `objdiff.linked`; then the objdiff family (`src/objdiff.ts`, D34) on every function whose entry and extent agree with the ELF, against the dataset's `objectsDir` (its digest checked and recorded in `meta.inputs`) with objdiff-cli at the pinned `tools/objdiff.version` (found by `ROMLIFT_OBJDIFF`, the repository's or the main checkout's `bench/.local/objdiff-target`, the `PATH`, then `$ROMLIFT_BENCH_ROOT/objdiff`); each row gets `objdiff: {linked, scored, differences: {kind: count}, examples, classes: {counts, gated, uncompared, gatedExamples}}` (the classes from D102) |
-| `run --scaffold --write-readability-floor` | the phase lead, once: adds the measured shares of every tuning ROM without a floor to `baseline/readability.json` (schema `romlift-bench/readability-floor@1`); an existing floor is never changed |
-| `large-rom [--json] [--rom <path>]` | runs `src/large-rom.ts` (the memory family, `g3.large-rom`) with the same arguments and relays its output and exit code; each child runs under the `romlift` bin's heap cap, `--max-old-space-size=1024` (D68 b, D69, D72); `--rom` measures that ROM instead of the 32 MiB synthetic one (how the tuning ROMs are recorded); `--bin` runs the `romlift` bin's own commands instead (`src/large-rom-bin.ts`, each under the launcher's Node options, peak RSS through `src/rss-probe.ts`; D70 b) |
+`run --scaffold` adds, per ROM:
+
+- **the links**: each printer's tree written to a temporary directory as a fresh project (`planWrites` without a
+  manifest, `applyWrites`) and linked (`linkCheck`). The raw link is the row's `scaffold.ok`, the readable one
+  `objdiff.linked`;
+- **the build a user makes**: a fresh directory holding only the ROM, then `init`, `./setup.sh` (agbcc from the
+  checkout's `tools/agbcc`) and `make`, to the ROM's SHA-1 (`scaffold.init`; a sealed ROM's is its entry's `init`);
+- **the objdiff family** (`src/objdiff.ts`, D34) on every function whose entry and extent agree with the ELF, against
+  the dataset's `objectsDir` (its digest checked and recorded in `meta.inputs`), with the pinned objdiff-cli
+  ([docs/benchmark-roms.md](../docs/benchmark-roms.md#objdiff-cli)): the row's `objdiff: {linked, scored, differences:
+  {kind: count}, examples, classes: {counts, gated, uncompared, gatedExamples}}`.
 
 The objdiff base of a function is its function writer's text under the dialect preamble, from the model of
 the discover config with the reference ELF's names put in by address (FUNC names on the listed functions,
@@ -46,36 +90,54 @@ A difference has a kind: `instruction`, `resolved-call` (a `bl` the reference's 
 function of its own object at the offset the base relocates against: the same call, counted apart),
 `relocation` (targets differ, or only the base relocates),
 `missing-relocation` (the reference names a symbol where the base holds a plain value), `missing-symbol`,
-`score`, `assemble`, `tool`, and `unnamed-target` (the reference targets a section symbol). Every word keeps
-romlift's printer's spelling (the bench rewrites none, D102). Each difference is also sorted into a class
-(`src/objdiff-classes.ts`); D34 as the owner amended it (D102) reports the classes checked to link to the same word,
-the uncompared functions (`missing-symbol`, `tool`) and `unnamed-target`, and gates the rest, each tuning ROM's gated
-count held by `g6.objdiff` to its ceiling in `baseline/objdiff-ceiling.json` (`src/objdiff-ceiling.ts`; written only
-lower by `tools/objdiff-classes.ts --write-ceiling`).
+`score`, `assemble`, `tool`, and `unnamed-target` (the reference targets a section symbol). Each is then sorted into a
+class (`src/objdiff-classes.ts`, whose header defines them); architecture §8.4 says which classes are gated.
 
-A lead run (without `--json`) also runs `src/large-rom.ts --json` as a child and writes its ROM SHA-1 and
-each command's exit code, peak RSS and heap cap into the artifact's `memory` member (the global memory family); its
-times, and each ROM's readability, link and objdiff times, go to `timings.json`. `meta.families` records
-`readability` for every tuning ROM and `scaffold` only from romlift's own raw link; `meta.toolchain.objdiff`
-is the objdiff-cli version of a `--scaffold` run. `bench regression` fails on a readability share lower than
-the base artifact's (a base without the family is not compared).
+A lead run (without `--json`) also runs the memory family into the artifact's `memory` member, and writes the times of
+every family to `timings.json`. `meta.families` records `readability` for every tuning ROM and `scaffold` only from
+romlift's own raw link; `meta.toolchain.objdiff` is the objdiff-cli version of a `--scaffold` run. `bench regression`
+fails on a readability share lower than the base artifact's (a base without the family is not compared).
 
-## Phase 6: the signatures family
+## Speed
+
+`bench speed` measures the analysis, and for `g3.speed-budget` two emission workloads per tuning ROM:
+`generateCpuMs` (generate over a config built beforehand, then the write of its tree into a fresh temporary directory)
+and `initCpuMs` (discover, `configFromDiscover`, generate and the write). A run whose check pass fails writes nothing
+and gets no time. The baseline, `speed.json`, holds the analysis alone.
+
+## Memory
+
+`bench large-rom` spawns `src/large-rom.ts`, which also runs on its own: `init` and `generate` on the deterministic
+32 MiB synthetic ROM (or the ROM `--rom` names, how the tuning ROMs are recorded), each in a child process under the
+`romlift` bin's heap cap. Its last line is `{schema: 'romlift/bench-large-rom@1', romBytes, sha1, runs: [{command,
+exitCode, maxRssMiB, maxOldSpaceSizeMiB, peakLiveHeapMiB, treeDigest?}]}`; `peakLiveHeapMiB`, the live heap after a full
+GC, is recorded and not gated (D70 d). Architecture §9.4 has the cap and the budget.
+
+`--bin` runs the bin's own commands instead (`src/large-rom-bin.ts`): `explain` and `explain --json` with `--rom`, then
+`init`, `generate` and `update` with `--json` in one project, each a process from source under the same cap, with its
+exit code, peak RSS and peak live heap (`src/rss-probe.ts`; `romlift/bench-large-rom-bin@1`).
+`test/local/large-rom-bin.test.ts` requires it; no gate does.
+
+## The signatures family
 
 `src/signatures.ts` judges library signatures after the seedless discover run (D24), from the locally built
-`signatures/*.json` (gitignored, D40; built by the exit list's loop over `signatures/specs/*.json`, and refused
-with that loop named when there are none). It matches, settles and proposes through romlift's entry points
-(`matchSignatures`, `resolvePlacements`, `proposeFromSignatures`, D37) and judges every function placement at an
-ELF `FUNC` or a dataset `untyped` row, every table an ELF `OBJECT` of its size or a label (no `OBJECT` there, another
-symbol that is not a mapping symbol), every proposed `size` the ELF's with the 4-byte padding allowance (a FUNC whose
-size runs over another FUNC's start, or an unsized one, gives no size), and, on a ROM a placed version names as a
-reference, every member symbol (the `MemberId` before '@') the ELF's own at the placement.
+`signatures/*.json` ([signatures/index.md](../signatures/index.md) says how to build them). It matches, settles and
+proposes through romlift's entry points (`matchSignatures`, `resolvePlacements`, `proposeFromSignatures`, D37) and
+judges every function placement at an ELF `FUNC` or a dataset `untyped` row, every table an ELF `OBJECT` of its size or
+a label (no `OBJECT` there, another symbol that is not a mapping symbol), every proposed `size` the ELF's with the
+4-byte padding allowance (a FUNC whose size runs over another FUNC's start, or an unsized one, gives no size), and, on
+a ROM a placed version names as a reference, every member symbol (the `MemberId` before '@') the ELF's own at the
+placement.
 
-| Command | Does |
+| Command | Reports |
 | --- | --- |
-| `signatures [--only <rom>] [--json]` | each tuning ROM judged (`romlift/bench-signatures@1` `roms[]`: `libraries`, `placements`, `tables`, `sizes`, `names`, with one line per failing placement, table, size or name), each sealed ROM counted (`sealed[]`: `placements {total, atElfFunc, untyped, wrong}` by the §8.4 classifiers, `tables {total, object, label, wrong}`; counts only, `assertCountsOnly`) |
-| `signatures --loo [--only <reference>] [--json]` | per multi-reference version of the specs and per reference R: the version rebuilt in memory without R, matched on R's ROM beside the other built files, against the full build there (`romlift/bench-signatures-loo@1` `runs[]`: `added`, `moved`, `missingShared`, by member id) |
+| `signatures` | each tuning ROM judged (`romlift/bench-signatures@1` `roms[]`: `libraries`, `placements`, `tables`, `sizes`, `names`, with one line per failing placement, table, size or name), each sealed ROM counted (`sealed[]`: `placements {total, atElfFunc, untyped, wrong}` by the §8.4 classifiers, `tables {total, object, label, wrong}`; counts only, `assertCountsOnly`) |
+| `signatures --loo` | per multi-reference version of the specs and per reference R: the version rebuilt in memory without R, matched on R's ROM beside the other built files, against the full build there (`romlift/bench-signatures-loo@1` `runs[]`: `added`, `moved`, `missingShared`, by member id) |
 
 `bench run` records the family on every tuning ROM when signature files are built: the row's `signatures` member
-(the judged counts), `signatures` in `meta.families` (live from phase 6), and their digest as
-`meta.inputs.signaturesDigest`, so a rebuilt file clears a kept gate record.
+(the judged counts), `signatures` in `meta.families`, and their digest as `meta.inputs.signaturesDigest`, so a rebuilt
+file clears a kept gate record. Without built files, a run that would write the artifact is refused while the committed
+one carries the family, and a `--json` run says the family does not run.
+
+`bench build-flags` (`src/build-flags.ts`, D126) reports the compiler and flags inferred on each tuning ROM, from the
+same signature files; `g6.build-flags` judges them against the reference Makefiles' own.

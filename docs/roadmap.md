@@ -1,5 +1,9 @@
 # romlift roadmap
 
+> **Historical record, October 2026.** The build order of the six phases, which are closed (phase 5 was skipped, D92). Source
+> comments cite its components ("roadmap 6.A"). The current rules are in [AGENTS.md](../AGENTS.md), the current design and
+> gates in [architecture.md](architecture.md).
+
 This is the build order of [architecture.md](architecture.md) (revision 2): for each of the six phases,
 the components, who owns which file, what each one exports, which tests gate it, what it ports from the
 proof of concept, what it depends on, and the exact commands that close the phase. Decisions are cited
@@ -1110,30 +1114,7 @@ pull request) is dropped by the owner (D91); what does not depend on a trace sta
 
 ### Phase 6 exit
 
-```
-npm ci
-npm run typecheck
-npm run lint
-npm test
-npm run fixtures -- check
-for s in signatures/specs/*.json; do node --conditions=source src/cli/main.ts signatures build "$s" || exit 1; done
-npm run build && npm pack --pack-destination "$(mktemp -d)"
-npm pack --dry-run --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const bad=JSON.parse(s)[0].files.map(f=>f.path).filter(p=>p.startsWith("signatures/")&&!p.startsWith("signatures/specs/")&&p.endsWith(".json"));if(bad.length){console.error("built signature files are packed: "+bad.join(", "));process.exit(1)}})'
-npm run export-poc -- --mode raw
-npm run export-poc -- --mode scored
-npm run export-poc -- --mode parity
-npm run export-poc -- --mode queries
-ROMLIFT_REQUIRE_LOCAL=1 npm run test:local
-npm run bench -- doctor-real
-npm run corpus
-npm run bench -- run --scaffold
-npm run bench -- regression
-npm run bench -- gates --require 6 --tier real
-npm run bench -- gates --require 6 --tier ci
-npm run bench -- provenance
-```
-
-The list is the one the closing run executed (phase-6.md, "The closing gate"): phase 4's list with the signature build
+The list is the one the closing run executed, kept in [phase-6.md](phase-6.md#the-closing-gate) ("The closing gate"): phase 4's list with the signature build
 loop and the packed-file check. Its environment: `ROMLIFT_BENCH_ROOT` and `ROMLIFT_POC` set, `bench/.local/poc` and
 `bench/.local/agbcc` present, and the pinned objdiff-cli reachable (`ROMLIFT_OBJDIFF`, or a build in the checkout's
 `bench/.local/objdiff-target`; a linked worktree falls back to the main checkout's): without it `bench doctor-real`
@@ -1177,6 +1158,8 @@ Thresholds, one per gate of the phase (every earlier gate still passes):
 - `npm pack --dry-run` lists no built signature file.
 
 ### Carried past phase 6
+
+State at 26 October 2026. Some of these items are done since (D108, D127, D128); check the code before taking one up.
 
 The review of fix round 6 (`370744e`, phase-6.md "Review") raised eight minors and no major; phase 6 lands with these
 code minors open, each recorded in phase-6.md "Known limitations". None is a defect of an emitted tree or a gate.

@@ -49,13 +49,25 @@ kind = "c"
 name = "eeprom"
 start = 0x0804E800
 kind = "c"
-data_start = 0x0804EF00
+data_start = 0x08052000
 compiler = "old_agbcc"
 cflags = ["-O1"]
 
 [[modules]]
 name = "m4a"
 start = 0x0804F000
+kind = "asm"
+library = "m4a"
+version = "2001"
+
+[[modules]]
+name = "ram_03000388"
+start = 0x0804F318
+kind = "asm"
+
+[[modules]]
+name = "m4a_0804F6BC"
+start = 0x0804F6BC
 kind = "asm"
 library = "m4a"
 version = "2001"
@@ -69,6 +81,11 @@ source = "src/asm/rand_arm.s"
 [[modules]]
 name = "data"
 start = 0x08051BD4
+kind = "data"
+
+[[modules]]
+name = "data_2"
+start = 0x08052100
 kind = "data"
 
 [functions]
@@ -93,6 +110,10 @@ mode = "thumb"
 runs_at = 0x03000388
 ```
 
+The code of the override is a module of its own, `ram_03000388`, and `m4a` resumes after it: `romlift update --write`
+adds both modules from the `[[overrides]]` block. The read-only data of `src/eeprom.c` is the 0x100 bytes from its
+`data_start` to `data_2`.
+
 ## Addresses and names
 
 - An **address** value is an integer, usually written in hex: `0x080000F4`.
@@ -103,7 +124,8 @@ runs_at = 0x03000388
 - A function's address is the address of its first instruction: even for Thumb (not the pointer value with bit 0
   set), a multiple of 4 for ARM (`E_FUNCTION_MISALIGNED`).
 - A **function or symbol name** is an assembler symbol: a letter or `_`, then letters, digits, `_`, `.` and `$`, at
-  most 200 characters, unique in the project (`E_NAME_INVALID`, `E_NAME_COLLISION`). To be used from C it must also
+  most 200 characters (`E_NAME_INVALID`). It is unique in its module, and in the project unless every use is private
+  to its own module, as a `static` function's name is (`E_NAME_COLLISION`). To be used from C it must also
   be a C identifier, which `rename` requires.
 - A **module name** is letters, digits and `_`, not starting with a digit, at most 200 characters, unique whatever
   the letter case (`E_MODULE_NAME_DUPLICATE`): it names files and an object.
@@ -132,8 +154,8 @@ One block per module, in ROM order, which is the link order. A module runs from 
 | `name` | a module name | names the module's files (`src/<name>.c`, `asm/<name>.s`, `data/<name>.s`) and its object |
 | `start` | address | where the module begins. Not every address is a legal start: it must fall between two things the analysis can separate, such as two functions, or code and data (`E_MODULE_BORDER` names the nearest legal starts; `romlift explain <addr>` shows what lies at one) |
 | `kind` | `"c"`, `"asm"` or `"data"` | `c`: built from `src/<name>.c`, with one `INCLUDE_ASM` line per function until it is decompiled. `asm`: built from generated assembly, or from `source`. `data`: no code. The cartridge header and the startup code are never `c` (`E_MODULE_KIND_INVALID`) |
-| `data_start` | address; optional, `c` only | starts the module's C data range: the bytes from it to the next module are the read-only data `src/<name>.c` defines. Word-aligned, past the module's code (`E_DATA_RANGE_INVALID`). Without a module after it the range runs to the ROM's end (`W_DATA_RANGE_TO_ROM_END`); a `data` module ends it |
-| `source` | a relative `.s` path; optional, `asm` only | a hand-written assembly file the module is built from. romlift then writes no file for the module. The path lies outside `asm/`, `data/`, `expected/` and `build/`, and one module names it (`E_MODULE_SOURCE_INVALID`). The file must define, with `.global` and in `.text`, every label of the module that other code names |
+| `data_start` | address; optional, `c` only | starts the module's C data range: the bytes from it to the next module are the read-only data `src/<name>.c` defines. Word-aligned and in the ROM's data, after all of its code, not only the module's own (`E_DATA_RANGE_INVALID`). Without a module after it the range runs to the ROM's end (`W_DATA_RANGE_TO_ROM_END`); a `data` module ends it |
+| `source` | a relative `.s` path; optional, `asm` only | a hand-written assembly file the module is built from. romlift then writes no file for the module. The path is made of letters, digits, `_`, `.`, `+` and `-`, with no segment starting with a dot, and lies outside `asm/`, `data/`, `expected/` and `build/`, and one module names it (`E_MODULE_SOURCE_INVALID`). The file must define, with `.global` and in `.text`, every label of the module that other code names |
 | `compiler` | `"agbcc"` or `"old_agbcc"`; optional, `c` only | this module's compiler instead of `[build] compiler` |
 | `cflags` | array of strings; optional, `c` only | flags added after the compiler's default ones (`-mthumb-interwork -Wimplicit -Wparentheses -O2 -fhex-asm`). The last `-O` wins: `cflags = ["-O1"]` builds the module at `-O1` |
 | `library`, `version` | strings; optional | the library a signature recognised in the module, and which release of it |
@@ -145,7 +167,9 @@ One block per module, in ROM order, which is the link order. A module runs from 
 was built. The first of these that has evidence decides:
 
 1. **A library's own build.** The module is the code of a library whose build is known, such as Nintendo's save
-   libraries, found by their ID strings (`EEPROM_V124`, `FLASH1M_V103`, `SRAM_V113`, …).
+   libraries. A library signature must have placed that code, or the module must name the library with `library`. The
+   ID string of a save library (`EEPROM_V124`, `FLASH1M_V103`, `SRAM_V113`, …) tells which build it is, but not where
+   its code lies: alone, it only gives a note with the keys to set (`I_LIBRARY_BUILD_UNLOCATED`).
 2. **`-O0`.** At least half of the module's Thumb functions set up a frame pointer (`r7` from `sp`) in their first
    four instructions.
 3. **`-O1` or `-O2`.** The compiler spells `x & ~k` and `x == -k` differently at the two levels. At least two such
@@ -203,8 +227,8 @@ Facts the analysis cannot find, written by hand, one block per range.
 
 `runs_at` must lie outside the ROM, away from every other range's run addresses, and differ from `start` by a
 multiple of 4 (`E_OVERRIDE_INVALID`). An override without `runs_at` that changes nothing is reported with the
-reason (`W_OVERRIDE_IGNORED`), such as a `code` override where a function already starts. A range that reaches outside the ROM applies only inside it
-(`W_OVERRIDE_OUTSIDE_ROM`).
+reason (`W_OVERRIDE_IGNORED`), such as a `code` override where a function already starts. A range that reaches
+outside the ROM applies only inside it (`W_OVERRIDE_OUTSIDE_ROM`).
 
 There is no key that turns an analysis rule off: what the analysis gets wrong for a ROM is corrected by listing the
 functions as they are, and by overrides.

@@ -26,8 +26,9 @@ The first release.
   that decided any address and what each rests on.
 - Modules are proposed from the ROM: the header and startup code, C modules of a size you choose
   (`init --module-size`), hand-written assembly and data.
-- Each C module's compiler and flags are proposed where the code shows them: a save library's known build, the frame
-  pointer of `-O0`, the idioms of `-O1` and `-O2`.
+- Each C module's flags are set where the code shows them (the frame pointer of `-O0`, the idioms of `-O1` and `-O2`),
+  with the evidence printed. When the ROM holds the ID string of a save library whose build is known but no module can
+  be tied to it, `init` prints the keys to set (`I_LIBRARY_BUILD_UNLOCATED`).
 
 ### The project
 
@@ -50,10 +51,9 @@ The first release.
   `--version`.
 - `update` proposes what the analysis finds that `romlift.toml` lacks, as a patch that keeps your comments.
 - `rename` renames a function or symbol in `romlift.toml`, in the C and in hand-written assembly together.
-- Every command takes `--json` and prints NDJSON that always ends in a summary line, and none reads standard input.
-  Exit codes: 0 ok, 1 an error in the input or the project, 2 a command line that is not usable, 3 a failed
-  self-check, 70 a bug.
-- Every diagnostic has a code; `docs/diagnostics.md` in the repository explains each.
+- Every command takes `--json` and prints NDJSON that ends in a summary line, and none reads standard input.
+  [docs/cli.md](docs/cli.md) lists the options and the exit codes.
+- Every diagnostic has a code; [docs/diagnostics.md](docs/diagnostics.md) explains each.
 
 ### Library signatures
 
@@ -65,7 +65,4 @@ The first release.
 
 ### Known limitations
 
-- The analysis is written for agbcc games, and has been measured on eight of them.
-- Code that runs from RAM is declared by hand. Initialised and zero-initialised globals stay in assembly.
-- The build is not shiftable, and no graphics, sound or text is extracted.
-- No native Windows.
+See [Limitations](README.md#limitations) in the README.

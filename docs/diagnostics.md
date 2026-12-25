@@ -43,12 +43,12 @@ diagnostic is one NDJSON line ([cli.md](cli.md)). A unit test of the repository
 | `E_MODULE_KIND_INVALID` | error | a `kind = "c"` module holds the cartridge header or the startup code, which no C file defines | make that module `kind = "asm"` |
 | `E_MODULE_NAME_DUPLICATE` | error | two modules have the same name, or names that differ only in letter case | rename one |
 | `E_MODULE_SIZE` | error | a module's contents do not add up to its span | a self-check: report it as a bug, with the message |
-| `E_NAME_INVALID` | error | a function, alias, symbol or module name is not a legal name (see "Addresses and names" in [romlift-toml.md](romlift-toml.md)) | change the name |
+| `E_NAME_INVALID` | error | a function, alias, symbol or module name is not a legal name (see "Addresses and names" in [romlift-toml.md](romlift-toml.md)), or the build name given to `init --name` is not one or would make `make` write over a ROM ([cli.md](cli.md#init)) | change the name |
 | `E_NAME_COLLISION` | error | two labels would get the same name, or a name clashes with one the linker script defines (`__load_<module>`, a section name) | rename one of them |
 | `E_ENTRY_POINT_OUTSIDE` | error | an `[entry_points]` entry lies inside no function | move the line to `[functions]`, or correct its address |
 | `E_OVERRIDE_INVALID` | error | a `runs_at` override is not legal: its range does not start and end on module borders, or its run address is inside the ROM, overlaps another range or breaks word alignment | run `romlift update --write` to add the borders; check `start`, `size` and `runs_at` |
-| `E_DATA_RANGE_INVALID` | error | a module's `data_start` cannot start a C data range: the module is not `kind = "c"`, the address is not word-aligned, lies where code is, is not past the module's start, is inside a `runs_at` range, or overlaps another module's range | move `data_start` to where the C file's read-only data begins |
-| `E_MODULE_SOURCE_INVALID` | error | a module's `source` cannot be used: the module is not `kind = "asm"` or has `generated = false`, the path is not a relative `.s` path, lies under a directory romlift generates or under `build/`, or another module names it too | use a path such as `src/asm/<name>.s` on an `asm` module |
+| `E_DATA_RANGE_INVALID` | error | a module's `data_start` cannot start a C data range: the module is not `kind = "c"`, the address is not word-aligned, lies before the end of the ROM's code, is not past the module's start, is inside a `runs_at` range, or overlaps another module's range | move `data_start` to where the C file's read-only data begins |
+| `E_MODULE_SOURCE_INVALID` | error | a module's `source` cannot be used: the module is not `kind = "asm"` or has `generated = false`, the path is not a relative `.s` path of letters, digits, `_`, `.`, `+` and `-`, lies under a directory romlift generates or under `build/`, or another module names it too | use a path such as `src/asm/<name>.s` on an `asm` module |
 | `W_DATA_RANGE_TO_ROM_END` | warning | a C data range runs to the end of the ROM because no module starts after its `data_start` | add a `data` module where the C file's data ends |
 | `W_OVERRIDE_IGNORED` | warning | an override without `runs_at` changes nothing; the message says why | remove it, or list the function it was meant to add in `[functions]` |
 | `W_OVERRIDE_OUTSIDE_ROM` | warning | an override's range reaches outside the ROM; only the part inside applies | correct `start` or `size` |
@@ -63,7 +63,7 @@ diagnostic is one NDJSON line ([cli.md](cli.md)). A unit test of the repository
 | Code | Severity | Meaning | What to do |
 | --- | --- | --- | --- |
 | `W_UNLISTED_FUNCTION` | warning | the analysis finds a function that `[functions]` does not list; it is reported and changes nothing | `romlift update --write` adds it, if it is one |
-| `W_LISTED_INVALID` | warning | a function the project lists fails one of the analysis's validity rules; it is kept as listed | check the entry with `romlift explain <addr>`; the file decides |
+| `W_LISTED_INVALID` | warning | a function listed with a `from` key (a name romlift proposed) fails one of the analysis's validity rules; it is kept as listed | check the entry with `romlift explain <addr>`; the file decides |
 | `W_SEED_MALFORMED` | warning | an entry given to the analysis has an address, mode or size that cannot be used; it is left out | correct the entry the message names |
 | `W_SETTLE_LIMIT` | warning | the analysis did not settle whether the `bl` instructions of a function are calls within its round limit; its last reading is kept | check that function's boundaries; report it if they are wrong |
 | `W_FIXPOINT_LIMIT` | warning | a pass of the analysis stopped at its round limit before it was done | functions may be missing: run `romlift update`, and report it |
@@ -111,7 +111,7 @@ a C file. These codes say where it could not.
 
 | Code | Severity | Meaning | What to do |
 | --- | --- | --- | --- |
-| `E_DIR_NOT_EMPTY` | error | `init` was given a directory that holds other files than the ROM, `.git` and dot-files, or an existing project | use an empty directory |
+| `E_DIR_NOT_EMPTY` | error | `init` was given a directory that holds other files than the ROM, `.git` and dot-files, or a project whose `romlift.toml`, `decomp.yaml` or `baserom.gba` differs from what `init` would write | use an empty directory; in an existing project, run `romlift generate` instead |
 | `I_GITIGNORE_EXTENDED` | info | `init` found a `.gitignore` and appended the patterns it lacked (the ROM, what `make` builds, the generated tree) | nothing |
 | `W_LOCKFILE_DEFERRED` | warning | `init` did not write `package-lock.json`: the npm registry could not be reached in time, npm is missing, or `ROMLIFT_CLI` is set | nothing: `./setup.sh` writes it on its first run that installs romlift with npm. `init --no-lock` skips the attempt |
 | `E_PROJECT_NOT_FOUND` | error | the command was not run inside a romlift project: no `decomp.yaml` in the directory or any parent | change to the project's directory |
@@ -121,8 +121,8 @@ a C file. These codes say where it could not.
 | `W_PROJECT_ROM_ABSENT` | warning | `generate --rom` read another ROM path while `baserom.gba` is missing, which `make` needs | copy the ROM to `baserom.gba` |
 | `E_IO_READ` | error | a file or directory could not be read | check the path and its permissions |
 | `E_IO_WRITE` | error | a file could not be written | check permissions and free space, then run the command again |
-| `E_TOOLCHAIN_MISSING` | error | `arm-none-eabi-as`, `-ld` or `-objcopy` is not on the `PATH` | install GNU binutils for ARM |
-| `E_TOOLCHAIN_FAILED` | error | one of those tools exited with an error | read its output above the message |
+| `E_TOOLCHAIN_MISSING` | error | `arm-none-eabi-as`, `-ld` or `-objcopy` is not on the `PATH` | not raised by the five commands, which run none of these tools (a project's `setup.sh` checks for them itself); install GNU binutils for ARM |
+| `E_TOOLCHAIN_FAILED` | error | one of those tools exited with an error | not raised by the five commands; read its output above the message |
 
 ## rename
 
@@ -141,7 +141,7 @@ a C file. These codes say where it could not.
 | --- | --- | --- | --- |
 | `W_SIGNATURES_ABSENT` | warning | no signature file was found, so no library is named; the project builds the same without them | set `ROMLIFT_SIGNATURES` to a directory of signature files, or silence it with `init --no-signatures` or `[signatures] enabled = false` |
 | `W_SIGNATURE_FILE_SKIPPED` | warning | a signature file could not be read, repeats a library, or names a library or function that is not a legal name; it is skipped | rebuild or remove that file |
-| `E_SIGNATURE_FILE_INVALID` | error | a signature file is not a signature file of the current format | rebuild it with the romlift version in use |
+| `E_SIGNATURE_FILE_INVALID` | error | a signature file is not a signature file of the current format | not raised by the five commands, which skip such a file (`W_SIGNATURE_FILE_SKIPPED`); rebuild it with the romlift version in use |
 | `W_SIGNATURE_LIBRARY_UNLISTED` | warning | `update` found a library's code, but `[signatures] libraries` does not name that library | add the library to the list to let `update` name its functions |
 | `W_SIGNATURE_AMBIGUOUS` | warning | a library function fits at several places and nothing settles which; it is not named | name it by hand if you know which it is |
 | `W_SIGNATURE_CONSTANT` | warning | a library function was recognised between two recognised neighbours although a word or two differ: constants the game was built with | nothing; check the name if in doubt |

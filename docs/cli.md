@@ -21,13 +21,14 @@ Creates a matching-decompilation project from a ROM: `romlift.toml`, `decomp.yam
 `setup.sh`, `AGENTS.md`, …), `src/*.c` and the generated tree. The ROM is copied to `baserom.gba` in the project.
 
 `dir` defaults to the current directory. It is created when missing, and may hold only the ROM, `.git` and
-dot-files (`E_DIR_NOT_EMPTY` otherwise). A `.gitignore` that is already there is kept and extended with the patterns
+dot-files, or a project an interrupted `init` left, whose `romlift.toml`, `decomp.yaml` and `baserom.gba` are absent
+or what this run would write (`E_DIR_NOT_EMPTY` otherwise). A `.gitignore` that is already there is kept and extended with the patterns
 it lacks (`I_GITIGNORE_EXTENDED`).
 
 | Option | Meaning |
 | --- | --- |
-| `--name <name>` | the build name (`<name>.gba`, `<name>.elf`, `<name>.sha1`); default the game code of the ROM's header in lower case |
-| `--module-size <bytes>` | the size past which a C module closes at the next legal border (`0x…` or decimal); default `0x10000` |
+| `--name <name>` | the build name (`<name>.gba`, `<name>.elf`, `<name>.sha1`); letters, digits, `.`, `_` and `-`, a letter or digit first, at most 100 characters. Default: the game code of the ROM's header in lower case (`rom` when it is not four letters or digits), with `_build` added when `<name>.gba` would be the ROM you gave. A name that breaks the rule, or whose `<name>.gba` would be that ROM or `baserom.gba`, is refused (`E_NAME_INVALID`) |
+| `--module-size <bytes>` | the size past which a C module closes at the next legal border (`0x…` or decimal): a positive multiple of 4, at most `0x2000000`; default `0x10000` |
 | `--no-signatures` | skips the library signatures: no library is named, and `romlift.toml` says `[signatures] enabled = false` |
 | `--no-lock` | skips writing `package-lock.json`, which asks the npm registry (up to a minute); `./setup.sh` writes it on its first run |
 | `--json` | prints NDJSON: the diagnostics, then a summary |
@@ -61,7 +62,7 @@ romlift update [--write] [--json]
 ```
 
 Runs the analysis afresh and proposes what it finds that `romlift.toml` lacks (functions, entry points, symbols,
-library modules, a module's compiler and flags), as a patch that keeps the file's comments and order. Without
+library modules, a module's compiler and flags), and the module borders a `runs_at` override needs, as a patch that keeps the file's comments and order. Without
 `--write` it only prints the patch.
 
 | Option | Meaning |
@@ -107,6 +108,8 @@ accepted or rejected a function there (each with what it rests on), and the file
 | `ROMLIFT_MAX_OLD_SPACE_MIB` | the heap limit of a romlift run in MiB, a whole number from 64; default 1024. Raise it when a command is aborted with Node's "heap out of memory" |
 | `ROMLIFT_CLI` | read by a project's `setup.sh` and `Makefile`: the command to run instead of `npx romlift`, such as `node /path/to/romlift/dist/cli/bin.js` for a source checkout. While it is set, `setup.sh` does not install romlift with npm and `init` does not write `package-lock.json` (`W_LOCKFILE_DEFERRED`) |
 | `AGBCC_URL` | read by a project's `setup.sh`: a mirror to fetch agbcc from instead of the repository the project records |
+| `PREFIX` | read by a project's `setup.sh` and `Makefile`: the prefix of the binutils programs; default `arm-none-eabi-` |
+| `HOSTCC` | read by a project's `setup.sh` and `Makefile`: the host C compiler; default `cc` |
 
 ## Exit codes
 
@@ -141,9 +144,11 @@ init: ok (exit 0): delete 0, edit 0, entry_points 1, functions 4, keep 0, module
 ## `--json`: NDJSON
 
 With `--json`, standard output is NDJSON: one JSON object per line, each with a `type`, keys sorted, addresses as
-strings of `0x` and eight upper-case hex digits. **The last line is always the summary**, on success and on every
-failure, including a usage error (exit 2) and an internal error (exit 70), whose text also goes to standard error.
-Nothing in the output depends on the time or the locale.
+strings of `0x` and eight upper-case hex digits. **The last line is the summary**, on success and on failure,
+including a usage error (exit 2) and an internal error (exit 70), whose text also goes to standard error. The
+exceptions print no NDJSON summary: the two refusals before any command runs ([Exit codes](#exit-codes)), and a run
+killed by a signal, as one that reaches the heap limit is. Treat a missing summary as a failure. Nothing in the output
+depends on the time or the locale.
 
 | `type` | Printed by | Members |
 | --- | --- | --- |
@@ -153,7 +158,7 @@ Nothing in the output depends on the time or the locale.
 | `proposal` | `update` | `kind` (`function`, `symbol`, `module`, `build` or `override`), `addr`, `source`, and per kind `name`, `mode`, `size`, `entryPoint`, `symbolType`, `moduleKind`, `library`, `compiler`, `cflags`, `evidence`, `end`, `rule`, `from` |
 | `patch` | `update`, `rename` | `path` (`romlift.toml`), `written`; from `update` also `changed` and `diff` (the patch as text) |
 | `edit` | `rename` | `op`, `path`, `identifiers` (how many were renamed in the file) |
-| `explain` | `explain` | `addr`, `claim`, `owner` (`entry`, `origin`, `provenance`), `name`, `chunk` (`name`, `kind`, `module`), `item` (`kind`, `span`, and what the kind carries), `events` (each rule's proposal, acceptance, rejection, verdict or claim, with `rule`, `round`, `at`, `cites`), `rules` (each rule cited, with `summary`, `restsOn`, `recovers`) |
+| `explain` | `explain` | `addr`, `claim`, `owner` (`entry`, `origin`, `provenance`), `name`, `chunk` (`name`, `kind`, `module`), `item` (`kind`, `span`, and what the kind carries), `signature` (when a library signature named it: `library`, `version`, `name`, `rule`), `events` (each rule's proposal, acceptance, rejection, verdict or claim, with `kind`, `at`, `rule`, `round`, `cites`, `detail`), `rules` (each rule cited, with `id`, `summary`, `restsOn`, `recovers`, `reads`, `adds`, `origin`) |
 
 For example, `romlift generate --bogus --json` prints on standard output and exits 2:
 

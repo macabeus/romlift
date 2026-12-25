@@ -1,5 +1,8 @@
 # Phase 2: Analysis
 
+> **Historical record, October 2026.** Commands, gates and numbers are those of phase 2; how romlift works now is in
+> [architecture.md](architecture.md), and later changes are in [decisions.md](decisions.md).
+
 The record of phase 2 (roadmap "Phase 2", architecture §4, §8.3, §8.4, D10, D13, D26, D41, D53). It
 was written by the milestone component `p2-milestones` (wave 3) on 17 October 2026, on its branch
 `phase-2-p2-milestones`, cut from `phase-2` at `e867dae` after waves 1 and 2 had merged. Every number
@@ -529,7 +532,7 @@ original ROMs at any step, the only problems being tmc's still unlisted rows unt
 | `d645160`, sealed | 8,589 | 8,636 | 8,582 | 99.92% | 99.37% | 54: 51 glued (2 inside an extent, 15 outside every extent, 34 past the code end), 3 label candidates | 8 (1 startup, 7 other) | 8,388 / 8,388 | −4,130 |
 | `808513f`, tuning | 8,643 | 8,636 | 8,631 | 99.86% | 99.94% | 5, all in `labels` (3 mixer-internal, 2 split-after-returning-call) | 12, all in `untyped` (5 local-subroutine, 4 second-entry, 1 untyped-leaf, 2 unreached-tail) | 8,388 / 8,388 | 0 (`codeEnd` row; +148 against the unsized last FUNC) |
 
-**Where the prototype was wrong.** (1) Its `seed.ram-copy` proposed every mapped pointer; the 27 low-ROM
+**Where the first trial was wrong.** (1) Its `seed.ram-copy` proposed every mapped pointer; the 27 low-ROM
 veneers point at every entry of fall-through chains, so tails were accepted before their heads, the heads'
 ARM readings overflowed into them, and the gap scan read 0x080B19CC..0x080B19D4 as three Thumb stubs: the
 bench scores addresses, not modes, so it counted them as true positives. Here only a pointer whose
@@ -793,37 +796,10 @@ replay of every commit from `d645160` is below ("Per-commit replay").
 
 #### Per-commit replay
 
-`bench/tools/replay-regression.sh d645160 36aa61c` as it was at `9c8b282`: per commit, `bench run` in a fresh worktree, and `bench regression --base <the previous commit's artifact file>` run with HEAD's code and HEAD's datasets. What that replay did not check (review of `f802822`, gate-honesty-r1-6, code-quality-r1-3): a file base skips the `Bench-Exception` trailer check and the base datasets, every commit was judged with HEAD's code rather than its own, `d645160` was not benched (so `306eaf2` had no base), and a failed `bench run` would have left the commit's committed `results.json` to be copied as fresh. The corrected replay of fix round 2 ("Fix round 2 of D60", below) supersedes this table. On fe7j, klonoa, pokeemerald, sa2 and sa3 no commit has a regression problem, and their tp, entries, false entries and agreeing extents never change (their code end moves only at `d099a0f`, +8 and +4 to 0, the uniform convention). tmc's problems until `80762ff` are its rows not yet listed, as recorded in those commits.
+`bench/tools/replay-regression.sh d645160 36aa61c` as it was at `9c8b282`: per commit, `bench run` in a fresh worktree, and `bench regression --base <the previous commit's artifact file>` run with HEAD's code and HEAD's datasets. What that replay did not check (review of `f802822`, gate-honesty-r1-6, code-quality-r1-3): a file base skips the `Bench-Exception` trailer check and the base datasets, every commit was judged with HEAD's code rather than its own, `d645160` was not benched (so `306eaf2` had no base), and a failed `bench run` would have left the commit's committed `results.json` to be copied as fresh. The corrected replay of fix round 2 ("Per-commit replay (corrected)", below) supersedes its table. On fe7j, klonoa, pokeemerald, sa2 and sa3 no commit has a regression problem, and their tp, entries, false entries and agreeing extents never change (their code end moves only at `d099a0f`, +8 and +4 to 0, the uniform convention). tmc's problems until `80762ff` are its rows not yet listed, as recorded in those commits.
 
-| Commit | bench | regression | Problems on the five | tmc problems | tmc tp / entries / false / agreeing extents / code end |
-| --- | --- | --- | --- | --- | --- |
-| `306eaf2` | 0 | (first) | 0 | 0 | 8582 / 8589 / 7 / 8388 / -4130 |
-| `abe9b1a` | 0 | 1 | 0 | 1 code-end, 7 unlisted-false-entry, 46 unlisted-miss | 8590 / 8597 / 7 / 8388 / -4130 |
-| `67af08d` | 0 | 1 | 0 | 1 code-end, 7 unlisted-false-entry, 41 unlisted-miss | 8595 / 8602 / 7 / 8388 / -4130 |
-| `8d207c0` | 0 | 1 | 0 | 1 code-end, 6 unlisted-false-entry, 40 unlisted-miss | 8596 / 8602 / 6 / 8388 / -4130 |
-| `212d436` | 0 | 1 | 0 | 1 code-end, 6 unlisted-false-entry, 39 unlisted-miss | 8597 / 8603 / 6 / 8388 / -4130 |
-| `6f9c9c4` | 0 | 1 | 0 | 1 code-end, 19 unlisted-false-entry, 6 unlisted-miss | 8630 / 8649 / 19 / 8388 / 148 |
-| `b99a10d` | 0 | 1 | 0 | 1 code-end, 17 unlisted-false-entry, 6 unlisted-miss | 8630 / 8647 / 17 / 8388 / 148 |
-| `72e97d8` | 0 | 1 | 0 | 1 code-end, 12 unlisted-false-entry, 6 unlisted-miss | 8630 / 8642 / 12 / 8388 / 148 |
-| `5a715f3` | 0 | 1 | 0 | 1 code-end, 12 unlisted-false-entry, 5 unlisted-miss | 8631 / 8643 / 12 / 8388 / 148 |
-| `747293f` | 0 | 1 | 0 | 1 code-end, 12 unlisted-false-entry, 5 unlisted-miss | 8631 / 8643 / 12 / 8388 / 148 |
-| `80762ff` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `d1a7f60` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `bec649c` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `e3e08d8` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `72e6049` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `28b9005` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `808513f` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `74ec273` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `baa6161` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `09a712d` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `7dd367d` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `d099a0f` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `f39242a` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `e764d41` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `412a920` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `0c467b3` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
-| `36aa61c` | 0 | 0 | 0 | 0 | 8631 / 8643 / 12 / 8388 / 0 |
+Its table is not repeated here: its 27 rows equal the corrected table's, except that `306eaf2`, with no base to compare with, had no
+regression verdict and no counted problem.
 
 ### Fix round 2 of D60
 

@@ -1,5 +1,8 @@
 # Final review
 
+> **Historical record, 26 October 2026.** Its commands, counts and open items are of that date (D108, D120, D127 and D128
+> changed several). The current commands are in [AGENTS.md](../AGENTS.md), the current design in [architecture.md](architecture.md).
+
 This is the final report of romlift's review after the six phases, run on 26 October 2026 against `main` at
 `2499afa` (phase 6 merged as `7a5342f`, tag `phase-6`, then the review's fix rounds 1 and 2, D106 and D107). It
 states what was verified and how, the final gate numbers per ROM (the held-out ones included), how they compare with
@@ -165,30 +168,8 @@ cargo build --release --manifest-path "$ROMLIFT_BENCH_ROOT/objdiff/Cargo.toml" -
   --target-dir "$PWD/bench/.local/objdiff-target"                  # objdiff-cli 3.7.2, or set ROMLIFT_OBJDIFF
 ```
 
-Then the phase-6 closing list (phase-6.md "The closing gate"), in this order, each command waited for:
-
-```sh
-npm ci
-npm run typecheck
-npm run lint
-npm test
-npm run fixtures -- check
-for s in signatures/specs/*.json; do node --conditions=source src/cli/main.ts signatures build "$s" || exit 1; done
-npm run build && npm pack --pack-destination "$(mktemp -d)"
-npm pack --dry-run --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const bad=JSON.parse(s)[0].files.map(f=>f.path).filter(p=>p.startsWith("signatures/")&&!p.startsWith("signatures/specs/")&&p.endsWith(".json"));if(bad.length){console.error("built signature files are packed: "+bad.join(", "));process.exit(1)}})'
-npm run export-poc -- --mode raw
-npm run export-poc -- --mode scored
-npm run export-poc -- --mode parity
-npm run export-poc -- --mode queries
-ROMLIFT_REQUIRE_LOCAL=1 npm run test:local
-npm run bench -- doctor-real
-npm run corpus
-npm run bench -- run --scaffold
-npm run bench -- regression
-npm run bench -- gates --require 6 --tier real
-npm run bench -- gates --require 6 --tier ci
-npm run bench -- provenance
-```
+Then the phase-6 closing list ([phase-6.md](phase-6.md#the-closing-gate), "The closing gate"), in its order, each command
+waited for.
 
 About two hours in all (fix round 2's run: 19:30 to 21:15). Expect every command to exit 0, `npm test` 2,885 pass with
 objdiff-cli reachable, `test:local` 122 of 122, the real tier 29 pass and 1 historical, the ci tier 46 of 46, and

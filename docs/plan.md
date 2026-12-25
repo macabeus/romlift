@@ -1,5 +1,9 @@
 # GBA decomp scaffolder — detailed plan
 
+> **Historical record, October 2026.** The plan romlift was built from, kept because the code, the gates and the decisions
+> cite its requirements (R1 to R9). For today's behaviour see [architecture.md](architecture.md) and [cli.md](cli.md); later
+> changes, among them the commands (D108) and the `@match-kit/isa` package (D121), are in [decisions.md](decisions.md).
+
 > Exported from the Plan tab of the Claude Docs artifact <https://claude.ai/code/artifact/7963dcce-e818-490a-a959-ca96941bdc23> (revision 26, 2026-10-17). The three embedded diagrams are transcribed as Mermaid from their SVG source. "This repo" in the text means the Klonoa decomp repository (klonoa-empire-of-dreams), where the plan was written.
 >
 > Revised in phase 6 for the owner's decisions of 20 October 2026: the gba-kit trace integration is dropped ("I think we can skip this part of the plan, since very few functions are called and found by gba-kit", D91), and phase 5 is skipped ("We don't need it. Skip phase 5", then "Keep rename and objdiff", D92): legacy import and the switch-over of this repo are dropped, and the reconciler, `rename`, objdiff targets, C data ranges and the objdiff gate move into phase 6. The gba-kit evaluation stays below as the measured reason. Where the text below still describes the dropped parts, these notes and [roadmap.md](roadmap.md) govern.
@@ -175,7 +179,7 @@ The toolchain is TypeScript in strict mode, with a unit-test suite per module an
 
 ## Analysis engine
 
-Functions come from control flow over the ROM's bytes, under rules read from agbcc's own code generator and from the shapes hand-written code takes. A TypeScript proof of concept of these rules (`romlift-poc`, see the Prototype tab), judged by the function symbols of five matching ELFs, reaches 100% recall on three ROMs and 99.5% to 99.9% on the other two, where every remaining miss is a label rather than a function start.
+Functions come from control flow over the ROM's bytes, under rules read from agbcc's own code generator and from the shapes hand-written code takes. A TypeScript proof of concept of these rules (`romlift-poc`, see [proof-of-concept.md](proof-of-concept.md)), judged by the function symbols of five matching ELFs, reaches 100% recall on three ROMs and 99.5% to 99.9% on the other two, where every remaining miss is a label rather than a function start.
 
 The passes run in this order, and repeat until nothing new is found:
 
@@ -220,7 +224,7 @@ The 14 remaining misses are not function starts. All lie inside a function the t
 
 The 48 false entries are mostly code the ELFs do not type as functions: the ROM entry, startup code, interrupt entries and linker veneers (2 to 4 per ROM); the sound engine's `bx r3` thunks reached by `bl`, and the ARM mixing loops inside `SoundMainRAM`, which the ELFs fold into their parent; Emerald's six multiboot handlers reached through `adr`. One or two genuine mistakes remain per ROM, all under 50 bytes.
 
-On Klonoa the same ELF also judges the curated list. Of the 662 `functions_merged.cfg` entries, 283 are not functions in kleod's ELF, and 282 of those lie inside a function the prototype found. The list also lacks 183 functions that the ELF has.
+On Klonoa the same ELF also judges the curated list. Of the 662 `functions_merged.cfg` entries, 283 are not functions in kleod's ELF, and 282 of those lie inside a function the proof of concept found. The list also lacks 183 functions that the ELF has.
 
 Three limits apply:
 
@@ -370,7 +374,7 @@ The numbers below come from two short sessions on this ROM with gba-kit at commi
 
 Runtime evidence adds four things static rules cannot give:
 
-1. **Code that runs from RAM, and where it came from.** 71% of the instructions in the boot frames ran from RAM. The trace tied them to their ROM source, including the BIOS copy from `0x0804F318` to `0x03000388`. That is the largest gap the prototype leaves in this ROM.
+1. **Code that runs from RAM, and where it came from.** 71% of the instructions in the boot frames ran from RAM. The trace tied them to their ROM source, including the BIOS copy from `0x0804F318` to `0x03000388`. That is the largest gap the proof of concept leaves in this ROM.
 2. **Targets of indirect transfers.** The boot trace saw 190 `bx rN` edges reaching 172 targets and 28 `mov pc` edges reaching 26. These confirm pointer-harvested entries and catch computed ones.
 3. **Data extents.** It logged reads with their access size on 48,543 ROM addresses, 145 DMA transfers from ROM with exact length, and 49 BIOS copy and decompression calls. These give asset boundaries and compression types.
 4. **A verdict on a contested boundary.** An address reached by fall-through is a label, not a function. Commit `eed890c` proved one such case by hand.
@@ -575,4 +579,4 @@ My pick is `romlift`: it lifts a ROM into a project, as asmlift lifts assembly i
 
 Benchmark truth comes from five matching ROM and ELF pairs already built on this machine: kleod, pokeemerald, FireEmblem7J, sa2 and sa3.
 
-The measurements come from the proof of concept at `~/ApenasMeu/decompiler/romlift-poc` (TypeScript, `npm run romlift -- score <rom> <elf> -v`, `npm run romlift -- init <rom> <outdir>` then `make`). The Prototype tab holds its results and the earlier Python prototype it grew from. An independent review of the first draft is summarised at the end of the Research notes tab.
+The measurements come from the proof of concept at `~/ApenasMeu/decompiler/romlift-poc` (TypeScript, `npm run romlift -- score <rom> <elf> -v`, `npm run romlift -- init <rom> <outdir>` then `make`). [proof-of-concept.md](proof-of-concept.md) holds its results. An independent review of the first draft is summarised at the end of the Research notes tab.

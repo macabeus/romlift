@@ -1,5 +1,8 @@
 # Phase 6: Evidence
 
+> **Historical record, October 2026.** Commands, gates and numbers are those of phase 6; how romlift works now is in
+> [architecture.md](architecture.md), and later changes are in [decisions.md](decisions.md).
+
 The record of phase 6 (roadmap "Phase 6", architecture §2.1, §6.6 to §6.8, §7, §8.4, §13, D9, D21, D24, D31, D32, D34,
 D35, D40, D46, D68 a, D76 g, D91 to D93). It is kept by the phase lead: the components as they merge, every deviation
 from the roadmap, the owner questions, the known limitations, the measured numbers and the closing gate. Every number

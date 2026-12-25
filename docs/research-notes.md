@@ -1,8 +1,10 @@
 # Research notes
 
+> **Historical record, October 2026.** Notes from before romlift existed; how romlift works now is in [architecture.md](architecture.md).
+
 > Exported from the Research notes tab of the Claude Docs artifact <https://claude.ai/code/artifact/7963dcce-e818-490a-a959-ca96941bdc23> (revision 2, 2026-10-17). "This repo" / "this repository" in the text means the Klonoa decomp repository (klonoa-empire-of-dreams), where the notes were written.
 
-Source-level findings behind the plan. Paths are in this repository unless a section says otherwise.
+Source-level findings behind the plan. Paths are in the Klonoa decomp repository unless a section says otherwise.
 
 ## `generate_asm.py`, step by step
 
@@ -67,7 +69,7 @@ The far-jump test in gbadisasm depends on sweep order, which is what makes upstr
 
 ## What this ROM contains
 
-Each item is a case that defeats a simple disassembler. Numbers are from the prototype unless a source is named.
+Each item is a case that defeats a simple disassembler. Numbers are from the first analysis script unless a source is named.
 
 - **Far jumps.** 560 `bl` instructions are jumps, in 17 functions. The function at `0x0800D188` is 28,668 bytes with its trailing pool, 28,652 without. The larger figure equals kleod's unit `code_0800D188.o`.
 - **Entries with no direct caller.** 274 of 534: 53 were found through a literal-pool pointer, 156 through a data table and 65 by the gap scan.
@@ -104,20 +106,18 @@ The commits that shaped the lessons in the plan, oldest first. All dates are 202
 
 ## What the review changed
 
-An independent reviewer ran the first prototype on other ROMs and found it wrong in ways one ROM could not show. The plan and the prototype were revised before this version.
+An independent reviewer ran the first analysis script on other ROMs and found it wrong in ways one ROM could not show. The plan and the script were revised before this version.
 
 | Finding | Evidence from the review | Change |
 | --- | --- | --- |
-| Rules tuned on Klonoa failed elsewhere | On Emerald the first prototype reported 164 false entries, one of them a 786,034-byte "function" in read-only data, and put the end of code about 10 MB too far | Candidates now need the validity and evidence tests, and all five ROMs are scored |
+| Rules tuned on Klonoa failed elsewhere | On Emerald the first script reported 164 false entries, one of them a 786,034-byte "function" in read-only data, and put the end of code about 10 MB too far | Candidates now need the validity and evidence tests, and all five ROMs are scored |
 | Alignment is not evidence of a far jump | Hand-written functions sit at 2-mod-4 addresses. One misread call grew a function to 1.5 MB | The alignment clause is gone. A `bl` closer than 1,536 bytes is always a call |
 | A call followed by non-code is not always a jump | agbcc emits no epilogue after `abort()` | Such a call is marked as never returning, and the target decides between call and jump |
-| Scores were self-graded | "329 of 329" counted only functions the prototype had found. "289 of 662" judged the cfg by the prototype's own rules | Scores now come from ELF function symbols: precision, recall and the misses |
+| Scores were self-graded | "329 of 329" counted only functions the script had found. "289 of 662" judged the cfg by the script's own rules | Scores now come from ELF function symbols: precision, recall and the misses |
 | The acceptance test did not test the split | A single `.incbin` passes a SHA-1 check | Numeric gates on precision, recall, extents and unseen ROMs |
 | `.4byte Symbol` is not always the same bytes | The linker sets bit 0 for a Thumb function, and Emerald has 125 even words equal to a function address | A word is printed by name only when the linker would produce the same value |
 | Gaps in the scaffold | No home for C-defined data or for bytes outside functions, and no pinned tool version | Orphan-byte units, a data-range item in phase 5, and a pinned version |
 | Internal contradictions | Milestone numbering, the `rename` exception, the macros path | Fixed in place |
-
-The second prototype's remaining errors are listed per ROM in the Prototype tab.
 
 ## What the proof of concept changed
 
@@ -137,6 +137,5 @@ The TypeScript port was used to chase every remaining miss on the five ROMs. Eac
 | Some `FUNC` symbols are labels | FE7J's `sub_800D484` follows a `bl _call_via_r0` and uses r4 from the caller; `sub_8010DC4` starts at a loop's `bne`; kleod names three offsets inside `SoundMainRAM` | Classified as truth noise; a signature pack can carry such names |
 | Updating sa3's checkout typed four former false entries as functions | 2 to 4 byte stubs at `080B2D88`, `080B2D8C`, `080B8CA8`, `080B6774` | The tool had them right; precision figures understate it |
 
-Build notes for the benchmark checkouts on this Mac: sa2 and sa3 tool builds need Apple's `ar` first in `PATH` (Homebrew binutils makes archives Apple's `ld` rejects); sa2's checkout carried Linux ARM64 tool binaries that had to be rebuilt natively; `satr-agbcc/build.sh` fails on `old_agbcc` with gcc-13 but the main `agbcc` builds.
-
-The kleod checkout (dataset `klonoa`) carries two uncommitted changes to its tracked `Makefile`, both needed to rebuild it on macOS and both recorded in the `buildNote` of `bench/dataset/real/klonoa.json`: `CPP` is `$(TOOLCHAIN)cpp`, the cross preprocessor, instead of `$(CC) -E`, because Apple clang defines `__APPLE__`, which selects the IDE-only branches of `include/global.h` and `include/gba/defines.h`; and the `asm/data/` pattern rule is moved before the `asm/` rule, because GNU Make 3.81 (the one macOS ships) takes the first matching pattern rule where later versions take the shortest stem, and `asm/data/` files must go through `preproc`. Neither changes the built bytes: the ROM matches the dataset's SHA-1. The other four tuning checkouts have no change to a tracked file.
+The build notes for the benchmark checkouts, kleod's two `Makefile` changes among them, are in
+[benchmark-roms.md](benchmark-roms.md#building-the-checkouts-on-macos).

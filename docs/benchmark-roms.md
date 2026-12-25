@@ -1,16 +1,16 @@
 # Benchmark ROMs
 
-romlift is judged against matching decompilations: a ROM together with an ELF that rebuilds it byte for byte. The ELF's `FUNC` symbols are the truth for function entries and extents (see the Benchmark and regression gate section of [plan.md](plan.md)). Symbol lists without types, such as `pokeemerald.sym`, are not enough.
+romlift is judged against matching decompilations: a ROM together with an ELF that rebuilds it byte for byte. The ELF's `FUNC` symbols are the truth for function entries and extents ([architecture.md](architecture.md) §8). Symbol lists without types, such as `pokeemerald.sym`, are not enough.
 
 ## ROMs are never committed
 
 ROMs are copyrighted. No ROM, ELF, map file or any other file derived from ROM bytes is ever committed to this repository. What may be committed is only what identifies or scores them: ROM SHA-1 hashes, the checkout commit of each ELF, the authored exception lists (`bench/dataset/real/<rom>.json`) and the results artifact (`bench/results.json`). The real benchmark tier therefore runs locally, where the ROMs are; CI checks the provenance of the committed artifact instead of re-running it.
 
-All paths below are relative to the benchmark root, `<bench-root>`: the directory that holds the benchmark checkouts, which `ROMLIFT_BENCH_ROOT` names (by default the parent directory of the romlift checkout; `benchRoot` in the PoC's `bench/results.json`). The proof of concept, `<bench-root>/romlift-poc` (`ROMLIFT_POC`), is a separate checkout that is not part of this repository: the commands that read it (`npm run export-poc`, `npm run test:local`) run only where it exists, and what they produced is committed under `bench/baseline/`.
+All paths below are relative to the benchmark root, `<bench-root>`: the directory that holds the benchmark checkouts, which `ROMLIFT_BENCH_ROOT` names (by default the parent directory of the romlift checkout). The proof of concept, `<bench-root>/romlift-poc` (`ROMLIFT_POC`), is a separate checkout that is not part of this repository: `npm run export-poc`, `npm run bench -- doctor-real`, the real tier of `g6.signatures-rebuild` and part of `npm run test:local` read it. What `export-poc` produced for the benchmark is committed under `bench/baseline/`, so no gate and no `bench run` reads a PoC dump (D127 e).
 
 ## Tuning set: the five ROMs the proof of concept was tuned on, and tmc
 
-The rules of the proof of concept (`<bench-root>/romlift-poc`) were fixed against these five pairs, so their scores are not held-out scores. Since the owner's decision of 17 October 2026 (decision D60: "Tune on tmc, no new ROM") `tmc` is tuning data too: it was revealed (`npm run bench -- run --reveal tmc`, commit `306eaf2`, recorded in its dataset's `revealed` log) and romlift's rules were tuned on it. The PoC's pinned results never covered `tmc`, so it has no baseline row or parity digest; `export-poc --mode scored` runs the pinned PoC on it (from romlift's dataset, without writing into the PoC checkout), and that run's own row is its PoC reference and its scaffold verdict (D60 l). The parity and queries modes cover the five.
+The rules of the proof of concept were fixed against the first five pairs, so their scores are not held-out scores. `tmc` was a held-out ROM until the owner had it revealed and tuned on (D60; its dataset's `revealed` log records it). The PoC's pinned results never covered `tmc`, so it has no parity digest, and its PoC reference is the row committed in `bench/baseline/poc-dump-rows.json`, which `npm run export-poc -- --mode scored --pin` writes by running the pinned PoC on romlift's dataset (D127 e).
 
 | Dataset name | Game | ROM | ELF | Map | Checkout (upstream) | ELF commit | ROM SHA-1 | ELF functions |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,21 +19,20 @@ The rules of the proof of concept (`<bench-root>/romlift-poc`) were fixed agains
 | `sa3` | Sonic Advance 3 | `sa3/sa3.gba` | `sa3/sa3.elf` | `sa3/sa3.map` | SAT-R/sa3 | `59df6083` | `685af3a2dc0f1b3f8922e73ec42c1dc92e210e39` | 4,693 |
 | `fe7j` | Fire Emblem 7 (Japan) | `FireEmblem7J/FireEmblem7J.gba` | `FireEmblem7J/FireEmblem7J.elf` | `FireEmblem7J/FireEmblem7J.map` | MokhaLeee/FireEmblem7J | `f27a029` | `037702b1febd5c9535262165bf030551d153de81` | 7,735 |
 | `pokeemerald` | Pokémon Emerald | `pokeemerald/pokeemerald.gba` | `pokeemerald/pokeemerald.elf` | `pokeemerald/pokeemerald.map` | pret/pokeemerald | `731ad5bfd` | `f3ae088181bf583e55daf962a92bb46f4f1d07b7` | 15,856 |
-| `tmc` (revealed, D60) | The Legend of Zelda: The Minish Cap | `tmc/tmc.gba` | `tmc/tmc.elf` | `tmc/build/USA/tmc.map` | zeldaret/tmc | `6fb6dfb` | `b4bd50e4131b027c334547b4524e2dbbd4227130` | 8,636 |
+| `tmc` | The Legend of Zelda: The Minish Cap | `tmc/tmc.gba` | `tmc/tmc.elf` | `tmc/build/USA/tmc.map` | zeldaret/tmc | `6fb6dfb` | `b4bd50e4131b027c334547b4524e2dbbd4227130` | 8,636 |
 
-ROM and ELF paths, SHA-1s and ELF commits of the five are those recorded in the PoC's `bench/dataset/real/*.json` and `bench/results.json` (generated 2026-10-16). ELF function counts are the PoC's scored truth after its startup-region rule (tmc's: romlift's scorer, same rule). tmc's, klonoa's and fe7j's ELFs give their last function no size; the scorer ends an unsized function at the first `$d` mapping symbol or typed symbol after it, for every ROM, tuning and sealed (the owner's answer to Q5, "Use $d for every ROM", D61 a), so tmc's, klonoa's and fe7j's code ends are 0 (+148, +4 and +8 under the phase-1 convention, which the rescoring of the PoC's own dumps keeps).
+ROM and ELF paths, SHA-1s and ELF commits of the five are those recorded in the PoC's `bench/dataset/real/*.json` and `bench/results.json` (generated 2026-10-16). ELF function counts are the PoC's scored truth after its startup-region rule (tmc's: romlift's scorer, same rule). tmc's, klonoa's and fe7j's ELFs give their last function no size; architecture §8.4 ("Code end") says where the scorer ends it (D61 a). `tmc` writes its ELF at the checkout root and its map under the build directory.
 
-## Held-out set: two unseen ROMs (three until tmc's reveal)
+## Held-out set: two unseen ROMs
 
-These pairs are the held-out gate of phase 2 ("the same gates on at least two ROMs never used to tune the rules"). The romlift rules must never be tuned on them: do not inspect their misses to invent or adjust a rule. They are run only to measure, and a failure there is fixed by finding the general compiler behaviour behind it and checking the fix on the tuning set first.
+These pairs are the held-out gate, `g2.held-out`: the same thresholds on ROMs never used to tune the rules. The romlift rules must never be tuned on them: do not inspect their misses to invent or adjust a rule. They are run only to measure, and a failure there is fixed by finding the general compiler behaviour behind it and checking the fix on the tuning set first.
 
-| Dataset name (proposed) | Game | Checkout (upstream) | Checkout commit | ROM | ELF | Map |
+| Dataset name | Game | Checkout (upstream) | Checkout commit | ROM | ELF | Map |
 | --- | --- | --- | --- | --- | --- | --- |
 | `pokefirered` | Pokémon FireRed | `pokefirered/` (pret/pokefirered) | `037335f` | `pokefirered/pokefirered.gba` | `pokefirered/pokefirered.elf` | `pokefirered/pokefirered.map` |
 | `pokeruby` | Pokémon Ruby | `pokeruby/` (pret/pokeruby) | `5784633` | `pokeruby/pokeruby.gba` | `pokeruby/pokeruby.elf` | `pokeruby/pokeruby.map` |
-| `tmc` (revealed on 2026-10-17, now tuning data) | The Legend of Zelda: The Minish Cap | `tmc/` (zeldaret/tmc) | `6fb6dfb` | `tmc/tmc.gba` | `tmc/tmc.elf` | `tmc/build/USA/tmc.map` |
 
-Status on 2026-10-17: all three held-out builds (`pokefirered`, `pokeruby`, `tmc`) reproduce their checkout's own SHA-1 file, so all three pairs are ready. `tmc` writes its ELF at the checkout root (`tmc/tmc.elf`) and its map under the build directory (`tmc/build/USA/tmc.map`), not beside the ELF. Their ROM SHA-1s, ELF digests and ELF commits are recorded in their sealed dataset files (`bench/dataset/real/{pokefirered,pokeruby,tmc}.json`, phase 2), created by `node --conditions=source bench/tools/seal-dataset.ts`, which hashes the files, reads the checkout's `git rev-parse --short HEAD` and never reads a symbol; the measured commits equal the table above. This document records only the paths, so nobody opens, hashes or inspects a held-out file to keep it current.
+Both builds reproduce their checkout's own SHA-1 file. Their ROM SHA-1s, ELF digests and ELF commits are in their sealed dataset files (`bench/dataset/real/`), created by `node --conditions=source bench/tools/seal-dataset.ts`, which hashes the files, reads the checkout's `git rev-parse --short HEAD` and never reads a symbol. This document records only the paths, so nobody opens, hashes or inspects a held-out file to keep it current.
 
 ## Evaluation only: sa1
 
@@ -43,12 +42,10 @@ Status on 2026-10-17: all three held-out builds (`pokefirered`, `pokeruby`, `tmc
 
 ## Codebase families and the reserve pool
 
-Every dataset records its codebase family (architecture §8.2; the term is D55's, replacing "engine family"). `g2.held-out` needs two passing sealed ROMs
-from at least two families, one of them absent from the tuning set (decision D53), so the two pret Gen-3
-siblings of Emerald cannot pass the gate alone. Since tmc's reveal no sealed ROM of a family absent from
-the tuning set remains; by the owner's decision of 17 October 2026 (D60) the gate waives its two family
-conditions while that is so, and prints each waiver. An admitted reserve pair of a fresh family ends the
-waiver, and is still needed before release 1 claims generality.
+Every dataset records its codebase family (architecture §8.2, D55). `g2.held-out` asks for sealed ROMs of more than one
+family, one of them absent from the tuning set (D53). No such ROM is sealed now, so the gate waives both family
+conditions and prints the waiver (architecture §8.4, "Held-out runs"; D60, D61 b). An admitted reserve pair of a fresh
+family ends the waiver, and is still needed before romlift claims generality.
 
 | Dataset | Family | In the tuning set? |
 | --- | --- | --- |
@@ -63,14 +60,26 @@ waiver, and is still needed before release 1 claims generality.
 preferring families absent from the tuning set (now every family but `kleod`, `sat-r`, `fe-gba`,
 `pret-gen3` and `zeldaret-tmc`). None is admitted yet: each counts only when its build
 reproduces its own SHA-1 file and its ELF types functions, and it is then sealed on creation like the
-three above. Candidates to evaluate, in order of preference: Kirby & the Amazing Mirror (a HAL codebase),
+pairs above. Candidates to evaluate, in order of preference: Kirby & the Amazing Mirror (a HAL codebase),
 Pokémon Pinball: Ruby & Sapphire (a non-Gen-3 pret project), then siblings of tuning ROMs that count only
 as their family (Fire Emblem 8, Fire Emblem 6, Sonic Advance).
 
 ## Other local resources
 
 - agbcc: romlift's own `tools/agbcc` submodule (`npm run agbcc`, D120); each tuning checkout also has its own build in `tools/agbcc`.
-- Build notes for the tuning-set checkouts on macOS are at the end of [research-notes.md](research-notes.md) ("What the proof of concept changed").
+
+### Building the checkouts on macOS
+
+- sa2 and sa3: their tool builds need Apple's `ar` first in `PATH` (Homebrew's binutils makes archives Apple's `ld`
+  rejects). sa2's checkout carried Linux ARM64 tool binaries that had to be rebuilt natively. `satr-agbcc/build.sh`
+  fails on `old_agbcc` with gcc-13, but the main `agbcc` builds.
+- klonoa: the kleod checkout carries two uncommitted changes to its tracked `Makefile`, also recorded in the `buildNote`
+  of `bench/dataset/real/klonoa.json`. `CPP` is `$(TOOLCHAIN)cpp`, the cross preprocessor, instead of `$(CC) -E`,
+  because Apple clang defines `__APPLE__`, which selects the IDE-only branches of `include/global.h` and
+  `include/gba/defines.h`. The `asm/data/` pattern rule is moved before the `asm/` rule, because GNU Make 3.81 (the one
+  macOS ships) takes the first matching pattern rule where later versions take the shortest stem, and `asm/data/` files
+  must go through `preproc`. Neither changes the built bytes: the ROM matches the dataset's SHA-1.
+- No other tuning checkout has a change to a tracked file.
 
 ### Reference objects (`objectsDir`)
 
@@ -120,12 +129,11 @@ cargo build --release --manifest-path "$ROMLIFT_BENCH_ROOT/objdiff/Cargo.toml" -
 ```
 
 Every clone needs this build (or `ROMLIFT_OBJDIFF` naming one): without it `bench doctor-real` fails and `npm test`
-skips the test that runs the pinned objdiff-cli (final-review clean-clone-4, gates-7). Only a linked `git worktree`
+skips the test that runs the pinned objdiff-cli. Only a linked `git worktree`
 falls back to the main checkout's build.
 
 `bench/src/objdiff-cli.ts` looks for it in this order: `ROMLIFT_OBJDIFF`; the repository's
 `bench/.local/objdiff-target/release/objdiff-cli`, then the main checkout's when the repository is a linked
-`git worktree`; `objdiff-cli` on the PATH; `objdiff/target/release/objdiff-cli` under the benchmark root. The
-last one exists on this machine but reports `objdiff-cli 3.0.0-beta.11`, an older build than its checkout, so
-`doctor-real` would refuse it. The bench runs one one-shot diff per object pair
+`git worktree`; `objdiff-cli` on the PATH; `objdiff/target/release/objdiff-cli` under the benchmark root, which may be
+an older build than its checkout. `doctor-real` refuses any whose version is not the pinned one. The bench runs one one-shot diff per object pair
 (`diff -1 <reference.o> -2 <base.o> -o - --format json -c functionRelocDiffs=name_address -c arm.archVersion=v4t`).

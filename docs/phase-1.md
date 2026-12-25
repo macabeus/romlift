@@ -1,5 +1,8 @@
 # Phase 1: Decoder
 
+> **Historical record, October 2026.** Commands, gates and numbers are those of phase 1; how romlift works now is in
+> [architecture.md](architecture.md), and later changes are in [decisions.md](decisions.md).
+
 The record of phase 1 (roadmap "Phase 1", architecture §5, §8, §13). It was written by the
 integration component `p1-integration` on 17 October 2026, brought up to date when wave 3 was merged
 into `phase-1` (merge `78a6af9`), completed by the closing run of the phase gate on branch `phase-1`

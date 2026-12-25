@@ -1,21 +1,35 @@
 # romlift decisions
 
-Architecture decision records for [architecture.md](architecture.md). Each entry states the context,
-the decision, its consequences and the alternatives rejected, with the reason. A decision changes
-only through a new commit to this file that says what replaced it and why. The last section maps
-every weakness the design review raised to the decision that answers it.
+Architecture decision records for [architecture.md](architecture.md), which describes how romlift works now. A record
+states the context, the decision, its consequences and the alternatives rejected, as they stood when it was made.
+Records are not rewritten: a later record wins over an earlier one, and a superseded record carries a short pointer to
+what replaced it. A new decision is a new record at the end of this file.
 
-Revision 2 (17 October 2026) revises the decisions the four adversarial reviews of that day contested and adds
-D45 to D53 (D54 records how phase 1 was split as executed, D55 what the phase-1 review changed, D56 how phase 2 is split and which contract members its driver added, D57 which rules `g2.rule-coverage` exempts, D58 how the trail cites the acceptance, walk and gap-slot rules, D59 what the phase-2 review changed, D60 the owner's answer to §12 item 4 and the tmc tuning it led to, D61 the owner's answers to the phase-2 questions, D62 how phase 3 is split and which contract members emission adds, D63 what the wave-2 integration found, D64 what closing phase 3 changed, D65 to D67, D70 and D71 what the phase-3 review fix rounds changed, D68, D69, D72 and D73 the owner's answers to the phase-3 questions, D74 how phase 4 is split and which contract members it freezes, D75, D77, D78 and D80 to D90 what the phase-4 fix rounds changed, D76 and D79 the owner's answers to the phase-4 questions, D91 and D92 the owner's decisions dropping the gba-kit trace and skipping phase 5, D93 how phase 6 is split and which contracts it freezes, D94 what the phase-6 closing round changed, D95 what phase 6's fix round 1 changed, D96 to D105 its later fix rounds and landing, D106 and D107 the final review's fix rounds 1 and 2, D108 the owner's cut of the CLI to five commands and of CI to Linux, D109 the owner's module borders inside assembly-only runs and hand-written sources, D110 the least extents of unsized work-RAM symbols, D111 default RAM names, global function labels and the restored-stub warning, D112 the stub's section and the data range's two messages); each revised decision carries a **Revision** paragraph naming the findings and what it replaced.
-The disposition of every finding is in [architecture-review.md](architecture-review.md).
+To find a record, search for its number or for the headings (`grep '^## D' docs/decisions.md`):
 
-Sources of the alternatives: the three architecture proposals of 17 October 2026 (layered core,
-pipeline and artifacts, user workflows and phase gates first), [plan.md](plan.md) revision 26 and the
-proof of concept.
+| Records | About |
+| --- | --- |
+| D1 to D53 | the design of 17 October 2026, before the code. Their **Revision** paragraphs cite the findings of that day's adversarial reviews, which [architecture-review.md](architecture-review.md) lists |
+| D54, D55 | phase 1, the decoder |
+| D56 to D61 | phase 2, the analysis |
+| D62 to D73 | phase 3, the emission |
+| D74 to D90 | phase 4, the one-shot scaffold |
+| D91, D92 | the gba-kit trace dropped; phase 5 (legacy import, the Klonoa migration) skipped |
+| D93 to D105 | phase 6: signatures, code run from RAM, `rename`, objdiff |
+| D106, D107 | the final review |
+| D108 onward | changes after the six phases, one subject per record |
+
+Names that changed after a record was written are not corrected in it. Records before D108 name commands that it removed
+(`analyze`, `verify`, `model`, `doctor`, `signatures`) or renamed (`analyze --update` is `update`; `signatures build` is
+`npm run signatures -- build`). Records before D92 give work to a phase 5 that never ran, and records before D127 name
+gates it removed or folded; architecture §13 lists the gates that exist.
 
 ---
 
 ## D1. One npm package with four entry points
+
+**Amended by D121 c** (the instruction set is the package `@match-kit/isa`; `romlift/isa` is gone and three entry points remain) and
+**D106 b** (the package ships no signature spec).
 
 **Context.** The plan asks for one package. gba-kit may share the decoder. asmlift and Mizuchi need the
 model without parsing `.s` files, and a scaffolded project pins one version. The bench needs tuning knobs
@@ -37,6 +51,8 @@ through phase 4). A single `"."` export that mixes pure and file code (breaks br
 layer boundary).
 
 ## D2. Node 24 type stripping, `node --test`, no build step in development
+
+**Amended by D115** (the engines floor is Node 24.7) and **D128 b** (CI runs the newest Node 24 and 24.7.0).
 
 **Context.** Node 24 runs TypeScript by stripping types. The PoC uses `tsx` and constructor parameter
 properties. One proposal used `const enum`, another vitest and fast-check. Node refuses to strip types
@@ -64,6 +80,9 @@ for features `node:test` and a 20-line PRNG cover), `const enum` (not erasable).
 `imports` alias for the bench only (the gates would still not test what users install).
 
 ## D3. Four layers named as in the plan; each plan module split into a pure part and an I/O part
+
+**Amended by D91 and D92**: `core/evidence`, `core/legacy`, `shell/evidence` and the Luvdis cfg, ldscript, thumb-alias and
+trace parsers are not built.
 
 **Context.** The plan's diagram puts `config`, `scaffold`, `reconcile` and `evidence` in the shell
 layer, and states "files are touched only in the shell layer; the core is pure". Those modules contain
@@ -98,6 +117,8 @@ shell `node/` (vocabulary drift from the plan). Keeping `core/overlay` (two sour
 modules in every writer).
 
 ## D4. ELF, map and canonical JSON parsers are pure foundation code
+
+**Amended by D91 and D92**: only the `elf`, `gnu-map` and `canonical-json` parsers exist; there is no `shell/evidence`.
 
 **Context.** The bench, the signature builder and evidence import all parse ELF and GNU ld map files.
 
@@ -146,6 +167,8 @@ built-in rules, all in `eslint.config.js`; `test/architecture.test.ts` runs ESLi
 themselves are unchanged.
 
 ## D6. "Provenance" for rule records, "evidence" for external facts, "accept" for the acceptance rules
+
+**Amended by D91 e**: `core/evidence` and its types are not built. The naming rule stands.
 
 **Context.** The plan uses "evidence" for the importers of traces, ELFs, maps and cfgs, and also for
 one row of its rule table ("Evidence: a valid candidate starts where accepted bytes end…"). Two
@@ -228,6 +251,9 @@ entries lie, so confirm equals discover on every tuning ROM and the known limita
 
 ## D9. One proposal shape; the TOML decides and records the source
 
+**Amended by D91 and D92** (no evidence or legacy source: a persisted `from` names a signature) and **D126** (a `build` source,
+never persisted).
+
 **Context.** The PoC applies signatures at every `generate` and rewrites the TOML. The first version of
 this architecture had three proposal shapes (a TOML patch from signatures, seeds and overrides from
 evidence, module configs from inference) and kept the source only as a TOML comment, so `explain` could
@@ -278,6 +304,8 @@ insertion order). Accepting any moved row with a reason (contradicts "raw number
 
 ## D11. A frozen results baseline and local PoC dumps, not a copy of the PoC in the repository
 
+**Amended by D127 e**: tmc's PoC row is committed in `bench/baseline/poc-dump-rows.json`, and no gate or `bench run` reads a dump.
+
 **Context.** One proposal copied the PoC sources into `test/oracle/`; another exported baselines to a
 gitignored cache nobody else could review.
 
@@ -294,6 +322,8 @@ from ROMs.
 **Rejected.** `test/oracle/` copy (commits throwaway code). Uncommitted baselines (not reviewable).
 
 ## D12. Compiler knowledge is a profile: named fields, idioms as functions, order as data
+
+**Amended by D127 b**: the dummy-profile check is in `test/unit/fixtures/analysis.test.ts`, not a gate.
 
 **Context.** The PoC spreads constants through `analysis.ts` (`FAR_MIN = 1536`, a 40-instruction table
 look-behind, `0x400`, `2048`, `0x10000`, `extent >> 4` with a floor of 8, a 4,096-byte backward window,
@@ -507,6 +537,9 @@ run. Inference inside the model.
 
 ## D21. C-defined data fails the link until phase 5
 
+**Amended by D92 c**: data ranges came in phase 6 (`[[modules]] data_start`). A module without one still fails the link as
+written here.
+
 **Context.** The plan: "the first linker script places only `.text` … and the build fails loudly if a
 C file emits `.rodata`, `.data` or `.bss`"; no proposal specified the mechanism.
 
@@ -520,6 +553,8 @@ dropped section. `g4.c-data-fails-loud` proves the message.
 **Rejected.** `/DISCARD/` (silently drops data). Placing C data anywhere (moves the ROM).
 
 ## D22. TOML schema 1: `[symbols]` absorbs `[data]`, `size` on functions, no `[analysis]` table
+
+**Amended by D116**: the entries inside a function's code have their own table, `[entry_points]`.
 
 **Context.** The PoC added a `[data]` table and kept extents in its rewritten TOML; one proposal added
 `[analysis] disable = []`.
@@ -606,6 +641,8 @@ first version's inside-extent rule (passes glued functions).
 
 ## D26. The six unreviewed rows are classified in phase 2 and a misnamed category is replaced
 
+**Amended by D127 b**: the check is `test/unit/bench/vocabulary.test.ts`, not a gate.
+
 **Context.** The plan requires zero `unreviewed` exceptions. Six rows remain (Klonoa `0x0804F73E`,
 five on FE7J); the 16 October review classified them but the lists were not rewritten, and it found
 that FE7J's six `continuation-after-noreturn-call` labels follow `bl _call_via_r0`, which returns.
@@ -622,6 +659,8 @@ row carries.
 misnamed category (it describes the truth's error as a continuation).
 
 ## D27. Provenance by content digest over every input of a verdict, and a committed gate record
+
+**Amended by D127 f**: `historical` is retired; `provenance.yml` accepts only `pass`.
 
 **Context.** The plan's CI check compares `meta.commit` with the PR head and treats any change under the
 PoC's `src/` (scorer included) as invalidating. The first version's digest covered `src/**`,
@@ -649,6 +688,8 @@ testing-and-verification-4).** It replaces the first version, whose shape the co
 only (a loosened scorer passes).
 
 ## D28. Synthetic fixture builds are committed and re-verified by a CI rebuild of what matters
+
+**Amended by D120**: agbcc is the submodule `tools/agbcc`, which `fixtures.yml` builds.
 
 **Context.** Building agbcc on every CI run slows every job and makes unit tests depend on the toolchain.
 ELF bytes include metadata (`.comment`, section and string-table order) that differ between Ubuntu apt
@@ -696,6 +737,9 @@ feasibility-and-performance-5, feasibility-and-performance-6).** It replaces the
 would depend on a test file). Skipping a gate whose input is absent (passes vacuously).
 
 ## D30. CI runs on Linux and macOS, two Node versions, and a varied environment
+
+**Amended by D108 e** (Linux only), **D115 b** (Node 24 only, so the final digest-compare job is gone) and **D128 b** (the newest
+Node 24 and 24.7.0).
 
 **Context.** The plan requires byte-identical output on Linux and macOS. Varying only the process misses
 leaks through the working directory, time zone, locale and paths.
@@ -835,6 +879,8 @@ analysis layer (breaks the layer rule and "nothing ships before its phase").
 
 ## D36. `core/workflow` composes, and nothing in core imports it
 
+**Amended by D92** (no `import-legacy`) and **D108 b** (`analyze-update` is `update.ts`).
+
 **Context.** Commands compose analysis, model, emit, verify and the write plan. One proposal's
 `core/pipeline` imported everything and owned every named pipeline, the shape of a future god module.
 
@@ -855,6 +901,9 @@ registries (D18).
 
 ## D37. The bench and the gate tests use only the public entry points, including `romlift/internal`
 
+**Amended by D59 a** (the lockstep oracle is deleted), **D108 a** (the CLI has no `--disable`; the bench has) and **D121 c**
+(`romlift/isa` is gone).
+
 **Context.** One proposal let the bench import shell internals. The first version then forced every bench
 need (ablation, PoC-parity modes, trail filters) into the public, semver-covered API.
 
@@ -874,6 +923,8 @@ bench still never reaches into private modules.
 
 ## D38. Runtime dependencies: smol-toml, zod, @match-kit/decomp-yaml
 
+**Amended by D91 a** (no optional peer dependency) and **D121 e** (`@match-kit/isa` is the fourth dependency).
+
 **Context.** The plan: "runtime dependencies stay at a TOML library and little else".
 
 **Decision.** `smol-toml` (parse), `zod` (schema), `@match-kit/decomp-yaml` (the decomp_settings
@@ -885,6 +936,8 @@ may import these three because they are pure.
 **Rejected.** A comment-preserving TOML editor library (D23). Capstone or any native decoder (R2).
 
 ## D39. Branch per phase; merge to main only when the phase's gates pass
+
+**Amended by D55 j** (the branches are named `phase-<n>`) and **D75 p** (one attribution line). The six phases are closed.
 
 **Context.** The owner's git policy: work on a branch, merge to main and push only when a phase gate
 passes.
@@ -898,6 +951,9 @@ attribution lines in `AGENTS.md`.
 **Rejected.** Trunk-based commits to `main` (an unfinished phase would be visible as landed).
 
 ## D40. Signature files are not committed until the owner decides
+
+**Settled for the first release only** (the owner, 25 December 2026, D128 item 3): it ships no library signature files. The
+question stays open for later releases.
 
 **Context.** The plan says signature files ship beside the tool. benchmark-roms.md forbids committing any
 file derived from ROM bytes. Signature files contain masked bytes of m4a, libgcc and other libraries read
@@ -921,6 +977,8 @@ commit".
 **Rejected.** Deciding silently to ship (breaks benchmark-roms.md). Dropping signatures (breaks the plan).
 
 ## D41. Speed: a serial CPU-time ratchet in phase 2, an absolute budget in phase 3
+
+**Amended by D76 b**: `g2.speed` takes the median of nine analysis runs; the calibration and emission timings stay at five.
 
 **Context.** The plan's speed family is "within 1.5 times the committed time, a gate from phase 2". The
 first version added an absolute 3 s per ROM on "the reference machine" to the phase-2 gate, measured wall
@@ -977,7 +1035,11 @@ workflow children, not the bin's commands; those are measured by `bench large-ro
 `test/local/large-rom-bin.test.ts` (D70 b). With the runs recorded since, the largest `init` peak is 945.5 MiB, so
 1,088 MiB is 15.1% above it (D70 c); the binding limit is the old space, whose live peak is recorded (D70 d).
 
+**Revision (19 October 2026, the owner's answer to Q7 of phase-3.md, D72).** The cap is 1,024 MiB and the budget 1,536 MiB.
+
 ## D43. Each phase opens with a frozen-interface component, then parallel components, then an integrator
+
+**Amended by D108 a**: the per-component command lists (`cli/commands/lists/`) are gone.
 
 **Context.** The first version's packages shared `src/index.ts`, `src/node.ts`, the CLI registry, a single
 rule registry, a closed codes list and `bench/results.json`, so the "disjoint files" promise did not hold.
@@ -1277,7 +1339,8 @@ pc load through a base register `mov-pc`; a `CommandSpec` without positional ari
   corpus produces **counts only** (`CorpusCounts`); `corpusSummary(head, counts, ok)` builds the
   persisted `romlift/corpus-summary@1`, whose shape and key order are unchanged, and
   `parseCorpusSummary` reads one back field by field.
-- (b) **The policy is one pure module**, `src/core/workflow/doctor.ts`, live from phase 1:
+- (b) (Superseded by D108 a: `doctor` is removed, and `corpusOk` is in `src/foundation/corpus/threshold.ts`.)
+  **The policy is one pure module**, `src/core/workflow/doctor.ts`, live from phase 1:
   `DOCTOR_CHECK_IDS`, `DOCTOR_REQUIRED`, the corpus threshold `corpusOk(counts, options)` (no
   disagreement; at least 0x10000 Thumb and bl cases and the ARM sample; every ARM row covered; both
   alignments; an extreme) and `doctorVerdict(checks)` → `ok | unusable | disagrees`. The shell
@@ -1426,6 +1489,8 @@ classes of the ARM walk are gone (the walk follows the table); (f)'s oracle prot
 
 ## D57. Eight rules that no seedless fixture run can make load-bearing
 
+**Amended by D91 e**: `seed.evidence-hint` is deleted, so seven of the eight rules remain.
+
 **Context.** `g2.rule-coverage` requires every analysis rule to be cited as decisive in a fixture trail
 and to move a fixture outcome when `bench ablate <rule> --tier synthetic` disables it, or a decision
 record that names the rule and says why it stays. The outcome ablation compares is the entries with
@@ -1537,6 +1602,7 @@ with no decision record.
   HEAD; it is never re-run, because the driver no longer runs in the PoC's order (`'poc-lifo'` was
   deleted by `c608a33`). `export-poc --mode queries` still writes the log and re-reads it through
   `bench/src/poc-log.ts`, which stays as that command's validator. This supersedes D56 (f).
+  (`g2.poc-parity` is retired by D127 a; `test/local/poc-parity.test.ts` checks the evidence.)
 - (b) **Every decision is a slot's.** The driver repeats no rule's predicate and names no rule id: the
   gap's head is accepted only through the proposers after the pair (`gap.tiled-hole-inner`), at the gap
   start and after the end-anchor loop, proposed by the head rule with a second 'accept' event under the
@@ -1968,7 +2034,7 @@ the five ROMs (`28b9005`; not authorised; the thresholds apply to all six). Rais
 copy's destination (measured at fix round 2, with `code-copied-to-ram`'s end-pointer copy recognised: it
 adds a false entry there, the load image of a routine the ELF types only at its IWRAM address, and moves
 no bench row on the tuning ROMs; mapping a block from its start is phase 6's `runs_at`). Trusting every
-mapped pointer (the measured prototype: second entries accepted before their heads, three Thumb readings
+mapped pointer (the measured trial: second entries accepted before their heads, three Thumb readings
 of ARM code at 0x080B19CC..0x080B19D4). Declining a mapped entry whose previous `b` jumps into its own
 straight line, or whose straight line falls into code a lower entry holds (measured in fix round 1: the
 gap scan then finds 0x080B1AA8 and 0x080B1B0C in Thumb mode, the wrong mode, with the same counts).
@@ -2566,6 +2632,8 @@ them, and nothing is waived.
 
 ## D68. The owner's answers of 19 October 2026 to the phase-3 owner questions
 
+**Amended by D69 and D72**: the heap cap of (b) became 384 MiB, then 1,024 MiB.
+
 **Context.** Phase 3 did not land after fix rounds 1 to 3 (D64 to D67): `g3.objdiff` and `g3.large-rom` failed, and
 three narrowings or limitations had no authorisation in the owner's words. phase-3.md put five questions to the
 owner (Q1 to Q5). Bruno Macabeus answered them on 19 October 2026; each chosen option is quoted as he gave it, and
@@ -2786,6 +2854,9 @@ every bin command form completes on the doubled ROM, the raw printer's tree link
 (b)'s headroom of 2% is that of the 384 MiB cap; under 1,024 MiB it is restated in D72's consequences.
 
 ## D72. The owner's answer of 19 October 2026 to Q7 of phase 3
+
+**Amended by D128 a**: the bin is a launcher that passes the 1,024 MiB cap to a child Node; `ROMLIFT_MAX_OLD_SPACE_MIB`
+replaces it.
 
 **Context.** Fix round 5 (D71 a) found that a 32 MiB ROM of real code density, `pokeemerald.gba` concatenated with
 itself (SHA-1 `fb17b88d0535cc86b62604dedc09b05d881d888a`, never committed; "the doubled ROM"), does not complete any
@@ -3190,6 +3261,7 @@ phase 4's documents must follow.
 - (c) **Q3, the `env -S` launcher: "Known limitation" (option a).** The bin's need for an `env` that accepts `-S`
   (BusyBox or Alpine, GNU coreutils before 8.30 cannot start it; `node dist/cli/main.js` runs uncapped) is a release-1
   known limitation, with the unit test of the built launcher's first line that `p4-safety-minors` added.
+  (Superseded by D128 a: the bin is a launcher that needs no `env -S`.)
 - (d) **Q5, `ROMLIFT_CLI` for an unpublished romlift: "Pre-release limitation" (option a).** Until romlift is published
   to the npm registry, a project `init` makes needs `ROMLIFT_CLI` (or a hand edit of package.json) for setup.sh's duty
   4, and every `init` ends with `W_LOCKFILE_DEFERRED`: a pre-release limitation. `ROMLIFT_CLI` is documented in the
@@ -3565,6 +3637,8 @@ closing list is re-run in a fresh worktree with `landed` 4 (phase-4.md, "The clo
 
 ## D82. Fix round 6 of phase 4: the review of fix round 5
 
+**Amended by D83 e**, which corrects (d)'s list of the readers of `insnAligned`.
+
 **Context.** The review of fix round 5's closing run at `3a1eea7` (round b1) raised seventeen findings: five on
 correctness (two majors, three minors), eight on the architecture (minors) and four on gate honesty (minors). The
 majors were reproduced on a composite project: since the generated tree is gitignored (Q9, D79 b), a `git pull` that
@@ -3645,6 +3719,8 @@ decompiled function with its C pasted alone into the new file, and a Git clone t
 The closing list is re-run in a fresh worktree with `landed` 4 (phase-4.md, "The closing gate", fix round 6).
 
 ## D83. Fix round 7 of phase 4: the review of fix round 6
+
+**Amended by D84 c**: (a)'s silence on two chunks held by one `#include` no longer holds.
 
 **Context.** The review of fix round 6's closing run at `d615ceb` (round b2) raised sixteen findings: two majors
 (correctness-b2-1, architecture-b2-1) and fourteen minors. correctness-b2-1 was reproduced on klonoa: with an
@@ -3842,6 +3918,8 @@ run twice, the second time with `src/tail.c` starting with `#include "types.h"`,
 closing list is re-run in a fresh worktree with `landed` 4 (phase-4.md, "The closing gate", fix round 9).
 
 ## D86. Fix round 10 of phase 4: the review of fix round 9
+
+**Amended by D87 b**: (a)'s exception for a `src/*.h` and an angle include no longer holds.
 
 **Context.** The review of fix round 9's closing run at `5e73637` (round c2) raised six findings: one major
 (correctness-c2-1) and five minors. The major was reproduced by the reviewer on klonoa: D85 a's `headerInsertion` adds
@@ -4177,6 +4255,8 @@ phase-5 gate files as pending (a gate no phase can land is not a gate). Keeping 
 
 ## D93. Phase-6 component boundaries as executed, and the contracts frozen for them
 
+**Amended by D98 b and c**: tmc has a floor in `g6.signatures-judged`, and the name rule of (h) is the owner's.
+
 **Context.** Roadmap 6.0–6.I splits phase 6 into a lead, four parallel components (6.A signature builder and specs, 6.B
 matcher and placement rules, 6.C trace and code run from RAM, 6.D proposals plumbing and full explain) and an
 integrator. D91 drops the trace half of 6.C, D92 moves phase 5's reconciler, rename, writers, data ranges and objdiff
@@ -4289,6 +4369,8 @@ roadmap.md "As executed (D93)" and phase-6.md "Deviations from the roadmap" reco
 version's ID string (`E_SIGNATURE_ID_STRING_ABSENT`).
 
 ## D94. Phase-6 closing round: four matcher refinements, and leave-one-out counted by counterpart
+
+**Amended by D98 b**: the counterpart rule of (d) is the owner's.
 
 **Context.** The wave-3 integration recorded that `g6.signatures-judged` and `g6.signatures-loo` fail on the real tier
 (phase-6.md Q7). Measured at the closing round (`bench signatures`, `bench signatures --loo`, the built files of the six
@@ -5998,6 +6080,8 @@ cache key already prevents the one way that happens).
 
 ## D126. romlift infers each C module's build flags: a library's own build, -O0's frame pointer, the idioms of -O1
 
+**Amended by D128 f**: the -O2 reader also accepts `ands t, x`; the vote counts here were not measured again.
+
 **Context.** A module's `compiler` and `cflags` (D47) were the user's to find. init wrote every C module at agbcc -O2,
 so a project whose code was built otherwise learnt it only when no C it wrote would match: kl2dct's EEPROM code, built
 at -O1, sat in a C module at -O2. Three things in a ROM tell a level apart. Nintendo's save libraries are built at
@@ -6366,11 +6450,13 @@ npm duty with npm's own message.
 - No run on Linux was made in these steps, and none on Windows or WSL at any time.
 
 **Open owner decisions before the release.** The audit's findings that code cannot settle. Facts as found; no legal
-conclusion is drawn here.
+conclusion is drawn here. An item the owner has since decided says so.
 
 1. **The version and the `private` flag.** `package.json` has `"version": "0.0.0"` and `"private": true`. `init`
    writes the package's version as an exact pin into each project's `package.json`, so the first released version
    is what every new project installs, and the projects made so far pin `0.0.0`.
+   *Decided by the owner, 25 December 2026:* the first version is 0.1.0. The version and the removal of `private` are
+   applied in a separate pull request.
 2. **The npm name.** `npm view romlift` returned E404 at the audit: the name is not registered. The public README
    and every generated project install `romlift` by that name.
 3. **Whether library signatures ship** (D40). The tarball holds no signature file and no spec, so an installed
@@ -6378,6 +6464,8 @@ conclusion is drawn here.
    from commercial ROMs; building them needs six reference checkouts with their ROMs. D40's alternatives stand:
    ship nothing, ship the built files, or ship hashed windows. The README describes today's behaviour and announces
    none of them.
+   *Decided by the owner, 25 December 2026, for the first release only:* it ships no library signature files. Later
+   releases stay open (D40).
 4. **The release procedure.** No workflow has a tag or release trigger or an `npm publish` step, there is no
    version tag, and no run of the default install path against a registry (see "Not verified"). `prepack` now
    builds, so a manual publish cannot ship a stale `dist/`. A prerelease under a dist-tag other than `latest` would
@@ -6392,6 +6480,9 @@ conclusion is drawn here.
    pret/pokeemerald's header, and it follows that header's conventions. D106 d records that the scaffold writes
    these headers, not where their content came from. Whether text was copied was not established. The file ships in
    the tarball under romlift's MIT licence.
+   *Decided by the owner, 25 December 2026:* the file stays as it is, after a comparison with pret/pokeemerald's
+   `include/gba/io_reg.h`: 222 of its 236 names are shared, all with equal values, 215 of them in the same order, and
+   183 of its 240 non-blank lines are equal apart from spacing.
 8. **Third-party symbol names in bench data and specs.** `bench/baseline/`, `bench/results.json`, the datasets and
    `signatures/specs/` name symbols, object paths and commits of the reference decompilations (pret, SAT-R,
    zeldaret, MokhaLeee, testyourmine). No ROM bytes are present, and none of it is in the tarball.
@@ -6433,71 +6524,3 @@ platform statement with `os: ["darwin", "linux"]` (b, h, j), and the generated w
 - **Rewriting the phase records** beyond the path text: they are history.
 - **Announcing a decision on signatures, the version or the API in the README.** It states what the package does
   today.
-
-## Review findings index
-
-The findings of the four adversarial reviews of the architecture (17 October 2026) are indexed, one row per
-finding, in [architecture-review.md](architecture-review.md), with the decision each one changed.
-
-Below, every weakness the earlier design review of the three proposals raised, and the decision that
-answers or rejects it.
-
-| Proposal | Weakness | Answer |
-| --- | --- | --- |
-| layered core | `core/project` grab-bag of seven concerns | D3 |
-| layered core | `core/evidence` used for rule evidence, colliding with the plan's importers | D6 |
-| layered core | `node/elf.ts`, `node/map.ts` put parsing in the shell | D4 |
-| layered core | foundation folded under `core/`, shell named `node/` | D3 |
-| layered core | name precedence "TOML unless default, then signature" drifts under R3 | D9 |
-| layered core | no report-only discovery in `generate`; signature entries accepted as given | D8, D9 |
-| layered core | `const enum`, no runtime or test strategy, mixed readonly | D2; architecture §3 (all exported types deeply readonly) |
-| layered core | PoC copied into `test/oracle/`; `[analysis] disable` in the TOML | D11, D22 |
-| layered core | held-out gate drops extents and code end | D25 |
-| layered core | no plan for the six unreviewed rows or the misnamed category | D26 |
-| layered core | readability drops objdiff score 0 | D34 |
-| layered core | module inference copies `main`/`main_2`, no asm-only rule | D20 |
-| layered core | `.inst.n` for cross-module branches is an unapproved reinterpretation, unmeasured | D15 (kept, counted, with a measured replacement path) |
-| layered core | config, scaffold, reconcile in core against the plan's diagram | D3 |
-| layered core | no C data fail-loud rule; cross-OS determinism by hand | D21, D30 |
-| layered core | gates are prose | D29 |
-| layered core | MinHeap worklists contradict PoC LIFO parity | D10 |
-| layered core | no split of work among parallel agents | D43 |
-| layered core | CI builds agbcc for every run | D28 |
-| layered core | 3 s budget without a measurement plan | D41 |
-| pipeline | replayable stages, `romlift diff`, stage cache (scope creep) | D18 (rejected) |
-| pipeline | untyped `StageContext.options`; `render()` closures | D17; architecture §3 (`AnalysisOptions` fully typed) |
-| pipeline | `core/pipeline` hub importing every module | D36 |
-| pipeline | rule interfaces without `rests_on`; one file per family; no terminator interface | D7 |
-| pipeline | `settle` resumes the fixpoint and changes acceptance order | D8, D10 |
-| pipeline | `Evidence` rule interface against `EvidenceBundle` | D6 |
-| pipeline | C-derived state inside layout | D17 (`DecompState` at emit only) |
-| pipeline | thin printer section; reopens shipping signature bytes | architecture §5, D14, D15, D16; D40 (kept open because of a real conflict between two owner rules) |
-| pipeline | `.align` only where proven, reversing the plan | D16 |
-| pipeline | `bench adopt` refuses held-out, entries gate unpassable | D25 |
-| pipeline | parity baselines in a gitignored cache | D11 |
-| pipeline | phase-5 gate without a mechanism; readability without a measure | architecture §11 phase 5 (`bench/migration/klonoa.sh`); D34 |
-| pipeline | signatures rebuilt, not copied | D31 |
-| pipeline | missing: unreviewed debt, init chunking, `.rodata` rule, serial libraries, worktree gate | D26, D20, D21, D32, `g4.worktree` (D29) |
-| pipeline | ELF parser in foundation against the plan's shell placement | D4 (kept: parsing is pure; file reading is in the shell) |
-| pipeline | `explain` replays discover, not what generate emitted; ~7 s per query | D35 |
-| pipeline | proposer cannot express waiting for an anchor | D7 (`GapRule` returns `{wait}`) |
-| pipeline | no per-instruction data; 1 GB memory budget | D19 (span-level facts, re-decoded), D42 |
-| pipeline | ascending candidates against PoC parity | D10 |
-| user and phase first | config schema in the shell, core overlay depends on it | D3 |
-| user and phase first | legacy parsers and scaffold rendering in the shell | D3, D4 |
-| user and phase first | signatures/overlay import arrows contradict the data flow | D3 (explicit dependency table), D9 |
-| user and phase first | rule families in single files | D7 |
-| user and phase first | `capabilities` exported from `src/index.ts` | D29 |
-| user and phase first | no text parser; `select.ts` re-implements `as` | D14 |
-| user and phase first | bench may import shell; missing manifest rebuilt from owned roots | D37, D17 |
-| user and phase first | 64 KiB default unmotivated | D20 (kept, now measured) |
-| user and phase first | sealed held-out gate unpassable | D25 |
-| user and phase first | unreviewed rows copied verbatim with no work item | D26 |
-| user and phase first | objdiff gate moved to phase 5 | D34 |
-| user and phase first | cross-object Thumb `b` not covered | D15 |
-| user and phase first | commit-based provenance, dirty failure | D27 |
-| user and phase first | serial-library and BIOS-stub signatures missing | D32 |
-| user and phase first | ascending worklists contradict LIFO parity | D10 |
-| user and phase first | 4 KiB page epochs too coarse; trail without memory budget | D13, D35, D42 |
-| user and phase first | phase 1 front-loaded, no split among agents | D43 |
-| user and phase first | signature schema 2 with ad hoc suffixes | D31 |

@@ -1,5 +1,8 @@
 # Phase 4: One shot
 
+> **Historical record, October 2026.** Commands, gates and numbers are those of phase 4; how romlift works now is in
+> [architecture.md](architecture.md), and later changes are in [decisions.md](decisions.md).
+
 The record of phase 4 (roadmap "Phase 4", architecture §2.1, §3.4, §6.3 to §6.6, §13, D20, D21, D23, D47, D49, D51,
 D62 to D90). It is kept by the phase lead: the components as they merge, every deviation from the roadmap, the owner
 questions, the known limitations, the measured numbers and the closing gate. Every number is measured on the owner's

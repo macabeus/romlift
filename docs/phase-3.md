@@ -1,5 +1,8 @@
 # Phase 3: Emission
 
+> **Historical record, October 2026.** Commands, gates and numbers are those of phase 3; how romlift works now is in
+> [architecture.md](architecture.md), and later changes are in [decisions.md](decisions.md).
+
 The record of phase 3 (roadmap "Phase 3", architecture §3.4, §5, §6, §8.4, §9.4, D14 to D17, D19 to D21,
 D34, D41, D42, D44 to D47, D49, D62). It is kept by the phase lead: the components as they merge, every
 deviation from the roadmap, the measured numbers, the owner questions and the closing gate. Every number is
