@@ -68,14 +68,17 @@ export async function main(
       io.stdout(`${PROGRAM} ${version.value}\n`);
       return ExitCode.ok;
     }
-    if (argv[0] === HELP_COMMAND && findCommand(commands, HELP_COMMAND) === undefined) {
+    const asksHelp = argv[0] === HELP_COMMAND && findCommand(commands, HELP_COMMAND) === undefined;
+    if (asksHelp) {
+      // Whatever follows the command's name is ignored: `help init rom.gba` prints init's help and never runs init.
       const spec = argv[1] === undefined ? undefined : findCommand(commands, argv[1]);
-      if (argv.length === 1 || (argv.length === 2 && spec !== undefined)) {
+      if (argv.length === 1 || spec !== undefined) {
         io.stdout(spec === undefined ? usageText(commands) : commandHelp(spec));
         return ExitCode.ok;
       }
     }
-    const parsed = parseArgs(argv.length > 1 && argv[0] === HELP_COMMAND ? argv.slice(1) : argv, commands);
+    // `help <unknown>` is that unknown command's usage error; no command of the registry can run from here.
+    const parsed = parseArgs(asksHelp ? argv.slice(1) : argv, commands);
     if (!parsed.ok) {
       // A known command's mistake points at that command's help; only a line that names no command gets the usage.
       const pointer = parsed.command === undefined ? `\n${usageText(commands)}` : helpPointer(parsed.command);

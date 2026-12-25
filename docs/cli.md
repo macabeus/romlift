@@ -126,7 +126,7 @@ that is not a number of MiB, each with one line on standard error.
 Without `--json`, diagnostics go to standard error, one per line:
 
 ```
-W_SIGNATURES_ABSENT warning <path>: no signature file in this directory, …
+W_SIGNATURES_ABSENT warning <path>: no signature files were found, …
 ```
 
 that is, the code, the severity (`error`, `warning` or `info`), where it applies (an address, a path) and the

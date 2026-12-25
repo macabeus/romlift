@@ -53,7 +53,8 @@
   },
   "files": [
     "dist/",
-    "templates/"
+    "templates/",
+    "!templates/index.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",

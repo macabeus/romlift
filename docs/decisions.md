@@ -6275,7 +6275,8 @@ first kind, on the branch `release-prep`, and lists the second kind. No gate, th
   help, not the program's usage. With `--json` a usage error and an internal error print a diagnostic line (`E_USAGE`,
   `E_INTERNAL`, the CLI's own `codes.ts`) and the summary, so every `--json` run ends in NDJSON. `help [command]`,
   `-v`, an exit-codes line in the usage, `init --no-lock`, a progress line while npm is asked, and `explain` by name
-  or bare eight hex digits are new. `rename` says to run `generate` next.
+  or bare eight hex digits are new. `rename` says to run `generate` next. `help <command>` prints that command's
+  help whatever follows it: until the review of pull request 26 `help init rom.gba` ran `init`.
 - **d. Input and config mistakes are named up front.** An odd-length ROM is `E_ROM_NOT_GBA`, not a failed self-check
   (exit 1, not 3). An odd `size` on a function is `E_FUNCTION_MISALIGNED`. A `kind = "c"` module over the header or
   the startup code is `E_MODULE_KIND_INVALID`. A signature file whose library or member name is not a legal name is

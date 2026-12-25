@@ -53,7 +53,10 @@ async function printOutcome(io: CliIo, json: boolean, outcome: RenameOutcome, su
     (f) => `${f.op.padEnd(6)} ${f.path} (${f.identifiers} ${f.identifiers === 1 ? 'identifier' : 'identifiers'})\n`,
   );
   // The tree (asm/, modules.mk) still spells the old name, and the scaffold's make stops on a TOML newer than it.
-  const next = summary.ok && outcome.tomlWritten ? ['next: run npx romlift generate (or ./setup.sh), then make\n'] : [];
+  const next =
+    summary.ok && outcome.tomlWritten
+      ? [`next: run ${io.env['ROMLIFT_CLI'] || 'npx romlift'} generate (or ./setup.sh), then make\n`]
+      : [];
   await writeLines(io, [...lines, ...toml, ...next, `rename: ${formatSummaryText(summary)}\n`]);
 }
 

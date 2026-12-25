@@ -60,6 +60,13 @@ test('--version, -V and -v print the version; help and help <command> print the 
   assert.equal(await main(['help', 'scan'], help, FAKE_COMMANDS), ExitCode.ok);
   assert.deepEqual(help.out, [commandHelp(scanFake)]);
   assert.deepEqual(help.calls, []);
+  // What follows the command's name never makes help run the command.
+  for (const rest of [['rom.gba'], ['rom.gba', 'dir', '--write'], ['--json']]) {
+    const extra = capturingIo();
+    assert.equal(await main(['help', 'scan', ...rest], extra, FAKE_COMMANDS), ExitCode.ok);
+    assert.deepEqual(extra.out, [commandHelp(scanFake)]);
+    assert.deepEqual(extra.calls, []);
+  }
   const unknown = capturingIo();
   assert.equal(await main(['help', 'nope'], unknown, FAKE_COMMANDS), ExitCode.usage);
   assert.match(unknown.err.join(''), /^romlift: unknown command 'nope'\n\nUsage: romlift /);

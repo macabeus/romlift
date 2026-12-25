@@ -1,7 +1,7 @@
 # templates
 
 The scaffold a romlift project is created with (architecture §6.3, D74). They ship inside the npm package
-(`files` in package.json). This `index.md` describes the directory and is not itself a template.
+(`files` in package.json). This `index.md` describes the directory for contributors: it is no template and is left out of the package.
 
 `MANIFEST.json` lists every scaffold file: its project path (`target`), the template it is rendered from
 (`source`, relative to this directory) and whether it is written executable. It is read by
