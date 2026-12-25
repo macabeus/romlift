@@ -1,6 +1,6 @@
-// The raw printer's body (architecture §5 "Raw printer", D62): the proof of concept's rawLines
-// (romlift-poc src/emit.ts), ported rule for rule, so `--printer raw` keeps the PoC's all-data emission as
-// the bisection baseline and wave 3 can compare the two outputs line for line.
+// The raw printer's body (architecture §5 "Raw printer", D62): the proof of concept's rawLines (romlift-poc
+// src/emit.ts), ported rule for rule, so `printer: 'raw'` (EmitContext.printer, which the gates and the bench pass)
+// keeps the PoC's all-data emission as the bisection baseline of the readable printer.
 //
 // The rules, in the PoC's order at each address `a` of [start, end):
 //   - a label strictly inside the range flushes the pending run and prints `name: @ ADDR[, note]`;

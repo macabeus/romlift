@@ -1,8 +1,5 @@
-// Diagnostic codes raised by core/reconcile (architecture §6.6, §9.1, D45): the C tokenizer and the INCLUDE_ASM
-// planner. Phase 4 adds W_C_ORDER with its raiser, planIncludeAsm (include-asm.ts), fix round 2 the planner's two
-// refusals (D77 a, b), fix round 3 the third (D78 a), fix round 4 the fourth (D80 a) and fix round 5 W_C_UNSCANNABLE (D81 a); fix round 6 widens E_C_STUB_UNPLACED (D82 b); fix round 7 adds
-// E_C_FRAGMENT_STUB and widens E_C_STUB_UNPLACED again (D83 a); fix round 8 adds E_C_MODULE_INCLUDED (D84 a); phase 6's
-// renames add theirs.
+// Diagnostic codes raised by core/reconcile (architecture §6.6, §9.1, D45): the INCLUDE_ASM planner's (include-asm.ts,
+// D74 e, D77 to D85), some of which core/workflow/c-stubs.ts raises too, for a C file of no module.
 import { defineCodes } from '../../foundation/diagnostics/diagnostic.ts';
 
 export const ReconcileCodes = defineCodes({

@@ -1,8 +1,8 @@
-// The command-line parser (architecture §2.1). The first token that is not an option names the
-// command; every other token is read against that command's `OptionSpec` list: boolean flags
-// (`--json`), string options (`--rom <path>` or `--rom=<path>`), repeatable options (`--disable <rule>`,
-// kept in order) and positionals, as many as the command declares; `--` ends the options. `--help` (or `-h`) is accepted by every
-// command and sets `flags.help`. Parsing never throws: a bad command line is a precise message.
+// The command-line parser (architecture §2.1). The first token that is not an option names the command; every other
+// token is read against that command's `OptionSpec` list: boolean flags (`--json`), string options (`--rom <path>` or
+// `--rom=<path>`), repeatable options (kept in order; none of the five commands declares one) and positionals, as many
+// as the command declares; `--` ends the options. `--help` (or `-h`) is accepted by every command and sets
+// `flags.help`. Parsing never throws: a bad command line is a precise message.
 import { HELP_FLAG, findCommand } from './registry.ts';
 import type { CommandSpec, OptionSpec, ParsedArgs } from './registry.ts';
 

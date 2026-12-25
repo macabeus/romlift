@@ -1,18 +1,17 @@
-// `romlift explain <addr> [--rom <rom>] [--json]` (architecture §2.1, §9.2, D35): what romlift decided about one
-// address. With --rom, the discover analysis of a bare ROM and the model built from it (phases 2 and 3); inside a
-// project without --rom (phase 4), the confirm analysis `generate` runs over the project's ROM and romlift.toml and the
-// model it emitted, so it explains what `generate` wrote (another ROM than [rom] sha1 records is E_ROM_SHA1_MISMATCH).
+// `romlift explain <addr> [--rom <rom>] [--signatures <dir>] [--json]` (architecture §2.1, §9.2, D35): what romlift
+// decided about one address. With --rom, the discover analysis of a bare ROM and the model built from it; inside a
+// project without --rom, the confirm analysis `generate` runs over the project's ROM and romlift.toml and the model it
+// emitted, so it explains what `generate` wrote (another ROM than [rom] sha1 records is E_ROM_SHA1_MISMATCH).
 // Text: the claim, the owner with its provenance, the chunk and item, the name of the function holding the address
-// and its source (phase 4: `toml`, with the entry's `from` key when it has one, or `analysis` for the default
-// spelling), the trail events grouped by kind (rejections with their miss reason, verdicts of bl sites, walk steps
-// and the gap's prefer and skip slots, and waits always shown), then the summary, restsOn and recovers of every rule
-// that appears, and the summary line; diagnostics on stderr. --json: one {"type":"explain"} line holding the report
-// (addresses as hexAddr strings, the claim by name, an instruction item with its spec id and its `.inst` text, the
-// name as {value, source, from?}, from phase 6 the signature as {library, version, name, rule?}), the diagnostics,
-// then the summary line. The signature part (phase 6): inside a project it is read from romlift.toml's `from` key;
-// with --rom, from the placements of the built signature files ($ROMLIFT_SIGNATURES or the package's signatures/,
-// or the directory --signatures names), with the placement rule; the text prints it only when there is one. Exit
-// codes: 0 ok, 1 an error diagnostic, 2 usage.
+// and its source (`toml`, with the entry's `from` key when it has one, or `analysis` for the default spelling), the
+// trail events grouped by kind (rejections with their miss reason, verdicts of bl sites, walk steps and the gap's
+// prefer and skip slots, and waits always shown), then the summary, restsOn and recovers of every rule that appears,
+// and the summary line; diagnostics on stderr. --json: one {"type":"explain"} line holding the report (addresses as
+// hexAddr strings, the claim by name, an instruction item with its spec id and its `.inst` text, the name as {value,
+// source, from?}, the signature as {library, version, name, rule?}), the diagnostics, then the summary line. The
+// signature part: inside a project it is read from romlift.toml's `from` key; with --rom, from the placements of the
+// built signature files ($ROMLIFT_SIGNATURES or the package's signatures/, or the directory --signatures names), with
+// the placement rule; the text prints it only when there is one. Exit codes: 0 ok, 1 an error diagnostic, 2 usage.
 import { formatRaw } from '@match-kit/isa/armv4t';
 import type { Insn } from '@match-kit/isa/armv4t';
 
@@ -99,7 +98,7 @@ function chunkJson(chunk: ExplainChunk): RecordFields {
   return { name: chunk.name, kind: chunk.kind, module: chunk.module };
 }
 
-/** Where a name comes from, as explain prints it: `toml` (the [functions] entry) or `analysis` (the default spelling). */
+/** Where a name comes from, as printed: `toml` (romlift.toml's entry) or `analysis` (the default spelling). */
 export function nameSourceText(name: ExplainName): 'toml' | 'analysis' {
   return name.source.kind === 'toml' ? 'toml' : 'analysis';
 }
@@ -184,7 +183,7 @@ function itemDetail(item: Item): string {
   }
 }
 
-/** The chunk and item lines of the text output (phase 3). */
+/** The chunk, item, name and signature lines of the text output. */
 function modelText(report: ExplainReport): string {
   const chunk =
     report.chunk === undefined

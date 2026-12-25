@@ -1,8 +1,7 @@
-// The one shape every proposer returns (architecture §3.4, §7.3, §7.4, D9, D20, D62, D91, D92): library signatures,
-// the analysis and module inference propose functions, symbols, modules and overrides; the TOML decides, and records
-// where an accepted entry came from in its `from` key, spelled by sourceKey. Signatures are the only source that is
-// persisted: the evidence importers (trace, ELF, map) and legacy import were dropped by the owner (D91, D92), and
-// with them the `evidence` and `legacy` sources and their `from` spellings.
+// The one shape every proposer returns (architecture §3.4, §7.3, §7.4, D9, D20, D62, D91, D126): library signatures,
+// the analysis, module inference and build-flag inference propose functions, entry points, symbols, modules, build
+// flags and overrides; the TOML decides, and records where an accepted entry came from in its `from` key, spelled by
+// sourceKey. Signatures are the only source that is persisted (D91, D92).
 import type { Addr, Mode, Span } from '../../foundation/rom/span.ts';
 import type { RuleId } from '../provenance/rule-id.ts';
 
@@ -79,7 +78,7 @@ export type Proposal =
 /** A module proposal (module inference, the runs_at borders, the library modules of update). */
 export type ModuleProposal = Extract<Proposal, { readonly kind: 'module' }>;
 
-/** A recognised library's range, as the signature matcher reports it (phase 6) and module inference reads it. */
+/** A recognised library's range, as the signature matcher reports it and module inference reads it. */
 export interface LibraryRegion {
   readonly span: Span;
   readonly library: string;
@@ -90,8 +89,9 @@ export interface LibraryRegion {
 const SIGNATURE_KEY_PREFIX = 'sig:';
 
 /**
- * The TOML `from` spelling of a source: 'sig:<library>@<version>'. The analysis and module inference are never
- * persisted (an entry without `from` was written by the analysis or by hand), so their key is undefined.
+ * The TOML `from` spelling of a source: 'sig:<library>@<version>'. The analysis, module inference and build-flag
+ * inference are never persisted (an entry without `from` was written by the analysis or by hand), so their key is
+ * undefined.
  */
 export function sourceKey(source: ProposalSource): string | undefined {
   switch (source.kind) {

@@ -1,8 +1,8 @@
 // The driver entry (the PoC's run()): the seed slot in order, then each pass of the profile runs grow
-// and fillGaps until neither adds a function, then the region slot (each region claim and the startup region leave a
-// trail event, so explain names the region rule that decided an address; phase 6, g6.explain-coverage); then the
-// result is built from the final state. The rule registry is injected (runAnalysis) so driver tests run with fake rules; analyze
-// and analyzeTuned bind RULES.
+// and fillGaps until neither adds a function, then the canonical pass (canonical.ts, D114), then the region slot
+// (each region claim and the startup region leave a trail event, so explain names the region rule that decided an
+// address, g6.explain-coverage); then the result is built from the final state. The rule registry is injected
+// (runAnalysis) so driver tests run with fake rules; analyze and analyzeTuned bind RULES.
 import type { Rom } from '../../../foundation/rom/rom.ts';
 import type { Addr } from '../../../foundation/rom/span.ts';
 import { hexAddr } from '../../../foundation/util/hex.ts';

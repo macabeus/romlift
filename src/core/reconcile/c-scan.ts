@@ -1,30 +1,31 @@
-// The C scanner and the "C defines it" rule (architecture §6.3 `c-stub`, §6.6, D74 e), with the include resolution
-// that follows a module's file into its src/*.c fragments and headers; the INCLUDE_ASM planner (include-asm.ts) and
-// the readers of a C file (core/verify/c-stub.ts, core/workflow/c-stubs.ts, core/workflow/generate.ts) read through it.
+// The C scanner and the "C defines it" rule (architecture §6.3 `c-stub`, §6.6, D74 e), with the include resolution that
+// follows a module's file into its src/*.c fragments and headers; the INCLUDE_ASM planner (include-asm.ts) and the
+// readers of a C file (core/verify/c-stub.ts, core/workflow/c-stubs.ts, core/workflow/generate.ts) read through it.
 //
 // scanC splits the file's tokens (c-tokens.ts) at brace and parenthesis depth 0 into top-level items:
 // - an INCLUDE_ASM statement: exactly `INCLUDE_ASM ( "<dir>" , <name> ) ;` (comments may sit between the tokens);
-// - a function definition: `… ident ( … ) {` at depth 0, through its matching `}` (no `=` before the `(`); its name
-//   is the identifier before the first `(` that opens a parameter list rather than a declarator group `(*` (so `B` in
-//   `void (*B(void))(void)`), GCC's `__attribute__((…))` and `asm(…)` groups left out (fix round 4, correctness-a2-6);
-// - anything else that is code (a declaration, a prototype, a typedef, stray tokens): an `other` item, up to its
-//   `;` at depth 0 or the end of the text;
+// - a function definition: `… ident ( … ) {` at depth 0, through its matching `}` (no `=` before the `(`); its name is
+//   the identifier before the first `(` that opens a parameter list rather than a declarator group `(*` (so `B` in
+//   `void (*B(void))(void)`), GCC's `__attribute__((…))` and `asm(…)` groups left out;
+// - anything else that is code (a declaration, a prototype, a typedef, stray tokens): an `other` item, up to its `;` at
+//   depth 0 or the end of the text;
 // comments and preprocessor lines are kept apart (`directives`), never part of an item.
-// The scanner reads a preprocessor conditional as the preprocessor would (fix round 5, correctness-b0-1): each branch
-// from the state its `#if` found, the first branch's state standing after the `#endif`, the items of every branch kept.
-// So a branch inside a body may open a block the other does not (`#ifndef NONMATCHING do { #endif … #ifndef
-// NONMATCHING } while (0); #endif`, or `#if V1 if (a) { #else if (b) { #endif`). A file the scanner cannot split is
-// unscannable (fix round 4, correctness-a2-2, a2-6): the branches of a conditional at file scope that end with other
-// depths, another open definition or another unfinished head than each other (`ASM_FUNC("…", void f(void))` with no
-// `;` against a definition), a branch inside a body that closes the body, a definition whose `{` never closes, and a
-// `{` at file scope after a head that names no function (a K&R definition, a head the scanner cannot read).
+//
+// The scanner reads a preprocessor conditional as the preprocessor would (D81 a): each branch from the state its `#if`
+// found, the first branch's state standing after the `#endif`, the items of every branch kept. So a branch inside a
+// body may open a block the other does not (`#ifndef NONMATCHING do { #endif … #ifndef NONMATCHING } while (0);
+// #endif`, or `#if V1 if (a) { #else if (b) { #endif`). A file the scanner cannot split is unscannable (D80 a): the
+// branches of a conditional at file scope that end with other depths, another open definition or another unfinished
+// head than each other (`ASM_FUNC("…", void f(void))` with no `;` against a definition), a branch inside a body that
+// closes the body, a definition whose `{` never closes, and a `{` at file scope after a head that names no function (a
+// K&R definition, a head the scanner cannot read).
 //
 // compiledDefinitions is the one rule for what a file defines for the default build (a definition outside every
 // conditional, or in every branch of one with an `#else`). withFragments adds what the src/*.c fragments a file
 // `#include`s at file scope hold, at the `#include` line; macroProvided says whether INCLUDE_ASM is defined by the
 // file, a fragment it includes or a header either reaches, as `cpp -nostdinc -I include -I tools/agbcc/include` finds
-// them (D125), behind symbolic links too (headerCandidates: a quoted include from the including file's real directory,
-// phase 6; include-asm.ts's module comment says how the planner uses each).
+// them (D125), behind symbolic links too (headerCandidates: a quoted include from the including file's real directory;
+// include-asm.ts's module comment says how the planner uses each).
 import {
   AGBCC_INCLUDE_DIR,
   INCLUDE_ASM_HEADER_NAME,
@@ -49,19 +50,19 @@ export interface IncludeAsmStatement {
   readonly end: number;
   readonly line: number;
   /**
-   * The project path of the src/*.c fragment that holds it, when the file only #includes it (fix round 7,
-   * correctness-b2-1): its offsets and line are then those of the file's `#include` line, `fragmentLine` its own.
+   * The project path of the src/*.c fragment that holds it, when the file only #includes it: its offsets and line are
+   * then those of the file's `#include` line, `fragmentLine` its own.
    */
   readonly via?: string;
   readonly fragmentLine?: number;
-  /** The `#include` lines that reach `via` from the file, and its place in text order through them (CDefinition's, fix round 8). */
+  /** The `#include` lines that reach `via` from the file, and its place in text order through them (CDefinition's). */
   readonly chain?: readonly CIncludeLink[];
   readonly order?: readonly number[];
 }
 
 /**
- * One `#include` on the way from a module's file to a fragment (fix round 8, correctness-c0-3): the project path of
- * the file that holds the directive, and its line there.
+ * One `#include` on the way from a module's file to a fragment: the project path of the file that holds the directive,
+ * and its line there.
  */
 export interface CIncludeLink {
   readonly from: string;
@@ -77,15 +78,15 @@ export interface CDefinition {
   readonly end: number;
   readonly line: number;
   /**
-   * The project path of the src/*.c fragment that defines it, when the file only #includes it (fix round 6,
-   * correctness-b1-3): its offsets and line are then those of the `#include` line.
+   * The project path of the src/*.c fragment that defines it, when the file only #includes it: its offsets and line are
+   * then those of the `#include` line.
    */
   readonly via?: string;
   /**
-   * For an item of a fragment (fix round 8): `chain`, the `#include` lines that reach `via` from the file, the file's
-   * own first (correctness-c0-3, so a message names the file that includes `via` directly); `order`, the offsets of
-   * those `#include` lines in their files and then the item's own offset in `via`, which order the file's items as the
-   * preprocessor reads them (architecture-c0-3: W_C_ORDER inside a fragment).
+   * For an item of a fragment: `chain`, the `#include` lines that reach `via` from the file, the file's own first (so a
+   * message names the file that includes `via` directly); `order`, the offsets of those `#include` lines in their files
+   * and then the item's own offset in `via`, which order the file's items as the preprocessor reads them (W_C_ORDER
+   * inside a fragment).
    */
   readonly chain?: readonly CIncludeLink[];
   readonly order?: readonly number[];
@@ -132,8 +133,8 @@ export interface CConditional {
   readonly end: number;
   readonly terminated: boolean;
   /**
-   * Its branches in text order (fix round 6, correctness-b1-4): each from the end of the directive that opens it to the
-   * start of the next `#elif`, `#else` or `#endif` of the region's own depth.
+   * Its branches in text order: each from the end of the directive that opens it to the start of the next `#elif`,
+   * `#else` or `#endif` of the region's own depth.
    */
   readonly branches: readonly COffsets[];
   /** Whether it has an `#else`, so that one of its branches is compiled in every build. */
@@ -167,11 +168,10 @@ export interface CIncludeInputs {
 
 /**
  * A file's key (a key of the headers or of the C texts) -> its directory's real path joined with its own name: relative
- * to the project inside it, absolute outside it (ProjectInputs.headerRealPaths, phase 6; roadmap "Carried from phase 4",
- * D89 a, D90 a). The directory, not the file: a header that is itself a link to a file keeps its link's directory,
- * since cpp resolves a quoted include from the directory it opened the file in, whose symbolic links the system then
- * follows (a `..` behind a linked directory leads to the parent of the link's target). A key with no entry is where
- * its spelling says.
+ * to the project inside it, absolute outside it (ProjectInputs.headerRealPaths, D89 a, D90 a). The directory, not the
+ * file: a header that is itself a link to a file keeps its link's directory, since cpp resolves a quoted include from
+ * the directory it opened the file in, whose symbolic links the system then follows (a `..` behind a linked directory
+ * leads to the parent of the link's target). A key with no entry is where its spelling says.
  */
 export type IncludeRealPaths = ReadonlyMap<string, string>;
 
@@ -262,8 +262,8 @@ function quotedInclude(text: string): string | undefined {
 
 /**
  * The path an `#include "…"` (`angle` false) or `#include <…>` (`angle` true) line spells, or undefined for any other
- * line (fix round 11, correctness-d0-2: the scaffold's `cpp -nostdinc -I include -I tools/agbcc/include` finds an
- * angle include under `include/`, then under agbcc's system headers, D125).
+ * line (the scaffold's `cpp -nostdinc -I include -I tools/agbcc/include` finds an angle include under `include/`, then
+ * under agbcc's system headers, D125).
  */
 export function includeSpelling(text: string): IncludeSpelling | undefined {
   const quoted = includeOf(text, '"', '"');
@@ -436,10 +436,10 @@ export function scanC(text: string): CFileScan {
   for (const t of tokens) {
     if (t.kind === 'comment') continue;
     if (t.kind === 'preprocessor') {
-      // As the preprocessor reads a conditional (fix round 5, correctness-b0-1): each branch starts from the state
-      // its #if found, and the state the first branch reached stands after the #endif (the `#ifndef NONMATCHING do {`
-      // … `#ifndef NONMATCHING } while (0);` idiom reads as one consistent build). The items a branch completes are
-      // kept, whichever branch (the NONMATCHING pattern's #else stub holds its chunk).
+      // As the preprocessor reads a conditional: each branch starts from the state its #if found, and the state the
+      // first branch reached stands after the #endif (the `#ifndef NONMATCHING do {` … `#ifndef NONMATCHING } while
+      // (0);` idiom reads as one consistent build). The items a branch completes are kept, whichever branch (the
+      // NONMATCHING pattern's #else stub holds its chunk).
       const name = directiveName(t.text);
       const state = (): ScanState => ({ item: [...item], parens, braces, definition });
       const restore = (to: ScanState): void => {
@@ -580,10 +580,9 @@ export function insideRegion(scan: CFileScan, d: COffsets): boolean {
 }
 
 /**
- * Whether definition `d`, wholly inside `region`, is compiled in every build all the same (fix round 6,
- * correctness-b1-4): the region has an `#else` and every branch defines d's name outside the conditionals nested in
- * it, as pret's `#ifdef NONMATCHING <C> #else NAKED <asm> #endif` does. Only the first branch's definition counts,
- * so a name has one compiled definition.
+ * Whether definition `d`, wholly inside `region`, is compiled in every build all the same: the region has an `#else`
+ * and every branch defines d's name outside the conditionals nested in it, as pret's `#ifdef NONMATCHING <C> #else
+ * NAKED <asm> #endif` does. Only the first branch's definition counts, so a name has one compiled definition.
  */
 function inEveryBranch(scan: CFileScan, region: CConditional, d: CDefinition): boolean {
   if (!region.terminated || !region.hasElse) return false;
@@ -608,9 +607,9 @@ function compiledOf(scan: CFileScan): readonly CDefinition[] {
 
 /**
  * What a C file defines for the default build: its named definitions outside every conditional that holds them whole
- * (insideRegion), or in every branch of one that has an `#else` (inEveryBranch). `scannable: false` when the scanner cannot split the file (`unscannable` says why); the
- * definitions are then only what it read, which may miss or misname some, and each caller states what it does with
- * them (fix round 5, architecture-b0-2).
+ * (insideRegion), or in every branch of one that has an `#else` (inEveryBranch). `scannable: false` when the scanner
+ * cannot split the file (`unscannable` says why); the definitions are then only what it read, which may miss or misname
+ * some, and each caller states what it does with them.
  */
 export type CompiledDefinitions =
   | { readonly scannable: true; readonly definitions: readonly CDefinition[] }
@@ -621,10 +620,10 @@ export type CompiledDefinitions =
     };
 
 /**
- * The one rule for "the C defines it" (architecture-a2-3, fix round 5 architecture-b0-2), the scanner's precondition
- * included: read by the planner (a definition holds its chunk: heldOf, and unscannablePlan for a file the scanner
- * cannot split), by the C files of no module and the fragments a module's file includes (c-stubs.ts), and by the
- * DecompState of a project (core/workflow/generate.ts).
+ * The one rule for "the C defines it" (D80 b, D81 a), the scanner's precondition included: read by the planner (a
+ * definition holds its chunk: heldOf, and unscannablePlan for a file the scanner cannot split), by the C files of no
+ * module and the fragments a module's file includes (c-stubs.ts), and by the DecompState of a project
+ * (core/workflow/generate.ts).
  */
 export function compiledDefinitions(scan: CFileScan): CompiledDefinitions {
   const definitions = compiledOf(scan);
@@ -654,9 +653,8 @@ export function regionAt(scan: CFileScan, offset: number): CConditional | undefi
 }
 
 /**
- * Fragment `via` named by the `#include` lines that reach it from `where`, the module's file (fix round 8,
- * correctness-c0-3): `src/b.c, which src/a.c includes (line 3), which src/main.c includes (line 68)`. Without `chain`,
- * `where` includes it directly at `line`.
+ * Fragment `via` named by the `#include` lines that reach it from `where`, the module's file: `src/b.c, which src/a.c
+ * includes (line 3), which src/main.c includes (line 68)`. Without `chain`, `where` includes it directly at `line`.
  */
 export function fragmentPhrase(via: string, where: string, line: number, chain?: readonly CIncludeLink[]): string {
   const links = chain === undefined || chain.length === 0 ? [{ from: where, line }] : chain;
@@ -727,13 +725,13 @@ function includeJoin(base: string, spelled: string): string {
 
 /**
  * The keys an `#include` of the file keyed `from` names, in the order the scaffold's `cpp -nostdinc -I include -I
- * tools/agbcc/include` tries them (phase 6, cpp-exact behind symbolic links; roadmap "Carried from phase 4", D89 a,
- * D90 a; D125): an absolute include as written; a quoted include from the real directory of the including file first
- * (`realPaths`, its directory's real path; a file with no entry is where its key says), then the search directories; an
- * angle include from the search directories alone. The search directories are `include/`, as the system finds it
- * through a linked `include/`, then agbcc's system headers (AGBCC_INCLUDE_DIR), last, so a project header always wins
- * and only a name the project does not hold (`<string.h>`) resolves there. The first that is a file is the one cpp
- * reads; the shell reads it under that key (readHeaderTexts), so headerPath finds it.
+ * tools/agbcc/include` tries them (cpp-exact behind symbolic links; D89 a, D90 a; D125): an absolute include as
+ * written; a quoted include from the real directory of the including file first (`realPaths`, its directory's real
+ * path; a file with no entry is where its key says), then the search directories; an angle include from the search
+ * directories alone. The search directories are `include/`, as the system finds it through a linked `include/`, then
+ * agbcc's system headers (AGBCC_INCLUDE_DIR), last, so a project header always wins and only a name the project does
+ * not hold (`<string.h>`) resolves there. The first that is a file is the one cpp reads; the shell reads it under that
+ * key (readHeaderTexts), so headerPath finds it.
  */
 export function headerCandidates(
   from: string,
@@ -750,9 +748,8 @@ export function headerCandidates(
 
 /**
  * The key an `#include` of the file keyed `from` names: the first of headerCandidates that is a file of `headers`, as
- * cpp reads the first it finds (fix round 11, correctness-d0-2; phase 6, from the real directory of the including file,
- * `realPaths`). Undefined when none is (without `headers`: from a file under `include/`, its own-directory key, from any
- * other, the `include/` one).
+ * cpp reads the first it finds (from the real directory of the including file, `realPaths`). Undefined when none is
+ * (without `headers`: from a file under `include/`, its own-directory key, from any other, the `include/` one).
  */
 export function headerPath(
   from: string,
@@ -768,12 +765,11 @@ export function headerPath(
 }
 
 /**
- * Whether INCLUDE_ASM comes from the file itself, from a src/*.c fragment it includes (`included`, withFragments'
- * list, transitively; fix round 11, correctness-d0-1) or from a header one of them includes (fix round 10,
- * correctness-c2-1): their own lines include `include_asm.h` or define the macro, or one of their includes that
- * resolves to a file of `wanted.headers` does (headerPath: quoted or angle, fix round 11, correctness-d0-2; from the
- * including file's real directory, `wanted.headerRealPaths`, phase 6; followed transitively, each header once, so an
- * include cycle ends).
+ * Whether INCLUDE_ASM comes from the file itself, from a src/*.c fragment it includes (`included`, withFragments' list,
+ * transitively) or from a header one of them includes: their own lines include `include_asm.h` or define the macro, or
+ * one of their includes that resolves to a file of `wanted.headers` does (headerPath: quoted or angle, from the
+ * including file's real directory, `wanted.headerRealPaths`; followed transitively, each header once, so an include
+ * cycle ends).
  */
 export function macroProvided(scan: CFileScan, wanted: CIncludeInputs, included: readonly string[]): boolean {
   const { headers, path, fragments, headerRealPaths: realPaths } = wanted;
@@ -846,12 +842,11 @@ function fileScopeIncludes(scan: CFileScan): readonly { readonly token: CToken; 
 }
 
 /**
- * `scan` with what the fragments the file includes at file scope hold (`wanted.fragments`), each fragment's own includes
- * followed in turn: their compiled definitions and their INCLUDE_ASM statements (anyDepthStatements for a fragment the
- * scanner cannot split), added at the file's `#include` line (`via` names the fragment; fix round 6, correctness-b1-3;
- * fix round 7, correctness-b2-1); the fragments included, in text order; the quoted includes that are no fragment and
- * no header (`.h`), a module's source among them (architecture-b2-5); and the fragments the scanner cannot split
- * (architecture-b2-4).
+ * `scan` with what the fragments the file includes at file scope hold (`wanted.fragments`), each fragment's own
+ * includes followed in turn: their compiled definitions and their INCLUDE_ASM statements (anyDepthStatements for a
+ * fragment the scanner cannot split), added at the file's `#include` line (`via` names the fragment); the fragments
+ * included, in text order; the quoted includes that are no fragment and no header (`.h`), a module's source among them;
+ * and the fragments the scanner cannot split.
  */
 export function withFragments(
   scan: CFileScan,

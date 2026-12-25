@@ -1,10 +1,10 @@
-// Module inference (architecture §6.2, §6.7, §7.3, D20, D62 d): the modules `init` (and, in phase 3, configFromDiscover)
+// Module inference (architecture §6.2, §6.7, §7.3, D20, D62 d): the modules `init` (through configFromDiscover)
 // proposes, in ROM order. `rom_header` holds the cartridge header and `crt0` the startup region; then one assembly
 // module `ram_<RUNADDR>` per hand-written runs_at range it is given (exactly its span: a range that runs from RAM is
-// its own module, §6.7), the assembly modules of the library regions the signatures placed (phase 6; placeLibraries:
+// its own module, §6.7), the assembly modules of the library regions the signatures placed (placeLibraries:
 // each region shrunk to the legal borders inside it, never widened over a neighbour's code, and cut around every
 // runs_at range; a region that keeps no legal border is left out), one assembly-only module `asm_<ADDR>` per run of
-// code agbcc cannot have produced (borders.ts asmOnlyRanges, widened to the legal borders around it, adjacent ones
+// code agbcc cannot have produced (asm-only.ts asmOnlyRanges, widened to the legal borders around it, adjacent ones
 // merged), and the remaining agbcc-shaped code cut into C modules `main`, `main_2`, ... (the PoC's names), each
 // closed at the first legal border at least `moduleSize` bytes past its start; `data` from the code end. Every
 // start but a runs_at range's is a legal border (borders.ts isLegalStart), so the model accepts the result; a runs_at

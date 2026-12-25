@@ -1,6 +1,6 @@
 // seed.listed: the options' seeds whose rule is 'seed.listed', sorted by entry (Thumb before ARM at one
-// address). They come from the project or from evidence, never from the ROM, so a bare discover run
-// (no seeds) proposes nothing.
+// address): the project's [functions] and [entry_points] in a confirm run. A discover run has none, so the
+// rule proposes nothing there.
 import type { Seed } from '../../types.ts';
 import { defineRule } from '../define-rule.ts';
 

@@ -15,7 +15,7 @@
 //
 // Interfaces, frozen by D74 and D93 (architecture §2.1, D33):
 //   exit codes 0 ok, 1 errors, 2 usage, 3 verifyFailed, 70 internal; NDJSON as in g4.e2e-fixtures.
-//   init's options are [dir], --name, --module-size and --json in phase 4, and --no-signatures from phase 6 (D74, D93);
+//   init takes [dir], --name, --module-size, --no-signatures, --no-lock and --json;
 //   init in a directory holding another file than the given ROM, .git and dot-files is E_DIR_NOT_EMPTY, exit 1.
 //   `rename <old> <new>` exits 1 when <old> is unknown, 0 for a listed default name (phase 6, D92, D93).
 import { copyFile, mkdir, readFile } from 'node:fs/promises';

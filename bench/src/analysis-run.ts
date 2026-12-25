@@ -118,7 +118,7 @@ export function analysisTuning(t: RunTuning): AnalysisTuning {
   return { ...DEFAULT_TUNING, disabled: [...t.disabled] };
 }
 
-/** The seedless discover run the bench scores (D24): no TOML, signature or evidence seeds. */
+/** The seedless discover run the bench scores (D24): no TOML or signature seeds. */
 export function discoverOptions(trail: AnalysisOptions['trail'] = 'off'): AnalysisOptions {
   return { mode: 'discover', seeds: [], overrides: [], trail };
 }

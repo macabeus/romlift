@@ -1,9 +1,9 @@
-// The in-memory project config (architecture §3.4, §6.5, D9, D22, D47): what `romlift.toml` (schema 1)
-// means once parsed, and a zod schema that validates such a value in memory. Phase 3 builds the config
-// in memory (core/workflow/config-from-discover.ts); phase 4 parses and serialises the TOML into the same
-// shape (parse.ts, serialize.ts, with their codes). Phase 6 adds the module key `data_start` (`dataStart`, the C data
-// range of a module, D76 g, D92, D93): syntax only here; whether it is legal for its module is the model's question
-// (p6-c-data-expected). Addresses are numbers here; the TOML spells them '0x' and eight upper-case hex digits.
+// The in-memory project config (architecture §3.4, §6.5, D9, D22, D47): what `romlift.toml` (schema 1) means once
+// parsed, and a zod schema that validates such a value in memory. parse.ts and serialize.ts turn the TOML into this
+// shape and back; core/workflow/config-from-discover.ts builds it from a discover run. The module keys `data_start`
+// (`dataStart`, the C data range of a module, D76 g, D92) and `source` (D109) are syntax only here; whether they are
+// legal for their module is the model's question (core/model/modules.ts). Addresses are numbers here; the TOML spells
+// them '0x' and eight upper-case hex digits.
 import { z } from 'zod';
 
 import { MODULE_NAME_RULE, SYMBOL_NAME_RULE, isModuleName, isSymbolName } from '../../foundation/asm/dialect.ts';
@@ -107,8 +107,8 @@ export function listedEntries(
 }
 
 // ---------------------------------------------------------------------------------------------------
-// The zod schema. Shapes only: cross-entry rules (module order and borders, duplicate names, override
-// validity) are the model's (core/model codes), and TOML spelling is the parser's (phase 4).
+// The zod schema. Shapes only: cross-entry rules (module order and borders, duplicate names, override validity) are the
+// model's (core/model codes), and TOML spelling is the parser's (keys.ts, parse.ts).
 
 const address = z.number().int().min(0).max(0xffff_ffff);
 const size = z.number().int().min(1).max(0xffff_ffff);

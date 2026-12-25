@@ -197,7 +197,7 @@ export interface AnalysisScoreInput extends ScoreContext {
   readonly diagnoses: readonly MissDiagnosis[];
   /** Whether a second run gave the same analysis digest. */
   readonly deterministic: boolean;
-  /** The PoC dump's scaffold verdict, while phase 3 has not replaced it. */
+  /** A scaffold verdict to put in the row; `bench run` gives none (its own raw link is added by run.ts). */
   readonly scaffold?: { readonly ok: boolean };
 }
 

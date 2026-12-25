@@ -263,7 +263,7 @@ function resolverFromIndex(
 ): SymbolResolver {
   const visible = (i: number): boolean => index.labels[i]?.scope === 'global' || index.moduleOf[i] === module;
   return {
-    // `from` does not matter in phase 3: every label visible in the module resolves the same anywhere in it.
+    // `from` does not matter: every label visible in the module resolves the same anywhere in it.
     labelFor(target: Addr, _from: Addr): string | undefined {
       for (let i = lowerBound(index.labels, target, (l) => l.addr); i < index.labels.length; i++) {
         const label = index.labels[i];

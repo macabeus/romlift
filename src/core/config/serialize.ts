@@ -1,17 +1,16 @@
 // The canonical romlift.toml (architecture §6.5, D22, D23): the layout `init` writes and the patch planner edits.
 //
-//   schema = 1, then [rom], [build], [signatures], one [[modules]] block per module in link order, [functions]
-//   and [symbols] with one line per entry in address order, and one [[overrides]] block per override in the
-//   config's order; one blank line between blocks, a final newline, no comment.
+//   schema = 1, then [rom], [build], [signatures], one [[modules]] block per module in link order, [functions],
+//   [entry_points] and [symbols] with one line per entry in address order, and one [[overrides]] block per override in
+//   the config's order; one blank line between blocks, a final newline, no comment.
 //
-// A [functions] entry is `0x08000470 = "Name"` when it is a Thumb entry with nothing else, else an inline table
-// with the keys in the fixed order name, mode (only `arm`), size, aliases (only when there are some), from; an
-// [entry_points] entry likewise (name, mode, size, aliases, from: D116), and a [symbols] entry (name, size, type, aliases,
-// from). [entry_points] is written between [functions] and [symbols], its header even when it is empty. A module writes name, start, kind,
-// then `data_start` only when set (phase 6, D92), `generated = false` only when false, and compiler, cflags, library
-// and version only when set. Address keys and address values
-// are `0x` and eight upper-case hex digits; sizes are upper-case hex without padding. parse.ts reads exactly this
-// back: serializeConfig(parseConfig(text).value) === text for every canonical text. Pure.
+// A [functions] or [entry_points] entry is `0x08000470 = "Name"` when it is a Thumb entry with nothing else, else an
+// inline table with the keys in the fixed order name, mode (only `arm`), size, aliases (only when there are some),
+// from; a [symbols] entry likewise (name, size, type, aliases, from). The [entry_points] header is written even when
+// the table is empty (D116). A module writes name, start, kind, then `data_start` only when set, `generated = false`
+// only when false, and source, compiler, cflags, library and version only when set. Address keys and address values are
+// `0x` and eight upper-case hex digits; sizes are upper-case hex without padding. parse.ts reads exactly this back:
+// serializeConfig(parseConfig(text).value) === text for every canonical text. Pure.
 import type { Addr } from '../../foundation/rom/span.ts';
 import { hex, hexAddr, hexSize } from '../../foundation/util/hex.ts';
 import { sortedEntries } from '../../foundation/util/sorted.ts';

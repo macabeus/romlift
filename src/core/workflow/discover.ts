@@ -1,8 +1,8 @@
-// The discover workflow (architecture §2.1, §3.3, D36): the analysis of a bare ROM, the run behind `init`,
-// `update` and `explain --rom`. The image is checked first; one that is not a GBA cartridge gets an empty
-// result carrying its E_ROM_NOT_GBA diagnostics, never a throw. A cartridge is analysed in discover mode
-// under the agbcc profile (or the one given) with the evidence-only seeds, of which phase 2 has none.
-// Pure: the shell reads the file and hashes it; this file only composes.
+// The discover workflow (architecture §2.1, §3.3, D36): the analysis of a bare ROM, the run behind `init` and `explain
+// --rom` (`update` runs the same options with the config's overrides, update.ts). The image is checked first; one that
+// is not a GBA cartridge gets an empty result carrying its E_ROM_NOT_GBA diagnostics, never a throw. A cartridge is
+// analysed in discover mode under the agbcc profile (or the one given) with no seed beside the ROM. Pure: the shell
+// reads the file and hashes it; this file only composes.
 import { RomliftInvariantError } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Rom } from '../../foundation/rom/rom.ts';
 import { checkRom } from '../../foundation/rom/rom.ts';
@@ -33,7 +33,7 @@ export function profileOrDefault(profile?: CompilerProfile): CompilerProfile {
   return found;
 }
 
-/** The analysis options of a discover run: no seeds (phase 2 has no evidence), no overrides. */
+/** The analysis options of a discover run: no seeds, no overrides. */
 export function discoverOptions(options: DiscoverOptions = {}): AnalysisOptions {
   return {
     mode: 'discover',

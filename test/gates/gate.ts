@@ -9,9 +9,6 @@
 //
 // Each recorded verdict is appended as one NDJSON line to $ROMLIFT_GATE_REPORT; `bench gates` parses
 // those lines, so their shape is frozen. The pure decisions are exported for test/unit/gates.
-//
-// The `historical` verdict (a PoC-parity gate frozen once its phase landed) was retired with g2.poc-parity, the one
-// gate that used it (D127).
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
@@ -583,14 +580,14 @@ async function lockIsStale(lock: string): Promise<boolean> {
 
 /**
  * The environment a gate runs `romlift init` in on each of many projects: ROMLIFT_CLI set, as a romlift checkout runs
- * it (README.md). Only its presence matters to init: its lock step then defers without asking the npm registry for a
- * romlift version that has never been published (W_LOCKFILE_DEFERRED either way, and the same files written), a
- * request that cost 0.6 s per init. test/unit/shell/toolchain/npm.test.ts covers the lock step itself; g4.cli-contract,
- * g4.e2e-real, g4.packed-e2e, g4.c-data-fails-loud and g6.rename still run init with npm asked.
+ * it (README.md). Only its presence matters to init: its lock step then writes no package-lock.json and runs no npm
+ * (W_LOCKFILE_DEFERRED), whose registry request cost 0.6 s per init. test/unit/shell/toolchain/npm.test.ts
+ * covers the lock step itself; g4.cli-contract, g4.e2e-real, g4.packed-e2e, g4.c-data-fails-loud and
+ * g6.rename still run init with npm asked.
  */
 export const CHECKOUT_CLI_ENV: Readonly<Record<string, string>> = { ROMLIFT_CLI: 'romlift' };
 
-/** What pret/agbcc's install.sh writes into a project's tools/agbcc, and all a project's build reads of it. */
+/** What agbcc's install.sh writes into a project's tools/agbcc, and all a project's build reads of it. */
 export const AGBCC_INSTALLED: readonly string[] = ['bin', 'include', 'lib'];
 
 /**

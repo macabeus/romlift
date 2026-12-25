@@ -1,10 +1,8 @@
-// The frozen inputs and plans of the phase-4 workflows (architecture §2.1, §3.4, §6.3 to §6.5, D17, D36, D74):
-// `init`, `generate` over a project and `update` each take in-memory inputs the shell read and return
-// a plan the shell applies (planWrites, saveConfig). Plain readonly data (D19); the functions live in
-// init.ts, generate.ts and update.ts. GenerateInputs and GenerateResult stay in generate.ts (phase 3).
-// Phase 6 adds, frozen by its lead (D93): the signature files `init` and `update` read, `init
-// --no-signatures`, the headers' real paths for the cpp-exact include resolution, and the CheckProposals contract that
-// screens proposals against the analysis and the config (architecture §7.3, §7.4).
+// The inputs and plans of the project workflows (architecture §2.1, §3.4, §6.3 to §6.5, D17, D36, D74, D93): `init`,
+// `generate` over a project and `update` each take in-memory inputs the shell read and return a plan the shell applies
+// (planWrites, saveConfig); and the CheckProposals contract that screens proposals against the analysis and the config
+// (architecture §7.3, §7.4). Plain readonly data (D19); the functions live in init.ts, generate.ts, update.ts and
+// proposals.ts. GenerateInputs and GenerateResult stay in generate.ts, rename's inputs and plan in rename.ts.
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Rom } from '../../foundation/rom/rom.ts';
 import type { AnalysisResult } from '../analysis/types.ts';
@@ -16,13 +14,17 @@ import type { AgbccPin, ScaffoldTemplates } from '../scaffold/vars.ts';
 import type { SignatureFile } from '../signatures/schema.ts';
 import type { GenerateResult } from './generate.ts';
 
-/** `init`'s options: `init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--json]` (D74, D93). */
+/**
+ * `init`'s options: `--name`, `--module-size` and `--no-signatures` (D74, D93). The command's other options are the
+ * CLI's alone: `--no-lock` skips the lock step that follows the plan (shell/toolchain/npm.ts), `--json` picks the
+ * output.
+ */
 export interface InitOptions {
   /** The build name ([build] name, `<name>.gba`, `<name>.sha1`); default from the cartridge header. */
   readonly name?: string;
   /** The size past which a `c` module closes at the next legal border; default DEFAULT_MODULE_SIZE (D20). */
   readonly moduleSize?: number;
-  /** false: `--no-signatures`, the signature layer is skipped (architecture §7.3); default true (phase 6). */
+  /** false: `--no-signatures`, the signature layer is skipped (architecture §7.3); default true. */
   readonly signatures?: boolean;
 }
 
@@ -86,8 +88,8 @@ export interface ProjectInputs {
   /** configText parsed (parseConfig). */
   readonly config: RomliftConfig;
   /**
-   * The SHA-1 of romlift.toml's bytes, which the shell hashed (fix round 6, D82): modules.mk records it, so `make` and
-   * setup.sh know a tree older than the TOML. Absent: modules.mk records none (a tree written outside a project).
+   * The SHA-1 of romlift.toml's bytes, which the shell hashed (D82 a): modules.mk records it, so `make` and setup.sh
+   * know a tree older than the TOML. Absent: modules.mk records none (a tree written outside a project).
    */
   readonly configSha1?: string;
   /** Every `src/<module>.c` path -> its text: the C the DecompState and the stub check read. */
@@ -99,18 +101,18 @@ export interface ProjectInputs {
    */
   readonly previousChunkFiles?: readonly string[];
   /**
-   * Every file under `include/` and every `.h` under `src/` -> its text (fix round 10, correctness-c2-1; `src/` since
-   * fix round 11, correctness-d0-2): the headers the C reconciliation follows to learn whether a file already gets
+   * Every file under `include/` and every `.h` under `src/` -> its text (D86 a, D87), and any other file an `#include`
+   * of theirs or of the C names: the headers the C reconciliation follows to learn whether a file already gets
    * INCLUDE_ASM from its own includes or those of its fragments. Absent: none is followed.
    */
   readonly headerTexts?: ReadonlyMap<string, string>;
   /**
    * A header's key (a key of headerTexts, its path through any symbolic link) or a C file's (a key of cTexts) -> the
-   * real path of its directory joined with its own name, relative to the project, or absolute outside it (phase 6, for
-   * the cpp-exact resolution of a quoted include from a followed header's real directory; roadmap "Carried from phase
-   * 4", D89 a, D90 a; core/reconcile/c-scan.ts IncludeRealPaths). The directory's, not the file's: cpp resolves a
-   * quoted include of a header that is itself a link to a file from the link's directory. Only where it differs from
-   * the key. Absent: every file is where its key says.
+   * real path of its directory joined with its own name, relative to the project, or absolute outside it (for the
+   * cpp-exact resolution of a quoted include from a followed header's real directory; D89 a, D90 a;
+   * core/reconcile/c-scan.ts IncludeRealPaths). The directory's, not the file's: cpp resolves a quoted include of a
+   * header that is itself a link to a file from the link's directory. Only where it differs from the key. Absent: every
+   * file is where its key says.
    */
   readonly headerRealPaths?: ReadonlyMap<string, string>;
   /** The analysis profile; default the discover profile (agbcc). */
@@ -126,7 +128,7 @@ export type GeneratePlan =
   | { readonly ok: true; readonly result: GenerateResult; readonly diagnostics: readonly Diagnostic[] }
   | { readonly ok: false; readonly diagnostics: readonly Diagnostic[] };
 
-/** What `update` reads: the project's ROM and its TOML, and from phase 6 the built signature files. */
+/** What `update` reads: the project's ROM and its TOML, and the built signature files. */
 export interface UpdateInputs {
   readonly rom: Rom;
   readonly configText: string;
@@ -169,5 +171,5 @@ export interface ProposalCheck {
   readonly conflicts: readonly Diagnostic[];
 }
 
-/** The screen every external proposal passes before `init` folds it or `update` patches it (p6-proposals). */
+/** The screen every signature proposal passes before `init` folds it or `update` patches it (proposals.ts). */
 export type CheckProposals = (proposals: readonly Proposal[], cx: CheckProposalsContext) => ProposalCheck;

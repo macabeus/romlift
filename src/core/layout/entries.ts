@@ -1,9 +1,10 @@
 // The listed entries of an analysis and where each one's extent ends (architecture §6.2, D62): the entries a
 // model's chunks start at (discover mode: every function, nested ones as labels; confirm mode: the TOML's
-// functions with their size and label), and the end of each extent (the TOML's size, the analysis' extent, a code
-// override, or the next chunk start). Part of the legal-border computation of borders.ts, which re-exports what
-// core/model uses. With them, the report of the overrides without runs_at something applied, which core/model's
-// W_OVERRIDE_IGNORED reads: those placeEntries gave an extent from, and those the analysis applied (appliedOverrides).
+// [functions] and [entry_points] with their sizes), and the end of each extent (the TOML's size, the analysis'
+// extent, a code override, or the next chunk start). Part of the legal-border computation of borders.ts, which
+// re-exports what core/model uses. With them, the report of the overrides without runs_at something applied, which
+// core/model's W_OVERRIDE_IGNORED reads: those placeEntries gave an extent from, and those the analysis applied
+// (appliedOverrides).
 import type { Addr } from '../../foundation/rom/span.ts';
 import { compareNumbers } from '../../foundation/util/sorted.ts';
 import { Claim } from '../analysis/types.ts';
@@ -18,7 +19,7 @@ export type ExtentSource = 'analysis' | 'toml-size' | 'override' | 'next-listed'
 /** A listed entry: a config function, or a function of the analysis. */
 export interface ListedEntry {
   readonly entry: Addr;
-  /** A label entry starts no chunk (FunctionConfig.label, or nested in discover mode). */
+  /** A label entry starts no chunk (an [entry_points] entry, or nested in discover mode). */
   readonly label: boolean;
   readonly size?: number;
 }

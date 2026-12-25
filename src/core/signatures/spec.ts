@@ -1,8 +1,8 @@
 // A signature spec (`signatures/specs/<library>.json`, committed; architecture §7.1, D31, D32, D40, D93): which
-// reference datasets and objects each version of a library is built from, and the display names a reviewer chose.
-// It holds no bytes, so it is committed and published; `npm run signatures -- build <spec>` turns it into a signature
-// file (schema.ts) by reading each reference's ELF, map and ROM. A reference names a bench dataset, never a sealed
-// one (g6.no-heldout-references). Frozen by the phase-6 lead (D93).
+// reference datasets and objects each version of a library is built from, and the display names a reviewer chose. It
+// holds no bytes, so it is committed; `npm run signatures -- build <spec>` turns it into a signature file (schema.ts)
+// by reading each reference's ELF, map and ROM. A reference names a bench dataset, never a sealed one
+// (g6.no-heldout-references), a synthetic fixture or a toolchain reference (D123).
 //
 // `parseSignatureSpec` validates with zod, like parseSignatureFile (D95 d), refuses unknown keys and never throws.
 import { z } from 'zod';
@@ -16,7 +16,10 @@ import { anyText, exactObject, listOf, nonEmptyText } from './zod-helpers.ts';
 
 /** One reference of a version: a dataset, the objects whose FUNC symbols become function members, and named tables. */
 export interface SignatureSpecReference {
-  /** A bench dataset name (bench/dataset/real/<dataset>.json). */
+  /**
+   * A dataset name: a bench dataset (bench/dataset/real/<dataset>.json, never a sealed one, D32), a synthetic fixture
+   * (bench/dataset/synthetic/<dataset>/) or a toolchain reference (bench/dataset/toolchain/<dataset>/, D123).
+   */
   readonly dataset: string;
   /** Object paths as the reference's map names them (`src/lib/m4a/m4a0.o`). */
   readonly objects: readonly string[];

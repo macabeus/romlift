@@ -1,10 +1,11 @@
 // Where the built signature files are (architecture §7.1, D40): `$ROMLIFT_SIGNATURES` when it names a directory, else
-// `<packageRoot>/signatures/`, whose `<library>.json` files `npm run signatures -- build` writes (gitignored; the committed
-// specs live in its `specs/` subdirectory, which is not read). Every `*.json` regular file of the directory is read and
-// validated with parseSignatureFile; one that cannot be read, is not of schema 3 or repeats a library already read is
-// skipped with W_SIGNATURE_FILE_SKIPPED, so a bad local file never stops `init`. No directory, or none holding a file,
-// gives no file and no diagnostic: the caller decides, with signaturesAbsent (W_SIGNATURES_ABSENT;
-// and `init` proceed without signatures).
+// `<packageRoot>/signatures/`, whose `<library>.json` files `npm run signatures -- build` writes in a checkout
+// (gitignored, and not in the npm package; the specs live in its `specs/` subdirectory, which is not read). Every
+// `*.json` regular file of the directory is read and validated with parseSignatureFile; one that cannot be read, is not
+// of schema 3 or repeats a library already read is skipped with W_SIGNATURE_FILE_SKIPPED, so a bad local file never
+// stops a command. For no directory, or none holding a file, locateSignatures gives no file and no diagnostic;
+// loadSignatureFiles, which the commands call, then adds W_SIGNATURES_ABSENT (signaturesAbsent) and the command
+// proceeds without signatures.
 import { join, resolve } from 'node:path';
 
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';

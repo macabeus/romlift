@@ -1,7 +1,7 @@
-// Rename (architecture §2.1, §6.6, roadmap 6.E, D92; phase 5's 5.A, moved into phase 6): the pure plan of `romlift
-// rename <old> <new>` (planRename: a one-line TOML patch and identifier-token edits as reconciled entries), its
-// halves (planRenamePatch, renameIdentifiers), the write policy of a run that only edits (planEdits) and the checks
-// the shell asks. Owned by p6-rename (D93).
+// Rename (architecture §2.1, §6.6, roadmap 6.E, D92): the pure plan of `romlift rename <old> <new>` (planRename: a
+// one-line TOML patch, and the edits of the C texts and of the modules' hand-written sources as reconciled entries),
+// its halves (planRenamePatch, renameIdentifiers), the write policy of a run that only edits (planEdits) and the checks
+// the shell asks.
 export type { RenameEdit, RenameInputs, RenamePlan } from '../core/workflow/rename.ts';
 export {
   isRenameTarget,

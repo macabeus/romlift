@@ -135,7 +135,7 @@ function stringField(json: Readonly<Record<string, unknown>>, key: string): stri
   return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
-/** A dataset name resolved to its files: a bench dataset, else a synthetic fixture; a sealed dataset is refused. */
+/** A dataset name as a bench dataset, a synthetic fixture or a toolchain reference; a sealed one is refused. */
 async function resolveReference(repo: string, benchRoot: string, dataset: string): Promise<IoResult<ResolvedReference>> {
   if (!DATASET_NAME.test(dataset)) return { ok: false, diagnostic: diagnostic(ShellCodes, 'E_SIGNATURE_DATASET_UNKNOWN', `'${dataset}' is no dataset name`) };
   const file = join(repo, 'bench', 'dataset', 'real', `${dataset}.json`);

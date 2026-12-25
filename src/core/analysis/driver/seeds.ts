@@ -1,5 +1,5 @@
-// The seeds a run starts from (architecture §4.2, D12, D59 r): they come from the project's TOML or from
-// evidence, never from the ROM, so the driver checks their shape before round 0. A seed whose entry is not
+// The seeds a run starts from (architecture §4.2, D12, D59 r): they come from the project's TOML,
+// never from the ROM, so the driver checks their shape before round 0. A seed whose entry is not
 // a safe integer, whose mode is neither 'thumb' nor 'arm', or whose size is not a positive integer that
 // fits the ROM from its entry is left out with W_SEED_MALFORMED; it would otherwise make a walk or an
 // extent of nothing (an entry of NaN, a negative or a 64 MiB size). An entry outside the ROM, odd, or

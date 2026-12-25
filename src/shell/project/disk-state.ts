@@ -40,9 +40,9 @@ async function readOptionalText(dir: string, path: string): Promise<IoResult<str
 }
 
 /**
- * What is at a project path: a file with the sha1 of its bytes, or absent when nothing is there (ENOENT, or ENOTDIR: a
- * file where a directory of its path should be). A directory is an E_IO_READ. The one read-and-hash rule of the disk snapshot and of
- * apply-writes' check right before an edit (fix round 7, architecture-b2-11).
+ * What is at a project path: a file with the sha1 of its bytes, or absent when nothing is there (isAbsentError: ENOENT,
+ * ENOTDIR, a file where a directory of its path should be, or ELOOP, a link loop). A directory is an E_IO_READ. The one
+ * read-and-hash rule of the disk snapshot and of apply-writes' check right before an edit (architecture-b2-11).
  */
 export async function digestOf(dir: string, path: string): Promise<IoResult<DiskFileState>> {
   const file = onDisk(dir, path);

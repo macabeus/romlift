@@ -3,7 +3,7 @@
 // (`npm run bench -- large-rom` spawns this file and never imports it). It builds the deterministic 32 MiB synthetic
 // image (large-rom-image.ts), or reads the ROM `--rom` names (the tuning ROMs are measured that way, D68 b), writes it
 // into a temporary directory, and runs each workflow in a child process of its own, under the heap cap the `romlift`
-// bin passes (`--max-old-space-size=1024`, src/cli/main.ts's first line, D72), so each peak resident set is that
+// bin's launcher passes (`--max-old-space-size=1024`, src/shell/launcher.ts, D72), so each peak resident set is that
 // workflow's alone, measured as a user's run would be:
 //   init       the discover analysis, configFromDiscover, generate, planWrites and applyWrites into an empty
 //              directory; it also writes the config it built, which the next child reads;
@@ -13,10 +13,11 @@
 // {command, exitCode, maxRssKiB, maxOldSpaceSizeMiB, peakLiveHeapMiB, files, detail, treeDigest?}: maxRssKiB is
 // process.resourceUsage().maxRSS at its end, maxOldSpaceSizeMiB the heap cap its own command line gave Node (null
 // without one), peakLiveHeapMiB the largest heap V8 found live after a full mark-compact (node:v8 GCProfiler; null
-// when none ran), which is what runs into the cap, the tree digest the sha256 over path NUL text NUL of every entry in stream order (written trees only), and
-// its exit code that of `romlift generate` (0 written, 3 a failed check, 1 an error). The parent prints, last,
+// when none ran), which is what runs into the cap, the tree digest the sha256 over path NUL text NUL of every entry in
+// stream order (written trees only), and its exit code that of `romlift generate` (0 written, 3 a failed check, 1 an
+// error). The parent prints, last,
 //   {schema: 'romlift/bench-large-rom@1', romBytes, sha1, runs: [{command, exitCode, maxRssMiB, maxOldSpaceSizeMiB,
-//    treeDigest?}]}
+//    peakLiveHeapMiB, treeDigest?}]}
 // and exits 0 when both children reported, whatever they measured: the gate judges exit 0, the cap and maxRssMiB
 // against LARGE_ROM_MAX_RSS_MIB. With --bin it runs the `romlift` bin's own commands instead (large-rom-bin.ts).
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -38,17 +39,14 @@ import { type ProcessResult, runProcess } from './process.ts';
 export const LARGE_ROM_SCHEMA = 'romlift/bench-large-rom@1';
 /**
  * g3.large-rom's limit, for the human output only; the gate judges (test/gates/g3.large-rom.test.ts holds the same
- * number). Set again by the owner's answer to Q7 (D72 b) from the runs of the synthetic ROM recorded under the 1,024
- * MiB heap cap: sixteen runs (eight each of init and generate), their largest peak 1,210.1 MiB (generate), plus a 25%
- * margin, rounded up to a multiple of 64 MiB: 1,536 MiB (phase-3.md, "Measured numbers", the owner's answer to Q7).
- * It replaces the 1,088 MiB D69 b set under the 384 MiB cap.
+ * number). Set by the owner (D72 b) from the runs of the synthetic ROM recorded under the 1,024 MiB heap cap: the
+ * largest peak, 1,210.1 MiB (generate), plus a 25% margin, rounded up to a multiple of 64 MiB.
  */
 export const LARGE_ROM_MAX_RSS_MIB = 1536;
 /**
- * The heap cap, in MiB of V8's old space, that the `romlift` bin passes to Node (`#!/usr/bin/env -S node
- * --max-old-space-size=1024`, the first line of src/cli/main.ts) and every child of this script runs under (D68 b;
- * 1,024 MiB by the owner's answer to Q7, "Raise cap to 1,024 MiB", which replaces Q6's 384, D72; Q6's replaced Q2's
- * 256, D69).
+ * The heap cap, in MiB of V8's old space, that every child of this script runs under (D68 b, D72): the one the
+ * `romlift` bin's launcher passes to its child Node by default (src/shell/launcher.ts DEFAULT_HEAP_CAP_MIB, which
+ * ROMLIFT_MAX_OLD_SPACE_MIB replaces; src/cli/main.ts's first line holds the same number).
  */
 export const LARGE_ROM_MAX_OLD_SPACE_MIB = 1024;
 export const LARGE_ROM_COMMANDS = ['init', 'generate'] as const;

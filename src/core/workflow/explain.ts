@@ -5,17 +5,17 @@
 // it, which keeps exactly what a run filtered to it would. Only when a covering extent reaches outside
 // the window is the analysis run a second time, filtered to explainFilter. explainAnalysis composes the
 // claim, the owner, the events and the metadata of every rule they name. The report is composed by layer
-// (D35): the analysis part (phase 2); the item and chunk (phase 3), from the model configFromDiscover and
-// buildModel make of that same discover result (a trail changes no result, so no further analysis runs);
-// the name of the function that holds the address and where that name comes from (phase 4: the TOML, with its
-// `from` key, or the default spelling the analysis gives); and the signature behind the address (phase 6): on a bare
-// ROM, when signature files are given, the settled placement that holds it (the matcher over that same discover
-// result through signature-layer.ts signaturesOver, whose analysis-error policy it shares), with its sig.* rule.
-// Inside a project (phase 4) explainProject runs the analysis `generate` runs instead: the confirm run over the project's config, with the same trail window, and the
-// model buildModel makes of it under that config, so it explains what `generate` emitted; its signature part is read
-// from the TOML's `from` key of the function or symbol holding the address (`sig:<library>@<version>`), never by
-// re-running the matcher (D35); another ROM than the config's is refused (E_ROM_SHA1_MISMATCH). An image that is not
-// a cartridge is not modelled, so its report has no item, chunk, name or signature. Pure.
+// (D35): the analysis part; the item and chunk, from the model configFromDiscover and buildModel make of that same
+// discover result (a trail changes no result, so no further analysis runs); the name of the function that holds the
+// address and where that name comes from (the TOML, with its `from` key, or the default spelling the analysis gives);
+// and the signature behind the address: on a bare ROM, when signature files are given, the settled placement that holds
+// it (the matcher over that same discover result through signature-layer.ts signaturesOver, whose analysis-error policy
+// it shares), with its sig.* rule. Inside a project explainProject runs the analysis `generate` runs instead: the
+// confirm run over the project's config, with the same trail window, and the model buildModel makes of it under that
+// config, so it explains what `generate` emitted; its signature part is read from the TOML's `from` key of the function
+// or symbol holding the address (`sig:<library>@<version>`), never by re-running the matcher (D35); another ROM than
+// the config's is refused (E_ROM_SHA1_MISMATCH). An image that is not a cartridge is not modelled, so its report has no
+// item, chunk, name or signature. Pure.
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { checkRom } from '../../foundation/rom/rom.ts';
 import type { Rom } from '../../foundation/rom/rom.ts';
@@ -84,7 +84,7 @@ export type ExplainReport = AnalysisExplanation & {
   readonly chunk?: ExplainChunk;
   /** The name of the innermost model function whose extent holds the address; absent when none does. */
   readonly name?: ExplainName;
-  /** The signature that named that function; absent when no signature did (p6-proposals fills it). */
+  /** The signature that named that function; absent when no signature did. */
   readonly signature?: ExplainSignature;
 };
 

@@ -2,8 +2,8 @@
 // §8.4 "Signatures", §8.5, D24, D25, D31, D32, D37, roadmap 6.B). The bench always scores a seedless discover run and
 // judges the signatures afterwards, on that same run (D24): the locally built signature files (signatures/*.json,
 // gitignored, D40; refused with the build loop named when there are none) are matched on the ROM, settled and turned
-// into proposals by romlift's own composition (signaturesOver, the one the signature layer
-// use; architecture-4), through romlift's entry points (D37), then judged against the reference ELF:
+// into proposals by romlift's own composition (signaturesOver, which the signature layer and `explain` use too;
+// architecture-4), through romlift's entry points (D37), then judged against the reference ELF:
 //
 // - a function placement is `atElfFunc` (an ELF FUNC starts there), `atUntyped` (the dataset lists the address as
 //   `untyped`) or `wrong`;

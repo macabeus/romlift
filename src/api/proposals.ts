@@ -1,8 +1,7 @@
-// The proposal screen and the signature layer of init and update (architecture §7.3, §7.4, roadmap 6.D),
-// exported from `romlift` by its owner, p6-proposals (D93): checkProposals (the CheckProposals of
-// core/workflow/types.ts, whose types api/signatures-types.ts exports; core/workflow/proposals.ts), the signature layer
-// (signatureLayer, signaturesOver, foldSignatures and the helpers init and update share;
-// core/workflow/signature-layer.ts, D95 b), core/layout's module planning; the explain signature part's readers.
+// The proposal screen and the signature layer of `init`, `update` and `explain --rom` (architecture §7.3, §7.4,
+// roadmap 6.D, D93, D95 b), exported from `romlift`: checkProposals (core/workflow/proposals.ts; its types are in
+// api/signatures-types.ts), the signature layer (core/workflow/signature-layer.ts), core/layout's planning of library
+// modules and runs_at borders, and the readers of explain's signature part.
 export { checkProposals, proposalAddr } from '../core/workflow/proposals.ts';
 export {
   droppedRegionNotes,

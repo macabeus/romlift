@@ -1,4 +1,4 @@
-// The raw printer's PoC parity (roadmap 3.B gate, architecture §5 "Raw printer"): `--printer raw` keeps the
+// The raw printer's PoC parity (roadmap 3.B gate, architecture §5 "Raw printer"): the 'raw' printer keeps the
 // proof of concept's all-data emission, so on every committed fixture romlift's printRawRange, fed the PoC's
 // own chunk spans, inner labels and word kinds (a byte is part of a word when the PoC claimed it as a pool word
 // or a table entry, claim kinds 2 and 3), prints exactly the body lines the PoC's rawLines printed into its

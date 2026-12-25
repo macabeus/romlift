@@ -15,9 +15,11 @@ from our own assembly and C with binutils and agbcc (the `tools/agbcc` submodule
 | `common/macros.inc` | `thumb_func_start`, `non_word_aligned_thumb_func_start`, `arm_func_start`, `func_end`, as romlift's dialect spells them |
 | `<name>/build.mk` | `NAME`, `SRCS` (link order) and the toolchain record (`AGBCC_COMMIT`, `AS_VERSION`); `OLD_AGBCC_SRCS` (the C sources old_agbcc compiles) and `CFLAGS_<stem>` (a source's own flags) where a fixture needs them; its comment names the phenomenon and the rule the fixture makes decisive |
 | `<name>/*.s`, `<name>/*.c` | The sources; C is compiled by agbcc (or old_agbcc, `OLD_AGBCC_SRCS`) `-O2 -mthumb-interwork -fhex-asm` without a preprocessor, so it holds no comments |
-| `<name>/expect.json` | `{negative?, entries: [{addr, mode, extent?}], codeEnd?}`, frozen by `test/helpers/fixtures.ts` (`readExpect`, judged by `expectProblems` in `test/unit/fixtures/analysis.test.ts`; `g2.synthetic-analysis` until D127); the phase-4 fixtures add the keys the g4 gates read: `init: {args}` (`romlift init`'s extra arguments), `illegalBorder: {module, start}` (composite) and `compilers: {<module>: {compiler, cflags}}` (multi-compiler) |
+| `<name>/expect.json` | `{negative?, entries: [{addr, mode, extent?}], codeEnd?}`, frozen by `test/helpers/fixtures.ts` (`readExpect`, judged by `expectProblems` in `test/unit/fixtures/analysis.test.ts`; `g2.synthetic-analysis` until D127); some fixtures add keys the g4 and g6 gates read: `init: {args}` (`romlift init`'s extra arguments), `illegalBorder: {module, start}` (composite), `compilers: {<module>: {compiler, cflags}}` (multi-compiler) and `ramCopy: {start, size, runAt, mode?}` (code-copied-to-ram) |
+| `c-data/expect-ranges.json` | The data range `g6.c-data-ranges` writes and the array it expects there |
+| `library/spec.json`, `signatures.golden.json` | The signature spec over `library` and `library-ref2`, and the file the signature builder gives from it |
 | `<name>/overlay/src/<module>.c` | The decompiled C a gate copies over the project `init` made (multi-compiler: every C module; c-data: the module with its `const` array); read by the host C preprocessor and agbcc in the project, never by the fixture's own build |
-| `<name>/build/<name>.gba`, `.elf` | The committed build |
+| `<name>/build/<name>.gba`, `.elf` | The committed build; also `<name>.map` for a `build.mk` with `MAP := yes` (the library fixtures) |
 
 `common/` has no `build/common.gba`, so no fixture lister takes it for a fixture.
 
@@ -73,7 +75,7 @@ entry, an extent or the code end of that fixture moves, and its `expect.json` fa
 | `bx-lr-stub-chain` | positive | unreferenced `bx lr` stubs tiling after a function, which pass the tiny-candidate veto | `gap.forward-chain` |
 | `arm-pools-in-front` | positive | unreferenced ARM routine whose literals precede it | `gap.arm-scan` |
 | `bx-pc-veneer` | positive | Thumb `bx pc; nop` into a two-instruction ARM body | `walk.bx-pc-veneer`, `seed.veneer` |
-| `code-copied-to-ram` | positive | an ARM routine linked at 0x03000000, loaded after the ROM code; code end before it | (code end) |
+| `code-copied-to-ram` | positive | an ARM routine linked at 0x03000000, loaded after the ROM code; code end before it | (code end); its `ramCopy` range is the hand-written `runs_at` override of `g6.ram-code-mapped` and `g6.expected-bytes` |
 | `swi-reset` | positive | `swi 0` followed by the pool | `walk.swi-before-noncode` |
 | `shared-tail` | positive | `b` into another function's epilogue | `walk.branch-into-function` |
 | `data-table-between-functions` | positive | halfword tables between functions, each followed by a function found another way | `seed.pool-pointer`, `accept.prologue-and-loaded`, `gap.end-anchor`, `gap.backward-prologue-chain` |
@@ -116,15 +118,17 @@ entry, an extent or the code end of that fixture moves, and its `expect.json` fa
 | `false-stub-2byte` | negative | a lone `b` fragment after a jump table's cases | `accept.tiny-anchored-at-start` (its not-a-branch condition), `walk.table-by-register` |
 | `composite` | composite | five agbcc C sources around hand-written assembly (a shared tail, a 2-mod-4 entry, an ARM interrupt handler), cross-module calls and callback pool words, a jump table and a `.rodata` data tail; `--module-size 0x200` gives three C modules, one assembly-only and a data module, and `illegalBorder` moves `main_2` onto the shared tail | none of the analysis: `g4.e2e-fixtures` (init to the SHA-1, E_MODULE_BORDER), `g4.toml-mutations` |
 | `multi-compiler` | multi-compiler | `main.c` by agbcc, `old.c` by old_agbcc with `-mno-thumb-interwork` (leaves return `bx lr`, not `pop {r1}; bx r1`; the non-leaf `pop {pc}`); `--module-size 0x80` makes each source its own C module (`main`, `main_2`), and `overlay/src` holds both decompiled | none of the analysis: `g4.multi-compiler` |
-| `c-data` | C data | one C module reading a `const` table linked after the code; `overlay/src/main.c` decompiles it with the table as a C array | none of the analysis: `g4.c-data-fails-loud` (the ldscript's ASSERT) |
+| `c-data` | C data | one C module reading a `const` table linked after the code; `overlay/src/main.c` decompiles it with the table as a C array | none of the analysis: `g4.c-data-fails-loud` (the ldscript's ASSERT, without a data range), `g6.c-data-ranges` (with one, the build matches) |
+| `library`, `library-ref2` | library | two references that link `libfix`, a small self-authored library, each with members the other lacks | none of the analysis: the signature builder (`g6.signatures-rebuild`); each `build.mk` names the placement rule of every member |
+| `library-game` | library | a game that links `libfix` among other neighbours, two of its functions having the bytes of a member | none of the analysis: the placement rules (`sig.*`) and their explain goldens (`g6.explain-coverage`) |
 
 `seed.rom-entry`, `seed.call` and `walk.pc-load-is-pool` move outcomes in every fixture,
 `claim.adjacent-pools` in most.
 
 **Exempt** (D57): `bl.noreturn-before-noncode`, `region.startup`, `region.padding`,
-`region.data-after-code`, `seed.listed`, `seed.override`, `seed.evidence-hint` and
-`valid.in-rom-unclaimed` move no entry, extent or code end of a seedless discover run on any ROM; D57
-says why for each, and the coverage test asserts that disabling them moves no fixture outcome.
+`region.data-after-code`, `seed.listed`, `seed.override` and `valid.in-rom-unclaimed` move no entry, extent or
+code end of a seedless discover run on any ROM; D57 says why for each, and the coverage test asserts that
+disabling them moves no fixture outcome.
 
 **Cited by the trail.** `g2.rule-coverage` also requires a decision event of the trail (accept, reject,
 verdict, claim, absorb) to name each covered rule, and every one is named: an acceptance rule by the

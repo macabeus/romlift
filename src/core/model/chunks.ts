@@ -59,7 +59,7 @@ export interface ChunkInputs {
   readonly modules: readonly Module[];
   /** The listed entries that start chunks (not labels), sorted by entry. */
   readonly entries: readonly PlacedEntry[];
-  /** The config's functions: the name and mode of each entry. */
+  /** The config's [functions] and [entry_points]: the name and mode of each entry. */
   readonly functions: ReadonlyMap<Addr, FunctionConfig>;
   readonly headerEnd: Addr;
   /** The end of the startup region; headerEnd when there is none. */

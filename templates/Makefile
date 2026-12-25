@@ -49,8 +49,8 @@ all: compare
 # installs), or $(ROMLIFT_CLI) when it is set (another romlift, such as a source checkout, as setup.sh runs it).
 ROMLIFT_RUN := $(if $(ROMLIFT_CLI),$(ROMLIFT_CLI),npx romlift)
 
-# OBJS (every object in link order), C_OBJS (the C objects), EXPECTED_OBJS (their objdiff targets) and, per C object,
-# CC1 and CFLAGS.
+# OBJS (every object in link order), C_OBJS (the C objects), EXPECTED_OBJS (each generated module's objdiff target) and,
+# per C object, CC1 and CFLAGS; also the rules of hand-written asm modules and of `make debug`.
 ifneq ($(wildcard modules.mk),)
 include modules.mk
 else ifeq ($(filter clean,$(MAKECMDGOALS)),)

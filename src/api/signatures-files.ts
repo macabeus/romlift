@@ -1,6 +1,6 @@
-// The signature builder's file-backed part (architecture §7.1, §7.2, roadmap 6.A), exported from `romlift/node` by its
-// owner, p6-signatures-build (D93): buildSignatures (a spec and its reference datasets to a signature file),
-// writeSignatureFile, readSignatureSpec, and locateSignatures with readSignatureFile (the built files `init` reads).
+// The signature builder's file-backed part (architecture §7.1, §7.2, roadmap 6.A, D93), exported from `romlift/node`:
+// buildSignatures (a spec and its reference datasets to a signature file), writeSignatureFile, readSignatureSpec, and
+// locateSignatures with readSignatureFile (the built files `init`, `update` and `explain --rom` read).
 export {
   buildSignatures,
   readSignatureSpec,

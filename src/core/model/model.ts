@@ -238,8 +238,8 @@ function ignoredOverrides(
 }
 
 /**
- * Why a code override without runs_at changes nothing, the one reason that applies (phase-6 fix round 6,
- * correctness-o1-2): [functions] lists its start, so the override is redundant; a confirm run only reported its seed as
+ * Why a code override without runs_at changes nothing, the one reason that applies (correctness-o1-2): [functions] or
+ * [entry_points] lists its start, so the override is redundant; a confirm run only reported its seed as
  * unlisted (W_UNLISTED_FUNCTION, D104 d), so listing the start is the fix, after which the override is redundant; another
  * rule already started a function there; or its seed added no function and it gave no listed entry its extent.
  */

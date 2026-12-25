@@ -1,11 +1,10 @@
-// Emission on the six tuning ROMs (architecture §6.4, §13 g3.raw-link, g3.link;
-// D60, D62 h). Per ROM: the seedless discover analysis under profileById('agbcc'), the config
-// configFromDiscover builds from it and buildModel; then verifyModel (tiling, re-encode, module size), the
-// text-layout and paths pass over the stream of each printer, and linkCheck of each printer's tree written to
-// a temporary directory. The raw tree must reproduce the ROM's SHA-1 on all six (g3.raw-link); the readable
-// tree is required to on every ROM too, the target of g3.link (whose floor is three of six), so a ROM that
-// stops linking readably fails here and is looked at, never excluded. Each ROM's numbers are printed as a
-// diagnostic: the checks, both SHA-1 verdicts, the item and raw-insn counts and the times.
+// Emission on the six tuning ROMs (architecture §6.4, §13 g3.raw-link, g3.link; D60, D62 h, D127).
+// Per ROM: the seedless discover analysis under profileById('agbcc'), the config configFromDiscover
+// builds from it and buildModel; then verifyModel (tiling, re-encode, module size), the text-layout and paths pass
+// over the stream of each printer, and linkCheck of each printer's tree written to a temporary directory. Both trees
+// must reproduce the ROM's SHA-1 on all six, as g3.raw-link and g3.link require, so a ROM that stops linking
+// readably fails here and is looked at, never excluded. Each ROM's numbers are printed as a diagnostic: the checks,
+// both SHA-1 verdicts, the item and raw-insn counts and the times.
 //
 // A missing ROM or missing binutils makes the ROM's test `unavailable`, or fails it when
 // ROMLIFT_REQUIRE_LOCAL=1. test/local imports romlift only through its entry points (architecture §2).

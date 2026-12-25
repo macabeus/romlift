@@ -1,8 +1,7 @@
 // Load and run addresses (architecture §3.3, §6.7, D46, D91). A byte's load address is where it sits in the ROM;
 // its run address is where the CPU executes it. They differ only inside an [[overrides]] range with `runs_at`, which
-// a person writes by hand (the trace that would have proposed one was dropped by the owner, D91): the range's load
-// span runs from its `runsAt`. Without such an override the map is the identity, the path every result, golden and
-// bench row of phases 2 to 4 was measured on.
+// a person writes by hand (nothing proposes one, D91): the range's load span runs from its `runsAt`. Without such an
+// override the map is the identity.
 //
 // The map holds sorted, disjoint ranges. A range that overlaps an earlier one (by load start) in load or in run
 // space is left out of the map, so toRun and toLoad stay functions; whether such a config is legal is not the

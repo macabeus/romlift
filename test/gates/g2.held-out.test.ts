@@ -15,7 +15,7 @@
 // in the gate's note every time it applies, with its grounds, and it never covers a per-ROM threshold or the
 // count of passing ROMs (at least two).
 //
-// Expected output, for the phase-2 lead to align (architecture §8.5):
+// Expected output (architecture §8.5):
 //   npm run bench -- run --only <sealed dataset> --json   exit 0; the last stdout line is romlift/bench-run@1
 //   whose `sealed[]` holds one entry of counts for that dataset:
 //     {name, entries, elfFunctions, tp, glued, gluedWhere: {insideExtent, outsideExtents, pastCodeEnd},

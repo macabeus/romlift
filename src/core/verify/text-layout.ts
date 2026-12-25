@@ -9,18 +9,17 @@
 //   start, in the state the previous chunk of its module leaves (Thumb before a module's first chunk: the
 //   module file's preamble), at its run address inside a runs_at range, so local labels take the addresses
 //   ld gives them. It is read as `as` reads it, inside its module file, after that file's include of the
-//   macro file: a chunk file that includes the macro file again redefines every macro, which `as` refuses.
-//   Names it does not define resolve to the model: a label of its module, else a global label (resolver.ts
-//   symbolValueOf: a Thumb function is T, and a data value links to (S + A) | T, foundation/asm/relocation.ts), else a [symbols] entry outside the ROM (what
-//   symbols.ld defines), else a runs_at module's `__load_<module>` (the ldscript's, its load start); only a label a
-//   printer can place counts, one at an item's start or inside a data item
-//   (chunk.ts places no other), so a name the tree never defines is an undefined symbol here as for `as`. A
-//   [symbols] entry inside the ROM is defined only by its label, so one no printer can place resolves to nothing. A PC-relative load or
-//   `adr` may name only a label of its own module, the object `as` assembles it into (D63). A label in a C data range
-//   (§6.6, phase 6) is defined by that C module's object, as its `.rodata` (core/model/c-data-assert.ts cDataStandIn
-//   stands in for it in the assemble and link checks), so it resolves like a label of that module; no generated file
-//   emits the range's bytes, so there is nothing of it to lay out.
-//   `.incbin "baserom.gba"` reads the ROM.
+//   macro file: a chunk file that includes the macro file again redefines every macro, which `as` refuses. Names it
+//   does not define resolve to the model: a label of its module, else a global label (resolver.ts symbolValueOf: a
+//   Thumb function is T, and a data value links to (S + A) | T, foundation/asm/relocation.ts), else a [symbols] entry
+//   outside the ROM (what symbols.ld defines), else a runs_at module's `__load_<module>` (the ldscript's, its load
+//   start); only a label a printer can place counts, one at an item's start or inside a data item (chunk.ts places no
+//   other), so a name the tree never defines is an undefined symbol here as for `as`. A [symbols] entry inside the ROM
+//   is defined only by its label, so one no printer can place resolves to nothing. A PC-relative load or `adr` may name
+//   only a label of its own module, the object `as` assembles it into (D63). A label in a C data range (§6.6) is
+//   defined by that C module's object, as its `.rodata` (core/model/c-data-assert.ts cDataStandIn stands in for it in
+//   the assemble and link checks), so it resolves like a label of that module; no generated file emits the range's
+//   bytes, so there is nothing of it to lay out. `.incbin "baserom.gba"` reads the ROM.
 // - A module's source (asm/rom_header.s, asm/crt0.s, asm/<module>.s, data/<module>.s; paths.ts
 //   moduleSource) is laid out from the module's start in ARM state (GNU as starts every file in ARM state).
 //   Each `.include` of one of the module's chunk files stands for that chunk's ROM bytes; the includes must
@@ -44,9 +43,9 @@
 //   a runs_at unit at its run address loaded at its load address with its __load_ symbol; each symbol outside
 //   the ROM defined once with the model's value, and nothing else.
 //
-// Every failure is E_SELF_CHECK_TEXT with the file (`path`), the line (in the message) and the load
-// address (`addr`) of the first difference. Scaffold entries other than the c-stub writer's, reconciled entries
-// and entries of writers this check does not read (modules.mk) are not this check's.
+// Every failure is E_SELF_CHECK_TEXT with the file (`path`), the line (in the message) and the load address (`addr`) of
+// the first difference. Scaffold entries other than the c-stub writer's, reconciled entries and entries of writers this
+// check does not read (modules.mk, objdiff.json) are not this check's.
 import { DIALECT } from '../../foundation/asm/dialect.ts';
 import { layoutMemo, layoutStatements } from '../../foundation/asm/layout.ts';
 import type { Layout, LayoutInput, LayoutMemo } from '../../foundation/asm/layout.ts';
@@ -753,8 +752,9 @@ export function textLayoutResult(diagnostics: readonly Diagnostic[], files: numb
 }
 
 /**
- * The text-layout and paths checks of a whole stream, in one pass that keeps only the paths: each entry checked on
- * each entry, then every path the model needs that the stream lacked (E_SELF_CHECK_TEXT), then checkPaths.
+ * The text-layout and paths checks of a whole stream, in one pass that keeps only the paths: each entry checked on its
+ * own, then every path the model needs that the stream lacked (E_SELF_CHECK_TEXT), then the alignment of each unit,
+ * then checkPaths.
  */
 export function checkEntries(rom: Rom, model: Model, entries: Iterable<FileEntry>): VerifyReport {
   const diagnostics: Diagnostic[] = [];

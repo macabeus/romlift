@@ -1,11 +1,13 @@
 // romlift.toml (schema 1) to the in-memory config (architecture §3.4, §6.5, D22): the address-key checks of keys.ts,
 // then smol-toml, then the TOML spelling to the in-memory shape (snake_case `runs_at` is `runsAt`, `data_start`
-// `dataStart`; a function or
-// symbol written as a bare string is its name; `mode` defaults to thumb, `aliases` to none, `generated` to true),
-// then the zod schema (schema.ts). Codes: E_TOML_KEY_SPELLING and E_DUPLICATE_ADDRESS (keys.ts), E_TOML_PARSE
-// (smol-toml refused the text), E_TOML_SCHEMA (TOML, but not schema 1), E_UNKNOWN_COMPILER (`[build] compiler` or a
-// module's `compiler` names no build compiler), each with its line where the outline knows it. A `[functions.0x…]` table restructured by hand is valid TOML and parses to the same entry. Whether module
-// starts are legal borders is the model's question (E_MODULE_BORDER), not the parser's. Pure; never throws.
+// `dataStart`, `entry_points` `entryPoints`; a function, entry point or symbol written as a bare string is its name;
+// `mode` defaults to thumb, `aliases` to none, `generated` to true), then the zod schema (schema.ts), then the checks
+// across entries. Codes: E_TOML_KEY_SPELLING, E_DUPLICATE_ADDRESS and E_FUNCTION_MISALIGNED (keys.ts; here
+// E_DUPLICATE_ADDRESS for an address in both [functions] and [entry_points], D116), E_TOML_PARSE (smol-toml refused the
+// text), E_TOML_SCHEMA (TOML, but not schema 1), E_UNKNOWN_COMPILER (`[build] compiler` or a module's `compiler` names
+// no build compiler), each with its line where the outline knows it. A `[functions.0x…]` table restructured by hand is
+// valid TOML and parses to the same entry. Whether module starts are legal borders is the model's question
+// (E_MODULE_BORDER), not the parser's. Pure; never throws.
 import { TomlError, parse } from 'smol-toml';
 
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';

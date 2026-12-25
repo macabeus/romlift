@@ -2,11 +2,12 @@
 // runs in, the printer's statistics, and the writer contract. Plain data, no closures, except the Writer
 // contract itself, which is code (like the analysis rule contracts) and never serialised.
 //
-// Stream order (frozen): emitTree (core/emit/emit-tree.ts) yields, for each module in ROM order whose
-// `generated` is true, the FileEntries of every module-scoped writer for that module, sorted by path (code
-// units); then the entries of the global writers (ldscript.txt, symbols.ld), sorted by path. A module whose
-// `generated` is false yields nothing (its files are WritePlanInputs.retained). The stream is
-// deterministic and re-callable: the check pass and the write pass each run it once (§6.4).
+// Stream order (frozen): emitTree (core/emit/emit-tree.ts) yields, for each module in ROM order whose files romlift
+// writes, the FileEntries of every module-scoped writer for that module, sorted by path (code units); then the entries
+// of the global writers (ldscript.txt, symbols.ld, modules.mk, objdiff.json), sorted by path. A module whose
+// `generated` is false, or that builds from a hand-written `source` (D109), yields nothing (a `generated = false`
+// module's files are WritePlanInputs.retained). The stream is deterministic and re-callable: the check pass and the
+// write pass each run it once (§6.4).
 import type { Rom } from '../../foundation/rom/rom.ts';
 import { compareCodeUnits } from '../../foundation/util/sorted.ts';
 import type { Model } from '../model/types.ts';
@@ -65,8 +66,9 @@ export type FileEntry =
     };
 
 /**
- * Names defined in src/*.c, derived by the workflow with the reconciler's tokenizer (phase 6 decides matchings, D76 g).
- * Plain data (D19, architecture §3): a list in code-unit order, which a reader turns into a set where it needs one.
+ * Names defined in src/*.c, derived by the workflow with the reconciler's tokenizer: they decide which functions are
+ * written under asm/matchings (unit-text.ts writtenChunkPath, D92). Plain data (D19, architecture §3): a list in
+ * code-unit order, which a reader turns into a set where it needs one.
  */
 export interface DecompState {
   readonly defined: readonly string[];
@@ -79,13 +81,13 @@ export const DEFAULT_PRINTER: Printer = 'readable';
 
 export interface EmitContext {
   readonly decomp: DecompState;
-  /** Default DEFAULT_PRINTER ('readable'); `verify --printer raw` passes 'raw'. */
+  /** Default DEFAULT_PRINTER ('readable'); the gates and the bench also pass 'raw', the bisection baseline (§5). */
   readonly printer?: Printer;
   /**
-   * The SHA-1 of the project's romlift.toml the tree is generated from (the shell's hash of its bytes; fix round 6,
-   * correctness-b1-1): modules.mk records it as ROMLIFT_TOML_SHA1, so the scaffold's Makefile and setup.sh tell a
-   * tree older than the TOML (a pull, a checkout) from a current one. Absent outside a project (the gates' tree checks, the
-   * bench), where modules.mk has no such line.
+   * The SHA-1 of the project's romlift.toml the tree is generated from (the shell's hash of its bytes, D82 a):
+   * modules.mk records it as ROMLIFT_TOML_SHA1, so the scaffold's Makefile and setup.sh tell a tree older than the TOML
+   * (a pull, a checkout) from a current one. Absent outside a project (the gates' tree checks, the bench), where
+   * modules.mk has no such line.
    */
   readonly configSha1?: string;
 }

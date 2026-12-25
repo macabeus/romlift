@@ -1,6 +1,6 @@
-// The writers (architecture §6.1 rungs 1 and 2, §6.3, D62, D74): the registry emitTree runs. Module-scoped
-// writers run once per generated module, global ones once; tree.ts freezes the stream order. Phase 3's eight, then
-// phase 4's modules-mk and c-stub; phase 6's expected and objdiff (D92).
+// The writers (architecture §6.1 rungs 1 to 3, §6.3, D62, D74, D92): the registry emitTree runs. Module-scoped writers
+// run once per generated module, global ones once; tree.ts freezes the stream order. The scaffold is no writer of this
+// list: core/scaffold renders it for `init`.
 import type { Writer } from '../tree.ts';
 import { cStubWriter } from './c-stub.ts';
 import { crt0Writer } from './crt0.ts';

@@ -1,8 +1,8 @@
-// The runner of the tree checks' assemble and link (architecture §2.1, §6.4, D108): carries out core/workflow/verify.ts's
-// toolchainPlan in a fresh directory under the system temporary directory, never the working directory. It writes
-// the tree (writeFreshTree), finds binutils, assembles each unit against its ROM range and links the image against
-// the ROM's SHA-1, as the plan lists them; it decides nothing (D36). Exported from `romlift/node` so the bench and
-// the gates run the same composition the CLI does.
+// The runner of the tree checks' assemble and link (architecture §2.1, §6.4, D108): carries out
+// core/workflow/verify.ts's toolchainPlan in a fresh directory under the system temporary directory, never the working
+// directory. It writes the tree (writeFreshTree), finds binutils, assembles each unit against its ROM range and links
+// the image against the ROM's SHA-1, as the plan lists them; it decides nothing (D36). No command of the CLI runs it:
+// it is exported from `romlift/node` for the gates (test/gates/verify-rom.ts); the bench calls linkCheck itself.
 import type { CheckResult } from '../../core/verify/report.ts';
 import { generatedEntries } from '../../core/workflow/generate.ts';
 import type { GenerateResult } from '../../core/workflow/generate.ts';
@@ -14,13 +14,13 @@ import { findBinutils } from '../toolchain/binutils.ts';
 import { assembleCheck, linkCheck } from '../toolchain/link-check.ts';
 import { writeFreshTree } from './fresh-tree.ts';
 
-/** Where the tree of --assemble and --link is written: under os.tmpdir(), never the working directory. */
+/** Where the tree of the assemble and link checks is written: under os.tmpdir(), never the working directory. */
 export const VERIFY_TEMP_PREFIX = 'romlift-verify-';
 
 /**
  * The toolchain checks of a run, in a temporary directory named `<tempPrefix>…` under the system temporary directory;
  * not run when the self-checks or the model failed. A test passes its own prefix, so it can tell its directories from
- * those of any other verify on the machine.
+ * those of any other run on the machine.
  */
 export async function runToolchainChecks(
   rom: Rom,

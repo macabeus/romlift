@@ -37,7 +37,7 @@ const USAGE = 'usage: npm run fixtures -- rebuild|check [--only <name>] [--json]
 
 /** What build.mk records about the toolchain that built the committed files (D28). */
 export interface ToolchainRecord {
-  /** The pret/agbcc commit, full or abbreviated hex. */
+  /** The agbcc commit (templates/agbcc.json's pin), full or abbreviated hex. */
   readonly agbccCommit: string;
   /** The first line of `arm-none-eabi-as --version`. */
   readonly asVersion: string;
@@ -159,7 +159,7 @@ export function oldAgbccSources(buildMk: string): readonly string[] {
   return (recordLine(buildMk, OLD_AGBCC_SRCS_KEY) ?? '').split(/\s+/).filter((s) => s !== '');
 }
 
-/** old_agbcc beside an agbcc executable: the same directory, `old_agbcc` (pret/agbcc's install.sh puts both in bin/). */
+/** old_agbcc beside an agbcc executable: the same directory, `old_agbcc` (agbcc's install.sh puts both in bin/). */
 export function oldAgbccBeside(agbcc: string): string {
   return join(dirname(agbcc), 'old_agbcc');
 }

@@ -1,29 +1,28 @@
-// The only TOML patcher (architecture §6.5, D9, D23): applies proposals to a romlift.toml as line-level edits of
-// its single-line [functions] and [symbols] entries, so every comment and every hand-written line it does not
-// change survives byte for byte, then re-parses the result and compares it with the config it meant to write.
+// The TOML patch planner (architecture §6.5, D9, D23): applies proposals to a romlift.toml as line-level edits of its
+// single-line [functions], [entry_points] and [symbols] entries, so every comment and every hand-written line it does
+// not change survives byte for byte, then re-parses the result and compares it with the config it meant to write.
 //
-//   - An entry the proposals change is rewritten in place when it is one `0x… = value` line under [functions]
-//     ([symbols]): the key and value are replaced, the indentation and a trailing comment kept.
-//   - A new entry is inserted after the listed entry with the next lower address, or right after the table's
-//     header, with the indentation of its neighbour.
-//   - A new [[modules]] block (a module proposal at a start no module has: a border of a runs_at range, analyze
-//     --update, §6.7) is inserted in its canonical lines before the block of the next module (above the comment
+//   - An entry the proposals change is rewritten in place when it is one `0x… = value` line under its table: the key
+//     and value are replaced, the indentation and a trailing comment kept.
+//   - A new entry is inserted after the listed entry with the next lower address, or right after the table's header,
+//     with the indentation of its neighbour. A missing [entry_points] table is added before [symbols].
+//   - A new [[modules]] block (a module proposal at a start no module has: a border of a runs_at range, §6.7, or a
+//     library module, §7.3) is inserted in its canonical lines before the block of the next module (above the comment
 //     lines right over its header), or after the last module's block, with one blank line on each side.
 //   - A build proposal (D126) adds `compiler` and `cflags` lines to the block of a listed [[modules]] entry that has
 //     neither, after the block's last key, with that key's indentation; a block that has either is not edited.
 //   - Anything else is refused with E_TOML_PATCH_REFUSED and the canonical text to paste, never guessed: an entry
-//     restructured by hand (a `[functions.0x…]` table, dotted keys, a value over several lines), a missing table,
-//     a module proposal that changes, moves or drops a listed module, an override proposal ([[modules]] and
-//     [[overrides]] are blocks, not lines), and a result that does not re-parse to the intended config (for example
-//     when `config` is not what `text` says).
+//     restructured by hand (a `[functions.0x…]` table, dotted keys, a value over several lines), a missing [functions]
+//     or [symbols] table, a module proposal that changes, moves or drops a listed module, an override proposal
+//     ([[modules]] and [[overrides]] are blocks, not lines), and a result that does not re-parse to the intended config
+//     (for example when `config` is not what `text` says).
 //
-// The intended config is applyProposals(config, proposals): a function or symbol proposal sets the fields it
-// carries over the listed entry (name, mode, size, type), keeps its aliases, and records its source in `from` when
-// that source is persisted (sourceKey; the analysis and module inference are not, and leave `from` as it was). A
-// function proposal with `entryPoint` makes its address an [entry_points] entry, moving a [functions] line there
-// (D116); a proposal never moves an entry point back to [functions]: the startup code inside the cartridge entry's
-// extent must stay one (D64 a, phase-3 known limitation). A missing [entry_points] table is added before [symbols].
-// Pure; never throws.
+// The intended config is applyProposals(config, proposals): a function or symbol proposal sets the fields it carries
+// over the listed entry (name, mode, size, type), keeps its aliases, and records its source in `from` when that source
+// is persisted (sourceKey: only a signature is; every other source leaves `from` as it was). A function proposal with
+// `entryPoint` makes its address an [entry_points] entry, moving a [functions] line there (D116); a proposal never
+// moves an entry point back to [functions]: the startup code inside the cartridge entry's extent must stay one (D64 a).
+// `rename` patches its one line with rename-patch.ts. Pure; never throws.
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Addr } from '../../foundation/rom/span.ts';

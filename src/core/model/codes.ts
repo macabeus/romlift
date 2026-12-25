@@ -1,7 +1,6 @@
 // Diagnostic codes raised by core/model (architecture §9.1, D45, D62 e): the config's modules and overrides
-// checked against the ROM's legal borders, names checked per module, and the one exception the printer takes
-// for a border moved by hand (D15). Fix round 5 adds W_OVERRIDE_IGNORED (D81 c; its E_FUNCTION_MISALIGNED moved to
-// core/config in fix round 6, D82). Phase 6 adds E_DATA_RANGE_INVALID with the C data ranges (architecture §6.6, D92).
+// checked against the ROM's legal borders, the C data ranges (architecture §6.6, D92), names checked per module, the
+// config entries that apply to nothing (D81 c), and the branches that print raw (D15).
 import { defineCodes } from '../../foundation/diagnostics/diagnostic.ts';
 
 export const ModelCodes = defineCodes({

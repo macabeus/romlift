@@ -12,7 +12,7 @@
 // `bench speed --json` runs once per `bench gates` run, shared with g3.speed-budget (cx.npmShared, D127): one measurement,
 // which each gate judges against its own limits.
 //
-// Expected output, for the phase-2 lead to align (architecture §8.5):
+// Expected output (architecture §8.5):
 //   npm run bench -- speed --json   exit 0; serial, one ROM at a time, a warm-up then the median of 9
 //   (process.cpuUsage; the calibration a warm-up then the median of 5); the last stdout line is
 //   {schema: 'romlift/bench-speed@1',

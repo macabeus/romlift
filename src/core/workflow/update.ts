@@ -3,22 +3,22 @@
 // time so their results never share the bin's heap cap:
 //
 //   1. the discover run of the ROM under the config's [[overrides]] (a data override claims its span, a code override
-//      seeds its start, correctness-b0-3): every function it finds that [functions] does not list is a function
-//      proposal (source `analysis`, its accepting rule, seed.override for a code override's start; an [entry_points] entry when
-//      its entry lies inside another found function's extent, as configFromDiscover writes it). Only those proposals
-//      outlive the run.
-//   2. the confirm run over the project's config, with `generate`'s seeds (listedSeedsOf): under the owner's answer
-//      to Q1 ("Only entries with `from`", D76 a, applied here by D77 e) only a listed entry with `from` is validated
-//      (`Seed.validate`), one that fails the valid.* rules is reported (W_LISTED_INVALID) and stays listed, since the
-//      TOML decides (D9); an entry without `from` is taken as it is, whether discover still finds it or not.
+//      seeds its start): every function it finds that neither [functions] nor [entry_points] lists is a function
+//      proposal (source `analysis`, its accepting rule, seed.override for a code override's start; an [entry_points]
+//      entry when its entry lies inside another found function's extent, as configFromDiscover writes it). Only the
+//      proposals outlive the run.
+//   2. the confirm run over the project's config, with `generate`'s seeds (listedSeedsOf): only a listed entry with
+//      `from` is validated (`Seed.validate`, D76 a), one that fails the valid.* rules is reported (W_LISTED_INVALID)
+//      and stays listed, since the TOML decides (D9); an entry without `from` is taken as it is, whether discover still
+//      finds it or not.
 //
-// From phase 6, while [signatures] is enabled and the shell located built signature files, the same discover result
-// gives the signature proposals (architecture §7.3, signature-layer.ts): the placements screened against the analysis and
-// the config (checkProposals; a contradiction is W_EVIDENCE_CONFLICT and drops the proposal), of which updateProposals
+// While [signatures] is enabled and the shell located built signature files, the same discover result gives the
+// signature proposals (architecture §7.3, signature-layer.ts): the placements screened against the analysis and the
+// config (checkProposals; a contradiction is W_EVIDENCE_CONFLICT and drops the proposal), of which updateProposals
 // keeps those that name an entry still carrying its default name or an unlisted one (`--write` renames only default
-// names, D9), with an [entry_points] entry for each listed function a restored extent holds; and the library [[modules]] the
-// config lacks (libraryModuleProposals: each region shrunk to legal borders and cut around the runs_at ranges, with
-// the module that held it resumed after it; W_LIBRARY_MODULE_DROPPED when it cannot be inserted).
+// names, D9), with an [entry_points] entry for each listed function a restored extent holds; and the library
+// [[modules]] the config lacks (libraryModuleProposals: each region shrunk to legal borders and cut around the runs_at
+// ranges, with the module that held it resumed after it; W_LIBRARY_MODULE_DROPPED when it cannot be inserted).
 //
 // Then the borders of the code that runs from RAM (architecture §6.7, D91): a hand-written [[overrides]] range with
 // runs_at is its own module, so for each one whose start or end is not a module start (nor the ROM end) the plan
@@ -46,8 +46,8 @@
 // its code disagrees). The regions of every located signature file count, listed in [signatures] libraries or not: a
 // build names nothing.
 //
-// foundation/util/line-diff.ts renders the change for printing. Pure: the shell reads the project and, with `--write`, saves the text (shell/config/save.ts)
-// if it still has the sha1 the plan was made from.
+// foundation/util/line-diff.ts renders the change for printing. Pure: the shell reads the project and, with `--write`,
+// saves the text (shell/config/save.ts) if it still has the sha1 the plan was made from.
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { checkRom } from '../../foundation/rom/rom.ts';

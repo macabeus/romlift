@@ -59,7 +59,7 @@ export interface WritePlanInputs {
   /**
    * The journal an interrupted run left (`.romlift/journal.json`), or null/absent when there is none. Its
    * paths count as owned, and a reconciled edit it lists whose file already has the edit's result sha1 is
-   * done (§6.4 step 4). Added by p3-write-plan: the policy is planWrites', so the journal is an input.
+   * done (§6.4 step 4). The policy is planWrites', so the journal is an input.
    */
   readonly journal?: Journal | null;
   /** The romlift version stamped on the new manifest; default the old manifest's, else 'unknown'. */

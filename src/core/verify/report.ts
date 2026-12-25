@@ -1,6 +1,5 @@
-// The verify report (architecture §2.1, §6.4, D49, D62): one result per self-check, and the report
-// the gates read and `generate` gates on. The checks themselves are p3-data-verify's (wave 2), with these
-// signatures:
+// The verify report (architecture §2.1, §6.4, D49, D62): one result per self-check, and the report the gates read and
+// `generate` gates on. The checks:
 //
 //   verifyModel(rom: Rom, model: Model): VerifyReport
 //     core/verify/{tiling,reencode,module-size}.ts: every byte in exactly one item (E_SELF_CHECK_TILING),

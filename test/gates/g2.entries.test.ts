@@ -9,7 +9,7 @@
 // `bench run --json` runs once per `bench gates` run, shared with g2.baseline-rows, g2.extents and g3.readability
 // (cx.npmShared, D127).
 //
-// Expected output, for the phase-2 lead to align (architecture §8.5):
+// Expected output (architecture §8.5):
 //   npm run bench -- dataset-check --json   the last line {ok, problems: []}   (frozen in phase 1; each problem names
 //                                           its dataset, list and address)
 //   npm run bench -- run --json             exit 0; the last stdout line is romlift/bench-run@1; --json

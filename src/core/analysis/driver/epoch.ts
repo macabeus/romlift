@@ -36,8 +36,9 @@ export function beginEpoch(s: DriverState): void {
 const PAGE_BITS = 12;
 
 /**
- * An estimate of the bytes a reading holds: a fixed part, each instruction, and each 4 KiB page of its
- * instruction index (walk/insn-index.ts), the part that dominates for a walk scattered over data.
+ * An estimate, from above, of the bytes a reading holds: a fixed part, each instruction, and each 4 KiB page its
+ * instructions touch, as the walk's index holds them (walk/insn-index.ts); the pages dominate for a walk scattered
+ * over data. The reading itself keeps a smaller lookup (insn-lookup.ts).
  */
 export function readingBytes(r: Reading): number {
   let pages = 0;

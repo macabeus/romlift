@@ -1,41 +1,44 @@
-// The C stubs of a project, reconciled with its model (architecture §6.3 `c-stub`, §6.4 `reconciled`, §6.6, D75 b,
-// D77 a to d): a `src/<module>.c` that does not exist yet is the c-stub writer's (scaffold: written when absent); one
-// that exists is the user's from then on, and `generate` brings its INCLUDE_ASM statements in line with the functions
-// and orphans the TOML now gives the module (planIncludeAsm: add a missing stub, remove one whose function left the
+// The C stubs of a project, reconciled with its model (architecture §6.3 `c-stub`, §6.4 `reconciled`, §6.6, D75 b, D77
+// a to d): a `src/<module>.c` that does not exist yet is the c-stub writer's (scaffold: written when absent); one that
+// exists is the user's from then on, and `generate` brings its INCLUDE_ASM statements in line with the functions and
+// orphans the TOML now gives the module (planIncludeAsm: add a missing stub, remove one whose function left the
 // module), as text edits applied only while the file still has the sha1 it was read with (planWrites, E_STALE_EDIT).
 // That is what keeps `make` building after a legal TOML edit: a rename, a deleted function, a moved or split module
 // change which chunk files `generate` writes, and the C files must include exactly those.
 //
-// What the edits cannot fix is refused or reported (fix round 2, correctness-a0-1; fix round 3, D78 a; fix round 4,
-// D80 a): planIncludeAsm's E_C_STALE_DEFINITION (the C of a function of the tree romlift last generated that no module
-// has now: one the TOML renamed or deleted, wherever it lies, a border move included; or a definition where the stub
-// goes of a chunk that tree held in the module's directory and the file no longer includes or defines: a rename in C
-// only), E_C_CONDITIONAL_STUB, E_C_STUB_UNPLACED and E_C_UNSCANNABLE; here E_C_DEFINITION_MOVED, a C definition of a
-// function the TOML now gives another module (a move or split of decompiled code), whose stub there would define it
-// twice, read in every src/*.c, a file of no module included (its module merged into another, or made `asm`: its
-// decompiled C would leave the build unseen, correctness-a2-4); and W_C_FILE_UNUSED, a src/*.c that is the source of
-// no module (a renamed `c` module), which `make` no longer builds. The errors make `generate` write nothing
-// (writable), so `make` never sees a function defined twice. The previous tree is the chunk files on disk
-// (`previousChunkFiles`, which the shell lists; moduleChunkStubs reads one module's). A stub of another nonmatchings
-// directory whose file this run does not write goes too (fix round 5, correctness-b0-2): a renamed `c` module whose
-// source the user moved (`git mv src/<old>.c src/<new>.c`) keeps no stub of the old directory. asm/ is gitignored (R4; the owner's answer to Q9, D79 b), so the
-// first `generate` of a fresh clone or worktree (setup.sh's duty 5) has none and uses the fallback rule, a definition
-// wherever a missing stub goes is stale; from the second `generate` on, the tree the first one wrote is on disk.
-// A src/*.c that a module's source #includes is part of the module (fix round 6; its INCLUDE_ASM lines too since fix
-// round 7, correctness-b2-1): the planner reads it, never edits it, and refuses an edit it would need (E_C_FRAGMENT_STUB,
-// E_C_STUB_UNPLACED naming it), so no included stub is duplicated or left stale. Only a src/*.c directly under src/ is
-// read (the shell's readCTexts), and an #include of another module's source is E_C_MODULE_INCLUDED (fix round 8,
-// correctness-c0-1, architecture-c0-2).
+// What the edits cannot fix is refused or reported. The errors make `generate` write nothing (writable), so `make`
+// never sees a function defined twice.
+// - planIncludeAsm's own codes (include-asm.ts), E_C_STALE_DEFINITION first among them: the C of a function of the tree
+//   romlift last generated that no module has now, or a definition where the stub goes of a chunk that tree held in the
+//   module's directory and the file no longer includes or defines (D78 a, D80 a).
+// - E_C_DEFINITION_MOVED, raised here: a C definition of a function the TOML now gives another module (a move or split
+//   of decompiled code), whose stub there would define it twice. It is read in every src/*.c, a file of no module
+//   included: when a module is merged into another, or made `asm`, its decompiled C would otherwise leave the build
+//   unseen.
+// - W_C_FILE_UNUSED, raised here: a src/*.c that is the source of no module (a renamed `c` module), which `make` no
+//   longer builds.
+//
+// The previous tree is the chunk files on disk (`previousChunkFiles`, which the shell lists; moduleChunkStubs reads one
+// module's). asm/ is gitignored (R4, D79 b), so the first `generate` of a fresh clone or worktree (setup.sh's duty 5)
+// has none and uses the fallback rule, a definition wherever a missing stub goes is stale; from the second `generate`
+// on, the tree the first one wrote is on disk. A stub of another nonmatchings directory whose file this run does not
+// write goes too (D81 a): a renamed `c` module whose source the user moved (`git mv src/<old>.c src/<new>.c`) keeps no
+// stub of the old directory.
+//
+// A src/*.c that a module's source #includes is part of the module, its INCLUDE_ASM lines too (D82 b, D83 a): the
+// planner reads it, never edits it, and refuses an edit it would need (E_C_FRAGMENT_STUB, E_C_STUB_UNPLACED naming it),
+// so no included stub is duplicated or left stale. Only a src/*.c directly under src/ is read (the shell's readCTexts),
+// and an #include of another module's source is E_C_MODULE_INCLUDED (D84 a).
 //
 // Three views of one reconciliation:
-// - projectEntries: the stream written into the project; an existing C file's c-stub entry becomes a `reconciled`
-//   entry (its base sha1 and its edits), every other entry is the emission's own.
+// - projectEntries: the stream written into the project; an existing C file's c-stub entry becomes a `reconciled` entry
+//   (its base sha1 and its edits), every other entry is the emission's own.
 // - resolvedEntries: the stream written into a fresh directory (the temporary tree of the assemble and link checks, the
 //   bench); an existing C file's entry is the reconciled text, so the tree holds the C `make` compiles.
 // - outTreeEntries (over resolvedEntries): `generate --out <dir>`'s stream, where every C file is `generated`, so a
-//   second run into the same directory rewrites it (or deletes it) as it does asm/ (correctness-a0-4).
-// The check pass reads none: it checks the stub the model implies (the c-stub writer's text), so a C file that
-// holds decompiled code is the user's to build and is not refused here.
+//   second run into the same directory rewrites it (or deletes it) as it does asm/.
+// The check pass reads none: it checks the stub the model implies (the c-stub writer's text), so a C file that holds
+// decompiled code is the user's to build and is not refused here.
 //
 // Pure: the shell reads the C texts and passes its sha1 function in; nothing is hashed or read here.
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -93,8 +96,8 @@ function movedDiagnostic(
   ownerName: string,
   ownerSource: string | undefined,
 ): Diagnostic {
-  // Named by its path (fix round 6, correctness-b1-2): the file may not exist yet, and the next generate writes the
-  // module's INCLUDE_ASM lines and the include of include_asm.h around the C pasted into it.
+  // Named by its path: the file may not exist yet, and the next generate writes the module's INCLUDE_ASM lines and the
+  // include of include_asm.h around the C pasted into it.
   const advice =
     owner?.kind === 'c'
       ? `move its C to ${ownerSource ?? `${ownerName}'s source`} (create the file if it does not exist: the next generate adds the module's INCLUDE_ASM lines around it), or the function is defined twice`
@@ -114,14 +117,16 @@ function movedDiagnostic(
 /**
  * The reconciliation of every C file of `cTexts` (project path -> text) that is the source of a generated C module of
  * `model`; a C file of no such module is not romlift's to edit and is left out (W_C_FILE_UNUSED when it is the source
- * of no module at all, with E_C_DEFINITION_MOVED for each function it defines that a module has). `previousChunkFiles`: the project paths of the chunk files of the tree on disk (the one
- * romlift last generated, asm/matchings included: a decompiled function's file counts at its chunk's path under
- * asm/nonmatchings, phase 6), or undefined (or empty) when there is none. `headerTexts`: every file under `include/` and
- * every `.h` under `src/` by project path, which the planner follows to learn whether the includes of a file or of
- * its fragments define INCLUDE_ASM (fix round 10, correctness-c2-1; fix round 11, correctness-d0-1, d0-2;
- * IncludeAsmWanted.headers); undefined, none is followed. `headerRealPaths`: where each header and C file is behind
- * its symbolic links (ProjectInputs.headerRealPaths, IncludeAsmWanted.headerRealPaths; phase 6, the cpp-exact include
- * resolution, D89 a, D90 a); undefined, every file is where its key says.
+ * of no module at all, with E_C_DEFINITION_MOVED for each function it defines that a module has).
+ *
+ * - `previousChunkFiles`: the project paths of the chunk files of the tree on disk (the one romlift last generated,
+ *   asm/matchings included: a decompiled function's file counts at its chunk's path under asm/nonmatchings), or
+ *   undefined (or empty) when there is none.
+ * - `headerTexts`: every header by project path (ProjectInputs.headerTexts), which the planner follows to learn whether
+ *   the includes of a file or of its fragments define INCLUDE_ASM (IncludeAsmWanted.headers); undefined, none is
+ *   followed.
+ * - `headerRealPaths`: where each header and C file is behind its symbolic links (ProjectInputs.headerRealPaths, D89 a,
+ *   D90 a); undefined, every file is where its key says.
  */
 export function reconcileStubs(
   model: Pick<Model, 'modules' | 'chunks'>,
@@ -139,8 +144,8 @@ export function reconcileStubs(
     const module = modules.get(name);
     return module === undefined ? undefined : moduleSource(model, module);
   };
-  // Every src/*.c that is no module's source: a fragment a module's file may #include (fix round 6, correctness-b1-3;
-  // the planner reads its definitions and INCLUDE_ASM statements, fix round 7, correctness-b2-1), else a file of no module.
+  // Every src/*.c that is no module's source: a fragment a module's file may #include (the planner reads its
+  // definitions and INCLUDE_ASM statements), else a file of no module.
   const fragments = new Map<string, string>();
   for (const path of [...cTexts.keys()].sort(compareCodeUnits))
     if (!sources.has(path)) fragments.set(path, cTexts.get(path) ?? '');

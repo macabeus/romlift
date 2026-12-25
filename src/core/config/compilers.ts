@@ -23,7 +23,7 @@ export interface BuildCompiler {
 /** The flags pret-style agbcc projects compile with. */
 const AGBCC_FLAGS: readonly string[] = ['-mthumb-interwork', '-Wimplicit', '-Wparentheses', '-O2', '-fhex-asm'];
 
-/** The banner agbcc and old_agbcc both print (measured, p4-c-modules). */
+/** The banner agbcc and old_agbcc both print (measured). */
 const AGBCC_BANNER = 'gcc 2.9-arm-000512';
 
 /** The directory every registered compiler's cc1 lies in, relative to the project root: `<it>/<id>`. */

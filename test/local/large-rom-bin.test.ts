@@ -1,11 +1,11 @@
 // The `romlift` bin's own commands on the deterministic 32 MiB synthetic ROM, under the heap cap its launcher passes
-// to Node (1,024 MiB, the owner's answer to Q7, D72; Q6's answer, D69: "every ROM size up to 32 MiB must complete
-// under it"; phase-3.md, fix round 4). g3.large-rom measures the bench's `init` and `generate` workflow children; the CLI's commands take their own
-// paths (verify's generateFromRom, analyze's and model's NDJSON), so `bench/src/large-rom.ts --bin` runs each of
-// them from source with the Node options of src/cli/main.ts's first line, and every one must exit 0 with an ok summary
-// (and, after --link, the ROM's SHA-1). From phase 4 that includes the one-shot workflow (roadmap 4.E): `init` in a
-// directory holding only the ROM as baserom.gba, then `generate` in the project it wrote. Their peak RSS and live heap
-// are recorded in the phase records, not judged: the budget is the gate's.
+// to Node (1,024 MiB, src/shell/launcher.ts, D72; the owner's rule, D69: "every ROM size up to 32 MiB must complete
+// under it"). g3.large-rom measures the bench's `init` and `generate` workflow children; the CLI's commands take their
+// own paths (explain's bare-ROM analysis, update's two analyses), so `bench/src/large-rom.ts --bin` runs each of them
+// from source with the Node options of src/cli/main.ts's first line, which the launcher's default equals: `explain` and
+// `explain --json` with `--rom`, then `init`, `generate` and `update` with `--json` in one project. Every one must exit
+// 0, the `--json` ones with an ok summary. Their peak RSS and live heap are reported, not judged: the budget is the
+// gate's.
 //
 // Needs no ROM (the image is built from the committed fixtures); missing binutils makes the test `unavailable`, or
 // fails it when ROMLIFT_REQUIRE_LOCAL=1. About fifteen minutes of CPU, one command after another.
