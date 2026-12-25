@@ -69,7 +69,7 @@ The far-jump test in gbadisasm depends on sweep order, which is what makes upstr
 
 ## What this ROM contains
 
-Each item is a case that defeats a simple disassembler. Numbers are from the prototype unless a source is named.
+Each item is a case that defeats a simple disassembler. Numbers are from the first analysis script unless a source is named.
 
 - **Far jumps.** 560 `bl` instructions are jumps, in 17 functions. The function at `0x0800D188` is 28,668 bytes with its trailing pool, 28,652 without. The larger figure equals kleod's unit `code_0800D188.o`.
 - **Entries with no direct caller.** 274 of 534: 53 were found through a literal-pool pointer, 156 through a data table and 65 by the gap scan.
@@ -106,20 +106,18 @@ The commits that shaped the lessons in the plan, oldest first. All dates are 202
 
 ## What the review changed
 
-An independent reviewer ran the first prototype on other ROMs and found it wrong in ways one ROM could not show. The plan and the prototype were revised before this version.
+An independent reviewer ran the first analysis script on other ROMs and found it wrong in ways one ROM could not show. The plan and the script were revised before this version.
 
 | Finding | Evidence from the review | Change |
 | --- | --- | --- |
-| Rules tuned on Klonoa failed elsewhere | On Emerald the first prototype reported 164 false entries, one of them a 786,034-byte "function" in read-only data, and put the end of code about 10 MB too far | Candidates now need the validity and evidence tests, and all five ROMs are scored |
+| Rules tuned on Klonoa failed elsewhere | On Emerald the first script reported 164 false entries, one of them a 786,034-byte "function" in read-only data, and put the end of code about 10 MB too far | Candidates now need the validity and evidence tests, and all five ROMs are scored |
 | Alignment is not evidence of a far jump | Hand-written functions sit at 2-mod-4 addresses. One misread call grew a function to 1.5 MB | The alignment clause is gone. A `bl` closer than 1,536 bytes is always a call |
 | A call followed by non-code is not always a jump | agbcc emits no epilogue after `abort()` | Such a call is marked as never returning, and the target decides between call and jump |
-| Scores were self-graded | "329 of 329" counted only functions the prototype had found. "289 of 662" judged the cfg by the prototype's own rules | Scores now come from ELF function symbols: precision, recall and the misses |
+| Scores were self-graded | "329 of 329" counted only functions the script had found. "289 of 662" judged the cfg by the script's own rules | Scores now come from ELF function symbols: precision, recall and the misses |
 | The acceptance test did not test the split | A single `.incbin` passes a SHA-1 check | Numeric gates on precision, recall, extents and unseen ROMs |
 | `.4byte Symbol` is not always the same bytes | The linker sets bit 0 for a Thumb function, and Emerald has 125 even words equal to a function address | A word is printed by name only when the linker would produce the same value |
 | Gaps in the scaffold | No home for C-defined data or for bytes outside functions, and no pinned tool version | Orphan-byte units, a data-range item in phase 5, and a pinned version |
 | Internal contradictions | Milestone numbering, the `rename` exception, the macros path | Fixed in place |
-
-The second prototype's remaining errors are listed per ROM in the Prototype tab.
 
 ## What the proof of concept changed
 

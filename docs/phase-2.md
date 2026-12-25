@@ -532,7 +532,7 @@ original ROMs at any step, the only problems being tmc's still unlisted rows unt
 | `d645160`, sealed | 8,589 | 8,636 | 8,582 | 99.92% | 99.37% | 54: 51 glued (2 inside an extent, 15 outside every extent, 34 past the code end), 3 label candidates | 8 (1 startup, 7 other) | 8,388 / 8,388 | −4,130 |
 | `808513f`, tuning | 8,643 | 8,636 | 8,631 | 99.86% | 99.94% | 5, all in `labels` (3 mixer-internal, 2 split-after-returning-call) | 12, all in `untyped` (5 local-subroutine, 4 second-entry, 1 untyped-leaf, 2 unreached-tail) | 8,388 / 8,388 | 0 (`codeEnd` row; +148 against the unsized last FUNC) |
 
-**Where the prototype was wrong.** (1) Its `seed.ram-copy` proposed every mapped pointer; the 27 low-ROM
+**Where the first trial was wrong.** (1) Its `seed.ram-copy` proposed every mapped pointer; the 27 low-ROM
 veneers point at every entry of fall-through chains, so tails were accepted before their heads, the heads'
 ARM readings overflowed into them, and the gap scan read 0x080B19CC..0x080B19D4 as three Thumb stubs: the
 bench scores addresses, not modes, so it counted them as true positives. Here only a pointer whose

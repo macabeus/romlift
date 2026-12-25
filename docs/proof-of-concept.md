@@ -40,13 +40,13 @@ after the startup region (the cartridge entry, the interrupt entry and what they
 which is scored as one unit because each project types its labels differently: kleod makes three of
 them `FUNC`, Emerald none.
 
-| ROM | ELF functions | Plan's prototype | This PoC, all rules | Missed | False |
-| --- | --- | --- | --- | --- | --- |
-| Klonoa (kleod) | 559 | 99.63% / 94.66% | 99.82% / 99.46% | 3 | 1 |
-| Sonic Advance 2 | 2,892 | 99.83% / 99.10% | 99.79% / 100.00% | 0 | 6 |
-| Sonic Advance 3 | 4,693 | 99.89% / 99.45% | 99.87% / 100.00% | 0 | 6 |
-| Fire Emblem 7 (J) | 7,735 | 99.82% / 99.47% | 99.86% / 99.86% | 11 | 11 |
-| Pokémon Emerald | 15,856 | 99.96% / 99.78% | 99.96% / 100.00% | 0 | 6 |
+| ROM | ELF functions | This PoC, all rules | Missed | False |
+| --- | --- | --- | --- | --- |
+| Klonoa (kleod) | 559 | 99.82% / 99.46% | 3 | 1 |
+| Sonic Advance 2 | 2,892 | 99.79% / 100.00% | 0 | 6 |
+| Sonic Advance 3 | 4,693 | 99.87% / 100.00% | 0 | 6 |
+| Fire Emblem 7 (J) | 7,735 | 99.86% / 99.86% | 11 | 11 |
+| Pokémon Emerald | 15,856 | 99.96% / 100.00% | 0 | 6 |
 
 Run time: 1 to 2 s per ROM, 7 s for Emerald, 19 s for sa3 (the gap walker waits for anchors over
 several passes; this is unoptimised). The extent of a found function equals the ELF's size for
@@ -234,5 +234,4 @@ needs agbcc in the scaffold.
 - Raw emission only: the `.s` files hold bytes, not instructions.
 - Rules are tuned on these five ROMs. Nothing here is a held-out score; the plan's phase 2 gate on
   unseen ROMs still applies.
-- `src/analysis.ts` is a direct port of the Python prototype plus the rules above, not the layered
-  design.
+- `src/analysis.ts` is one file with the rules above, not the layered design.
