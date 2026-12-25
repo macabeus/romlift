@@ -2034,7 +2034,7 @@ the five ROMs (`28b9005`; not authorised; the thresholds apply to all six). Rais
 copy's destination (measured at fix round 2, with `code-copied-to-ram`'s end-pointer copy recognised: it
 adds a false entry there, the load image of a routine the ELF types only at its IWRAM address, and moves
 no bench row on the tuning ROMs; mapping a block from its start is phase 6's `runs_at`). Trusting every
-mapped pointer (the measured prototype: second entries accepted before their heads, three Thumb readings
+mapped pointer (the measured trial: second entries accepted before their heads, three Thumb readings
 of ARM code at 0x080B19CC..0x080B19D4). Declining a mapped entry whose previous `b` jumps into its own
 straight line, or whose straight line falls into code a lower entry holds (measured in fix round 1: the
 gap scan then finds 0x080B1AA8 and 0x080B1B0C in Thumb mode, the wrong mode, with the same counts).

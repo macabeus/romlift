@@ -130,5 +130,4 @@ limit, from 95 to 101%), made `bench run` refuse to drop a ROM's PoC reference, 
 | [final-review.md](final-review.md) | the final report of the review of the six phases: the five lenses, the final gate numbers per ROM (held-out included), the comparison with the proof of concept, the remaining findings, the commands that reproduce it, and every finding's disposition with the fixes of rounds 1 and 2 and the gate results after each |
 | [architecture-review.md](architecture-review.md) | the disposition of the 60 review findings against revision 1 |
 | [proof-of-concept.md](proof-of-concept.md) | the proof of concept's rules, numbers and lessons |
-| [prototype.md](prototype.md) | the prototype generations the proof of concept grew from |
 | [research-notes.md](research-notes.md) | source-level findings behind the plan |
