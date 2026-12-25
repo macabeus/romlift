@@ -1,4 +1,4 @@
-// `romlift init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--json]` (architecture §2.1,
+// `romlift init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--no-lock] [--json]` (architecture §2.1,
 // §6.3 to §6.5, §7.3, D17, D74 c, D93, D95 b): a new project from a ROM. The built signature files are located first
 // (shell/signatures/locate.ts loadSignatureFiles: $ROMLIFT_SIGNATURES or the package's signatures/; a file it skips is
 // W_SIGNATURE_FILE_SKIPPED, none found W_SIGNATURES_ABSENT) and handed to the workflow, which, unless --no-signatures,
@@ -11,7 +11,8 @@
 // project lock: the ROM is copied to the plan's romCopy (baserom.gba) when it has another name (the original stays),
 // the plan's own files (romlift.toml, decomp.yaml) are saved (shell/project/write-project.ts), the tree and the scaffold are planned (planWrites: generated files in the
 // manifest, scaffold files written when absent) and applied, and setup.sh made executable. Last, the lock step writes package-lock.json
-// (shell/toolchain/npm.ts), or defers it with W_LOCKFILE_DEFERRED. Output: the diagnostics, then a summary with the
+// (shell/toolchain/npm.ts), or defers it with W_LOCKFILE_DEFERRED; --no-lock skips it without a word, and in text mode
+// one stderr line says npm is being asked before it runs. Output: the diagnostics, then a summary with the
 // counts (functions, modules, files written); with --json, NDJSON. Never reads stdin.
 import { DECOMP_YAML_FILE, ROMLIFT_CONFIG_FILE } from '../../api/config.ts';
 import type { Diagnostic } from '../../api/rom.ts';
@@ -59,7 +60,7 @@ export const initCommand: CommandSpec = {
   name: 'init',
   summary:
     'Creates a matching-decompilation project from a ROM: romlift.toml, decomp.yaml, the scaffold, src/*.c and the generated tree',
-  usage: 'init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--json]',
+  usage: 'init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--no-lock] [--json]',
   positionals: [{ name: '<rom>' }, { name: '[dir]', optional: true }],
   options: [
     {
@@ -79,6 +80,12 @@ export const initCommand: CommandSpec = {
       kind: 'boolean',
       summary: 'Skips the library signatures: no library is named, and romlift.toml says [signatures] enabled = false',
     },
+    {
+      name: 'no-lock',
+      kind: 'boolean',
+      summary:
+        'Skips writing package-lock.json, which asks the npm registry (up to a minute); ./setup.sh writes it on its first run',
+    },
     { name: 'json', kind: 'boolean', summary: 'Prints NDJSON: the diagnostics, then a summary' },
   ],
   async run(args, io) {
@@ -88,7 +95,12 @@ export const initCommand: CommandSpec = {
     const sizeText = args.options['module-size'];
     const moduleSize = sizeText === undefined ? undefined : parseModuleSize(sizeText);
     if (sizeText !== undefined && moduleSize === undefined)
-      return usageError(io, 'init', `--module-size is a positive multiple of 4 (0x… or decimal), not '${sizeText}'`);
+      return usageError(
+        io,
+        'init',
+        `--module-size is a positive multiple of 4 (0x… or decimal), not '${sizeText}'`,
+        json,
+      );
     const name = args.options['name'];
     const options: InitOptions = {
       ...(name === undefined ? {} : { name }),
@@ -137,8 +149,13 @@ export const initCommand: CommandSpec = {
       ...plan.diagnostics,
       ...(written.ok ? written.value.diagnostics : written.diagnostics),
     ];
-    if (wantsLockStep(diagnostics, await hasPackageLock(dir))) {
-      const lock = await writePackageLock(dir, { env: io.env });
+    if (args.flags['no-lock'] !== true && wantsLockStep(diagnostics, await hasPackageLock(dir))) {
+      // The one step that waits on the network: say so first, since npm may take up to a minute and prints nothing.
+      const onStart = (): void => {
+        if (!json)
+          io.stderr('init: writing package-lock.json with npm, which asks the npm registry (--no-lock skips this)…\n');
+      };
+      const lock = await writePackageLock(dir, { env: io.env, onStart });
       if (!lock.ok) diagnostics = [...diagnostics, lock.diagnostic];
     }
     const failed = diagnostics.some((d) => d.severity === 'error');

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -227,7 +227,7 @@ test("AGENTS.md cites the C-data ASSERT's message, and setup.sh runs its five du
   assert.match(setup, /^set -eu$/m);
   assert.match(
     setup,
-    /^main\(\) \{\n {2}check_toolchain\n {2}setup_agbcc\n {2}copy_baserom\n {2}install_romlift\n {2}generate_tree\n/m,
+    /^main\(\) \{\n {2}check_toolchain\n {2}copy_baserom\n {2}setup_agbcc\n {2}install_romlift\n {2}generate_tree\n/m,
   );
   assert.match(setup, /^AGBCC_COMMIT='da598c1d918402c42c0c0d7128ba14567f3175e9'$/m);
   assert.doesNotMatch(setup, /romlift\.toml[^\n]*>/, 'it never writes romlift.toml');
@@ -337,6 +337,191 @@ test(
       assert.equal(duty5(), 'generate\n', 'romlift.toml changed since');
       modulesMk(undefined);
       assert.equal(duty5(), 'generate\n', 'a modules.mk that records no SHA-1');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+// ---------------------------------------------------------------------------------------------------
+// What a project keeps for good: init writes these files once, so their text must stay true after the release.
+
+const TEMPLATE_INTERNAL: readonly (readonly [RegExp, string])[] = [
+  [/\bD\d{1,3}\b/, 'an internal decision number'],
+  [
+    /\bphase-\d|\broadmap\b|\bfinal-review\b|architecture §|\bfix round\b|\bplan\.md\b/,
+    'a document romlift does not ship',
+  ],
+  [
+    /not on the npm registry|on the npm registry yet|until (it|romlift) is published|\bunpublished\b|pre-release/,
+    'wording from before the release',
+  ],
+  [/dist\/cli\/main\.js/, 'the path that is no longer the bin'],
+  [/ROMLIFT_BENCH_ROOT|ROMLIFT_POC\b/, "a maintainer's environment variable"],
+];
+
+test('no scaffold file cites a decision number, an unshipped document or the time before the release', () => {
+  const found: string[] = [];
+  for (const entry of SCAFFOLD) {
+    // The register header's names (REG_OFFSET_DMA0SAD, …) are not prose.
+    if (entry.path.startsWith('include/')) continue;
+    entry.text.split('\n').forEach((line, index) => {
+      for (const [pattern, what] of TEMPLATE_INTERNAL)
+        if (pattern.test(line)) found.push(`${entry.path}:${index + 1}: ${what}: ${line.trim().slice(0, 100)}`);
+    });
+  }
+  assert.deepEqual(found, []);
+});
+
+test("the Node.js version the scaffold asks for is package.json's engines floor", () => {
+  const pkg = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as {
+    engines: { node: string };
+  };
+  const floor = /^>=(\d+\.\d+)$/.exec(pkg.engines.node)?.[1];
+  assert.ok(floor !== undefined, pkg.engines.node);
+  assert.match(textOf(SCAFFOLD, 'setup.sh'), new RegExp(`^NODE_MIN='${floor.replace('.', '\\.')}'$`, 'm'));
+  for (const file of ['README.md', 'AGENTS.md'])
+    assert.ok(textOf(SCAFFOLD, file).includes(`Node.js ${floor} or later`), file);
+});
+
+test('the CI workflow pins every action to a commit, limits its token and skips the build without the ROM', () => {
+  const workflow = textOf(SCAFFOLD, '.github/workflows/build.yml');
+  const uses = workflow.split('\n').filter((line) => /^\s*(- )?uses:/.test(line));
+  assert.equal(uses.length, 3);
+  for (const line of uses)
+    assert.match(line, /uses: actions\/[a-z-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, 'a full commit SHA and its version');
+  assert.match(workflow, /^permissions:\n {2}contents: read\n/m, 'a read-only token for every job');
+  assert.doesNotMatch(workflow, /^ +permissions:/m, 'no job widens it');
+  assert.match(workflow, /^ {10}persist-credentials: false$/m);
+  // The build job runs only with the secret: without it the job is skipped (not passed) and the run says why.
+  assert.match(workflow, /^ {4}needs: rom\n {4}if: needs\.rom\.outputs\.available == 'true'$/m);
+  assert.match(workflow, /HAS_BASEROM_URL: \$\{\{ secrets\.BASEROM_URL != '' \}\}/);
+  assert.match(workflow, /Not built/);
+  assert.doesNotMatch(workflow, /upload-artifact/, 'nothing built from the ROM leaves the runner');
+  assert.doesNotMatch(workflow, /^\s+if: steps\./m, 'no step-level skip that would leave a green build job');
+});
+
+const HAS_GIT = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
+
+/** A directory of programs that do nothing, named as setup.sh's toolchain check looks for them under PREFIX=fake-. */
+function fakeTools(dir: string): string {
+  const bin = join(dir, 'fake-bin');
+  mkdirSync(bin);
+  for (const tool of ['fake-as', 'fake-ld', 'fake-objcopy', 'fakecc', 'gcc', 'fake-romlift'])
+    writeFileSync(join(bin, tool), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  return bin;
+}
+
+function runSetup(cwd: string, bin: string): { readonly status: number | null; readonly out: string } {
+  const ran = spawnSync('sh', ['./setup.sh'], {
+    cwd,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${bin}:${process.env['PATH'] ?? ''}`,
+      PREFIX: 'fake-',
+      HOSTCC: 'fakecc',
+      ROMLIFT_CLI: 'fake-romlift',
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_SYSTEM: '/dev/null',
+    },
+  });
+  return { status: ran.status, out: `${ran.stdout}${ran.stderr}` };
+}
+
+function git(cwd: string, args: readonly string[]): string {
+  const ran = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' },
+  });
+  assert.equal(ran.status, 0, `git ${args.join(' ')}: ${ran.stderr}`);
+  return ran.stdout;
+}
+
+/** A project directory holding the rendered setup.sh, its SHA-1 file and, when `rom` is given, the ROM. */
+function setupProject(dir: string, rom: string | undefined): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'setup.sh'), textOf(SCAFFOLD, 'setup.sh'), { mode: 0o755 });
+  const sha1 = createHash('sha1')
+    .update(rom ?? 'the rom')
+    .digest('hex');
+  writeFileSync(join(dir, 'klonoa-eod.sha1'), `${sha1}  klonoa-eod.gba\n`);
+  writeFileSync(join(dir, 'romlift.toml'), 'schema = 1\n');
+  if (rom !== undefined) writeFileSync(join(dir, 'baserom.gba'), rom);
+}
+
+/** A built agbcc checkout at `dir`/tools/agbcc: a Git repository with one commit and the two compilers in bin/. */
+function builtAgbcc(dir: string): void {
+  const agbcc = join(dir, 'tools', 'agbcc');
+  mkdirSync(join(agbcc, 'bin'), { recursive: true });
+  writeFileSync(join(agbcc, 'build.sh'), '#!/bin/sh\n');
+  git(agbcc, ['init', '-q']);
+  git(agbcc, ['add', 'build.sh']);
+  git(agbcc, ['commit', '-q', '-m', 'agbcc']);
+  for (const cc of ['agbcc', 'old_agbcc']) writeFileSync(join(agbcc, 'bin', cc), '#!/bin/sh\n', { mode: 0o755 });
+}
+
+test(
+  'setup.sh names a missing or wrong ROM before it fetches or builds agbcc, and every missing tool at once',
+  { skip: HAS_MAKE && HAS_GIT ? false : 'no make or git on PATH' },
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), 'romlift-setup-rom-'));
+    try {
+      const bin = fakeTools(dir);
+      const project = join(dir, 'project');
+      setupProject(project, undefined);
+      const absent = runSetup(project, bin);
+      assert.equal(absent.status, 1);
+      assert.match(absent.out, /setup\.sh: error: baserom\.gba is missing: put your own copy of the ROM there/);
+      assert.ok(!existsSync(join(project, 'tools')), 'agbcc is not fetched for a project that has no ROM yet');
+      writeFileSync(join(project, 'baserom.gba'), 'another rom');
+      const wrong = runSetup(project, bin);
+      assert.equal(wrong.status, 1);
+      assert.match(wrong.out, /baserom\.gba has SHA-1 [0-9a-f]{40}, but klonoa-eod\.sha1 expects [0-9a-f]{40}/);
+      assert.ok(!existsSync(join(project, 'tools')));
+      // The toolchain check comes first and names everything missing: the prefixed binutils (PREFIX, as the Makefile
+      // reads it), the host compiler, and gcc, which agbcc's own build runs, while agbcc is not built.
+      rmSync(join(bin, 'fake-ld'));
+      rmSync(join(bin, 'fakecc'));
+      const missing = runSetup(project, bin);
+      assert.equal(missing.status, 1);
+      assert.match(missing.out, /setup\.sh: error: missing: fake-ld fakecc\. Install GNU binutils for ARM/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  'setup.sh registers tools/agbcc as a submodule at the top of a repository, and leaves an enclosing repository alone',
+  { skip: HAS_MAKE && HAS_GIT ? false : 'no make or git on PATH' },
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), 'romlift-setup-git-'));
+    try {
+      const bin = fakeTools(dir);
+      // A project of its own repository: the checkout setup.sh finds is registered.
+      const own = join(dir, 'own');
+      setupProject(own, 'the rom');
+      git(own, ['init', '-q']);
+      builtAgbcc(own);
+      const top = runSetup(own, bin);
+      assert.equal(top.status, 0, top.out);
+      assert.match(top.out, /registering tools\/agbcc as a submodule/);
+      assert.match(git(own, ['ls-files', '--stage', '--', 'tools/agbcc']), /^160000 /);
+      // A project inside another repository (a monorepo, a home directory under Git): nothing of that repository changes.
+      const outer = join(dir, 'outer');
+      const inner = join(outer, 'games', 'g1');
+      setupProject(inner, 'the rom');
+      git(outer, ['init', '-q']);
+      builtAgbcc(inner);
+      const before = git(outer, ['status', '--porcelain']);
+      const nested = runSetup(inner, bin);
+      assert.equal(nested.status, 0, nested.out);
+      assert.match(nested.out, /is inside the Git repository .*: not registering tools\/agbcc as a submodule there/);
+      assert.equal(git(outer, ['status', '--porcelain']), before, "the enclosing repository's index is untouched");
+      assert.ok(!existsSync(join(outer, '.gitmodules')));
+      assert.equal(git(outer, ['ls-files', '--stage']), '');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

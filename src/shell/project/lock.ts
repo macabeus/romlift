@@ -141,7 +141,14 @@ async function acquire(file: string, text: string): Promise<Acquired> {
     }
     const who = `pid ${holder.pid} on ${holder.host}`;
     if (holder.host !== self?.host || processAlive(holder.pid)) {
-      return { ok: false, diagnostic: locked(file, `is held by ${who}`) };
+      // A lock from another host cannot be checked from here, and a process id can be reused: say how to clear it.
+      return {
+        ok: false,
+        diagnostic: locked(
+          file,
+          `is held by ${who}; if no romlift run is active there (another machine or a container that is gone, or a process id that was reused), remove it`,
+        ),
+      };
     }
     if (attempt > 0 || !(await removeStale(file, held))) {
       return { ok: false, diagnostic: locked(file, `is held by ${who}, which is gone, and another run took it over`) };

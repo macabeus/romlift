@@ -69,6 +69,13 @@ export interface WritePlanInputs {
    * file exists without them gets a `mode` op. Default: none.
    */
   readonly executables?: ReadonlySet<string>;
+  /**
+   * The directory is not a project's own (`generate --out <dir>`): while romlift has written nothing there (no
+   * manifest and no journal), a generated path that exists with other content is refused with E_PATH_NOT_OWNED even
+   * under a generated root, so pointing --out at another checkout never replaces its ldscript.txt or asm/. Default
+   * false: in a project the generated roots are romlift's.
+   */
+  readonly foreign?: boolean;
 }
 
 export interface WritePlan {
@@ -86,6 +93,14 @@ export { GENERATED_ROOTS, underGeneratedRoot } from '../../foundation/util/proje
 /** romlift's own state directory in a project (gitignored). */
 export const ROMLIFT_DIR = '.romlift';
 export const MANIFEST_PATH = '.romlift/manifest.json';
+
+/**
+ * Whether `path` is named as the temporary file of a write is (the shell's atomicWrite: `.<name>.<12 hex digits>.tmp`
+ * beside the file, renamed over it). One that is still there was left by a run that was killed before its rename.
+ */
+export function isWriteTemporary(path: string): boolean {
+  return /(^|\/)\.[^/]+\.[0-9a-f]{12}\.tmp$/.test(path);
+}
 export const JOURNAL_PATH = '.romlift/journal.json';
 /** Taken with O_EXCL by the shell; holds the pid and host (§6.4). */
 export const LOCK_PATH = '.romlift/lock';

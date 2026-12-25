@@ -26,3 +26,16 @@ export function parseHeader(bytes: Uint8Array): CartridgeHeader {
     version: bytes[VERSION_OFFSET] ?? 0,
   };
 }
+
+/**
+ * A header title as a heading or a description shows it: printable ASCII only, every run of other characters
+ * (a control character, a byte above 0x7E) and of spaces one space, the ends trimmed; `fallback` (the build name)
+ * when nothing is left, as for a homebrew ROM whose title field is zeros.
+ */
+export function displayTitle(title: string, fallback: string): string {
+  const shown = title
+    .replace(/[^\x20-\x7e]+/g, ' ')
+    .replace(/ +/g, ' ')
+    .trim();
+  return shown.length > 0 ? shown : fallback;
+}

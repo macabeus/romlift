@@ -1,18 +1,20 @@
 # src/cli
 
-The `romlift` command: `main.ts`, argument parsing, the `CommandSpec` registry, exit codes, one file per command
+The `romlift` command: `bin.ts` (the package's bin: it calls `shell/launcher.ts`, which refuses a Node older than
+`engines.node` and runs `main.ts` in a child Node under the heap cap, 1,024 MiB or `ROMLIFT_MAX_OLD_SPACE_MIB`),
+`main.ts`, argument parsing, the `CommandSpec` registry, exit codes, one file per command
 under `commands/` (listed by `commands/index.ts`), and the text and NDJSON reporters. No command reads stdin or
 prompts (architecture §2.1). The CLI has five commands, the ones a user of a project runs (D108); the checks and
 tools a maintainer runs are `npm run` scripts and the bench.
 
 | Command | File |
 | --- | --- |
-| `init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--json]` | `commands/init.ts` |
+| `init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--no-lock] [--json]` | `commands/init.ts` |
 | `generate [--rom <rom>] [--dry-run] [--out <dir>] [--json]` | `commands/generate.ts` |
 | `update [--write] [--json]` | `commands/update.ts` |
 | `rename <old> <new> [--json]` | `commands/rename.ts` |
 | `explain <addr> [--rom <rom>] [--signatures <dir>] [--json]` | `commands/explain.ts` |
-| `--version` | `main.ts` |
+| `--version` (`-V`, `-v`), `help [command]` | `main.ts` |
 
 `commands/command-common.ts` holds what several commands share: the exit codes of a refusal and of a checked run
 (`refusedExitCode`, `verifyExitCode`), the diagnostics of a result (`allDiagnostics`), the op counts of a write plan
@@ -35,5 +37,11 @@ table entry's `target` and `thumbBit`, a raw instruction's `reason`, a data note
 `item:`. Its `--json` output is one `explain` line, the diagnostics and the summary, with every address spelt by
 `hexAddr` and nothing that depends on the path, the time or the locale.
 
+`explain`'s address is `0x` and hex digits, eight hex digits, a decimal number or, inside a project, a name or alias
+of `romlift.toml`'s `[functions]`, `[entry_points]` or `[symbols]` (`core/workflow/explain.ts` `configAddressOf`).
+
 Exit codes: 0 ok, 3 a failed self-check, 1 an error diagnostic that is not a self-check's (the input, the model, a
-write), 2 usage.
+write), 2 usage, 70 a bug. A usage error of a known command prints its message and the pointer to that command's
+help; only a line that names no command prints the program's usage. With `--json` every run ends in a `summary`
+line: a usage error and a bug print an `E_USAGE` or `E_INTERNAL` diagnostic line first (`codes.ts`), with the text
+still on stderr.

@@ -28,6 +28,7 @@ test('usageText lists commands sorted by name', () => {
       '  zeta        Last by name',
       '',
       "Run 'romlift <command> --help' for the options of a command, 'romlift --version' for the version.",
+      'Exit codes: 0 ok, 1 an error in the input or the project, 2 a command line that is not usable, 3 a failed self-check, 70 a bug in romlift.',
       '',
     ].join('\n'),
   );
@@ -36,7 +37,7 @@ test('usageText lists commands sorted by name', () => {
 test('usageText with no commands', () => {
   assert.equal(
     usageText([]),
-    "Usage: romlift <command> [options]\n\nCommands:\n  (none)\n\nRun 'romlift <command> --help' for the options of a command, 'romlift --version' for the version.\n",
+    "Usage: romlift <command> [options]\n\nCommands:\n  (none)\n\nRun 'romlift <command> --help' for the options of a command, 'romlift --version' for the version.\nExit codes: 0 ok, 1 an error in the input or the project, 2 a command line that is not usable, 3 a failed self-check, 70 a bug in romlift.\n",
   );
 });
 

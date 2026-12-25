@@ -1,4 +1,4 @@
-// g4.worktree (architecture §6.3 setup.sh duty 3, §13, R8): in a fresh `git worktree` of an initialised and
+// g4.worktree (architecture §6.3 setup.sh duty 2, §13, R8): in a fresh `git worktree` of an initialised and
 // committed project, `./setup.sh` copies the ROM from the main checkout (checked against <name>.sha1) and
 // `make` ends at the SHA-1. The ROM itself is never committed: the scaffold's .gitignore must exclude it. Nor is the
 // generated tree (plan.md R4 and its scaffold table, "In Git: No"; the owner's answer to phase-4 Q9, D79 b): the

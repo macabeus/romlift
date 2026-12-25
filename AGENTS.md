@@ -35,9 +35,9 @@ and the exit commands of each phase). Follow them; a decision changes only throu
 | `npm run agbcc` | builds the `tools/agbcc` submodule in place (its `build.sh` and `install.sh`) when it is not yet built at `templates/agbcc.json`'s commit, and prints its directory (D120) |
 | `npm run fixtures -- rebuild\|check [--only <name>]` | builds the synthetic fixtures with agbcc and binutils; `check` compares them with the committed builds (D28) |
 | `npm run export-poc -- --mode scored\|parity\|queries\|raw [--pin]` | runs the read-only PoC from `ROMLIFT_POC` and dumps into `bench/.local/poc/<rom>/`: `scored.json` (its scored run and scaffold verdict; every tuning ROM, tmc from romlift's dataset, whose digest the dump records; a dump on romlift's dataset is checked against `bench/baseline/poc-dump-rows.json`, which `--pin` rewrites with the dump's row, the PoC reference `bench run` reads for tmc, D127), `parity.json` (its parity view, and the digests into `bench/baseline/poc-digests.json`), `queries.ndjson` and `readings.ndjson` (the lockstep log, archived and re-read by its validating reader; nothing replays it since D59) (architecture §4.5); from phase 3, `--mode raw` dumps the PoC's raw-printer output (its `rawLines`) of every committed fixture, which romlift's raw printer reproduces (roadmap 3.B) |
-| `node --conditions=source src/cli/main.ts <command>` | runs the `romlift` CLI from source; its five commands are `init`, `generate`, `update`, `rename` and `explain` (D108) |
+| `node --conditions=source src/cli/main.ts <command>` | runs the `romlift` CLI from source; its five commands are `init`, `generate`, `update`, `rename` and `explain` (D108), beside `help [command]` and `--version` (`-V`, `-v`). [docs/cli.md](docs/cli.md) is the user's reference of every option, the `--json` lines and the exit codes: change it with the command |
 | `node --conditions=source src/cli/main.ts explain <addr> [--rom <rom>] [--json]` | what romlift decided about one address: claim, owner, provenance, rejections, verdicts, rules, and its chunk and item; with `--rom` the discover analysis of a bare ROM, else the project's ROM and TOML (confirm mode) |
-| `node --conditions=source src/cli/main.ts init <rom> [dir] [--name <name>] [--module-size <bytes>] [--json]` | from phase 4: creates a project in an empty directory (default the current one): `romlift.toml`, `decomp.yaml`, the scaffold (`Makefile`, `setup.sh`, `AGENTS.md`, …), `src/<module>.c` stubs and the generated tree; the ROM is copied to `baserom.gba`; then `./setup.sh && make` builds `<name>.gba` to the ROM's SHA-1 (`ROMLIFT_CLI` makes `setup.sh` run that command instead of `npx romlift`, `AGBCC_URL` fetches the pinned agbcc from a mirror) |
+| `node --conditions=source src/cli/main.ts init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--no-lock] [--json]` | from phase 4: creates a project in an empty directory (default the current one): `romlift.toml`, `decomp.yaml`, the scaffold (`Makefile`, `setup.sh`, `AGENTS.md`, …), `src/<module>.c` stubs and the generated tree; the ROM is copied to `baserom.gba`; then `./setup.sh && make` builds `<name>.gba` to the ROM's SHA-1 (`ROMLIFT_CLI` makes `setup.sh` run that command instead of `npx romlift`, `AGBCC_URL` fetches the pinned agbcc from a mirror); `--no-lock` skips writing `package-lock.json`, which asks the npm registry; a `.gitignore` already there is extended, not replaced |
 | `node --conditions=source src/cli/main.ts generate [--rom <rom>] [--dry-run] [--out <dir>] [--json]` | from phase 4, inside a project: regenerates `asm/`, `data/`, `expected/`, `ldscript.txt`, `symbols.ld`, `objdiff.json`, `modules.mk` (which records `romlift.toml`'s SHA-1, so the scaffold's `make` stops on a tree older than the TOML, D82 a, and is written last, D83 d; the config is always `romlift.toml`, D83 b) and missing `src/*.c` from the project's ROM and `romlift.toml`; never writes the TOML; a model error (`E_MODULE_BORDER`, …) writes nothing and exits 1 |
 | `node --conditions=source src/cli/main.ts update [--write] [--json]` | inside a project: what discover finds that `romlift.toml` lacks, as a patch that keeps the file's comments (`--write` saves it) |
 | `npm run signatures -- build <spec> [--out <dir>] [--json]` | builds `signatures/<library>.json` (local, gitignored, D40; `--out` another directory) from a spec in `signatures/specs/` and its reference datasets, which need their decomp checkouts (ROM, ELF, map) under `ROMLIFT_BENCH_ROOT`; neither the specs nor built files are in the npm package (final-review clean-clone-2, D106 b). A maintainer's tool (`bench/tools/signatures.ts`), not a command of the CLI (D108) |
@@ -45,14 +45,24 @@ and the exit commands of each phase). Follow them; a decision changes only throu
 | `node --conditions=source src/cli/main.ts rename <old> <new> [--json]` | from phase 6 (moved from phase 5, D92), inside a project: renames a function or symbol, a one-line TOML patch (its `from` dropped) and identifier tokens only in `src/` and `include/`; exits 1 when `<new>` is a name of the TOML or of the project's model (a default chunk, symbol or label name, or a `runs_at` module's `__load_<module>`, D96 c), `<old>` is unknown, or a file it cannot edit (a link, not UTF-8, binary) names `<old>`; warns `W_RENAME_SKIPPED` for each other such file (D95 c) |
 | `node --conditions=source src/cli/main.ts init <rom> --no-signatures` | from phase 6: `init` without the signature layer (D93) |
 | `npm run bench -- signatures [--only <rom>] [--loo] [--json]` | from phase 6: the signatures family after a seedless discover run on each tuning ROM (`g6.signatures-judged`), sealed ROMs by counts only (`g6.signatures-heldout`), and with `--loo` leave-one-reference-out (`g6.signatures-loo`; a member that leaving its reference out renames counts as its counterpart, D94 d) |
-| `npm run build` | emits `dist/` for publishing and for running romlift from a checkout before it is published (`export ROMLIFT_CLI="node <checkout>/dist/cli/main.js"`, then `$ROMLIFT_CLI init <rom>` and `./setup.sh && make` in the project, so init skips the npm lock step too; README "Try it before it is published"); development never builds |
+| `npm run build` | removes `dist/` and emits it again (`npm run clean`, then `tsc -p tsconfig.build.json`, which emits nothing on a type error): the published code, and how romlift runs from a checkout (`ROMLIFT_CLI="node <checkout>/dist/cli/bin.js"`, README "Running from a source checkout"); development never builds. `npm pack` and `npm publish` run it through `prepack`, which also takes the `source` export conditions out of the packed `package.json` (`bench/tools/pack-manifest.ts strip`); `postpack` puts them back (after an interrupted pack: `node bench/tools/pack-manifest.ts restore`) |
 | `node --conditions=source src/cli/main.ts --version` | the package version (final-review end-to-end-user-12) |
 
 Node runs the TypeScript sources directly (type stripping, `--conditions=source`); `engines.node` is
-`>=24.7` and CI runs Node 24 on Linux (D2, D30, D108, D115). The installed `romlift` bin (`dist/cli/main.js`) runs Node with V8's old space capped at
-1,024 MiB: the first line of `src/cli/main.ts` is `#!/usr/bin/env -S node --max-old-space-size=1024`, which `tsc` keeps
-(the owner's answers to Q2, Q6 and Q7 of phase-3.md, D68 b, D69, D72; Q7's 1,024 replaces Q6's 384, which replaced Q2's
-256); `node --conditions=source src/cli/main.ts` does not apply it, so pass `--max-old-space-size=1024` to measure memory as a user's run holds it (`bench large-rom --bin` does, D70).
+`>=24.7`, and CI runs the newest Node 24 and 24.7.0, the floor, on Linux (D2, D30, D108, D115). `package.json` `os` is
+`darwin` and `linux`: Windows runs romlift through WSL only. The installed `romlift` bin is `dist/cli/bin.js`
+(`src/cli/bin.ts`, a plain `#!/usr/bin/env node` file that calls `src/shell/launcher.ts`): it refuses a Node older
+than the floor with one line and exit 1, then runs `main.js` in a child Node with V8's old space capped at 1,024 MiB
+(the owner's answers to Q2, Q6 and Q7 of phase-3.md, D68 b, D69, D72; Q7's 1,024 replaces Q6's 384, which replaced
+Q2's 256), or at `ROMLIFT_MAX_OLD_SPACE_MIB`, and says how to raise the cap when the command is aborted. Both files
+keep to syntax an old Node parses, since the refusal must reach it. The first line of `src/cli/main.ts` is still
+`#!/usr/bin/env -S node --max-old-space-size=1024`, which `tsc` keeps, for a `main.js` executed directly;
+`node --conditions=source src/cli/main.ts` does not apply the cap, so pass `--max-old-space-size=1024` to measure
+memory as a user's run holds it (`bench large-rom --bin` does, D70).
+
+The workflows under `.github/workflows/` pin each action to a commit SHA with its version in a comment, grant
+`contents: read` only and check out without persisted credentials; the scaffold's `templates/build.yml` does the
+same. Update a pin by resolving the new tag's commit, never by a bare tag.
 
 ### Environment
 
@@ -64,17 +74,38 @@ Node runs the TypeScript sources directly (type stripping, `--conditions=source`
 | `ROMLIFT_GATE_TIER` | `ci` | the tier the gate tests run (`ci` or `real`); `bench gates --tier` passes it to them |
 | `ROMLIFT_GATE_REPORT` | unset | a file each gate test appends its verdict to, one NDJSON line per gate with its time (`test/gates/gate.ts`) |
 | `ROMLIFT_GATE_SHARED` | unset | a directory where gate tests keep the output of a command several of them read (`cx.npmShared`: `bench run --json`, `bench speed --json`), keyed by the command and the gate's input digests; `bench gates` sets it to a fresh directory per invocation; unset, each gate runs the command itself (D127) |
-| `ROMLIFT_CLI` | unset | in a generated project, the romlift command `setup.sh` and the `Makefile`'s messages use instead of `npx romlift` (romlift is unpublished, D76 d); init skips the npm lock step while it is set |
+| `ROMLIFT_CLI` | unset | in a generated project, the romlift command `setup.sh` and the `Makefile` run instead of `npx romlift`: a source checkout's build (`node <checkout>/dist/cli/bin.js`) or any other romlift (D76 d); `setup.sh` then installs nothing with npm, and init skips the npm lock step while it is set |
+| `ROMLIFT_MAX_OLD_SPACE_MIB` | `1024` | the heap cap of the `romlift` bin's child Node, a whole number of MiB from 64 (`src/shell/launcher.ts`); a user's remedy for a command aborted at the cap |
 | `ROMLIFT_SIGNATURES` | unset | a directory of built signature files that `init`, `update` and `explain --rom` read instead of the package's `signatures/` (`W_SIGNATURES_ABSENT` names it); `npm run signatures -- build` writes to `signatures/` or `--out` |
 | `ROMLIFT_OBJDIFF` | unset | the objdiff-cli executable of the objdiff family (measured from phase 3, gated by `g6.objdiff` in phase 6, D92); without it the bench looks for the repository's `bench/.local/objdiff-target` build (then the main checkout's, from a worktree), then on `PATH`, then at `$ROMLIFT_BENCH_ROOT/objdiff/target/release/objdiff-cli`, and requires the version pinned in `bench/tools/objdiff.version` (D34, D62 j) |
 
-There is no formatter, and ESLint checks the architecture only (D117). Strictness comes from `tsconfig.json`, and the
+Prettier formats the code (`npm run format`; CI runs `npm run format:check`, D119), and ESLint checks the
+architecture only, no style rule (D117). Strictness comes from `tsconfig.json`, and the
 layer rules, globals allowlist, `Map` iteration rule, barrel shape and dynamic-import rule are ESLint rules in
 `eslint.config.js`: the import edges are eslint-plugin-boundaries policies in `lint/edges.ts` (architecture §2 written
 as data), and the rules no plugin has are in `lint/plugin.ts`. An editor with the ESLint extension shows a violation
 as you type; `npm run lint` and `npm test` fail on one. An `eslint-disable` comment has no effect and fails the lint
-itself: an exception is a change to `eslint.config.js` or `lint/`, made in the open. Style follows the code in the architecture: two-space indent, single
-quotes, semicolons, and `.editorconfig` for whitespace.
+itself: an exception is a change to `eslint.config.js` or `lint/`, made in the open. `.editorconfig` holds the
+whitespace rules Prettier does not (Markdown, the templates and the other files `.prettierignore` leaves out).
+
+## What a user reads
+
+- **[README.md](README.md)** is the page npmjs.com shows. It describes romlift as the published package (`npx
+  romlift`, `npm install romlift`), and `ROMLIFT_CLI` only as the way to run a source checkout. Every `sh` block in it
+  must work as written in bash and in zsh (zsh does not split `$VAR` into words, so a command is never run through a
+  variable).
+- **[docs/cli.md](docs/cli.md)**, **[docs/romlift-toml.md](docs/romlift-toml.md)** and
+  **[docs/diagnostics.md](docs/diagnostics.md)** are the user's references, linked from the README and not in the
+  tarball (`files` is `dist/` and `templates/`). A new option, TOML key or diagnostic code lands with its line there;
+  `test/unit/diagnostics/reference.test.ts` fails on a code without a row or with another severity.
+- **[CHANGELOG.md](CHANGELOG.md)** gets a line under "Unreleased" for every change a user can see.
+- **No internal reference in what a user reads**: no decision number, no phase or review name, no document that is
+  not shipped, in a diagnostic message, the help, a generated file or a template
+  (`test/unit/diagnostics/user-facing-text.test.ts` scans `src/`, `test/unit/scaffold/render.test.ts` the scaffold).
+  The README and the three references above follow the same rule; this file, `docs/architecture.md`,
+  `docs/decisions.md` and the `index.md` files are for contributors and cite decisions freely.
+- Text about another published package (`@gba-kit/*`, `@match-kit/*`, asmlift, objdiff) says what that package does
+  in its own terms, never as a part of romlift.
 
 ## Code rules
 

@@ -11,6 +11,7 @@
 // so a file of another schema never half-decodes. The first issue is the refusal, spelled by issues.ts.
 import { z } from 'zod';
 
+import { MODULE_NAME_RULE, SYMBOL_NAME_RULE, isModuleName, isSymbolName } from '../../foundation/asm/dialect.ts';
 import type { Addr, Mode } from '../../foundation/rom/span.ts';
 import { firstIssue } from './issues.ts';
 import { anyText, exactObject, listOf, nonEmptyText } from './zod-helpers.ts';
@@ -153,9 +154,29 @@ const referenceSchema = exactObject({ dataset: nonEmptyText, commit: nonEmptyTex
 
 const linkOrderSchema = exactObject({ reference: nonEmptyText, members: listOf(exactObject({ id: memberIdText, addr: integerFrom(0) })) });
 
+/**
+ * Whether `name` can be a library's name: it names the built file `signatures/<library>.json` and, in a project,
+ * the library's `[[modules]]` entry (layout/infer-modules.ts freeModuleName), so it is a module name (isModuleName):
+ * no '.', no '-', no leading digit.
+ */
+export function isLibraryName(name: string): boolean {
+  return isModuleName(name);
+}
+
+/** What isLibraryName accepts, as a refusal says it. */
+export const LIBRARY_NAME_RULE = `a module name: ${MODULE_NAME_RULE}`;
+
+/**
+ * A member's name becomes a `[functions]` or `[symbols]` name of the project and a label of its files, and the
+ * library's name a `[[modules]]` name (layout/infer-modules.ts freeModuleName): both are checked here, so a file that
+ * would make init write a romlift.toml it cannot read back is skipped as invalid instead.
+ */
+const symbolNameText = nonEmptyText.refine(isSymbolName, { error: (issue) => `'${String(issue.input)}' is not an assembler symbol name (${SYMBOL_NAME_RULE})` });
+const libraryNameText = nonEmptyText.refine(isLibraryName, { error: (issue) => `'${String(issue.input)}' is not a library name (${LIBRARY_NAME_RULE})` });
+
 const functionSchema = exactObject({
   id: memberIdText,
-  name: nonEmptyText,
+  name: symbolNameText,
   mode: z.enum(['thumb', 'arm'], { error: "must be 'thumb' or 'arm'" }),
   size: integerFrom(1),
   bytes: hexText,
@@ -164,7 +185,7 @@ const functionSchema = exactObject({
 
 const tableSchema = exactObject({
   id: memberIdText,
-  name: nonEmptyText,
+  name: symbolNameText,
   size: integerFrom(1),
   bytes: hexText,
   mask: hexText,
@@ -196,7 +217,7 @@ const versionSchema = exactObject({
 
 const fileSchema = exactObject({
   schema: z.literal(3, { error: (issue) => `is ${JSON.stringify(issue.input)}, not 3` }),
-  library: nonEmptyText,
+  library: libraryNameText,
   builtWith: anyText,
   versions: listOf(versionSchema),
 });

@@ -91,9 +91,11 @@ objects or string-literal unions.
 romlift/
   AGENTS.md                         agent instructions (never CLAUDE.md)
   README.md
-  package.json                      bin romlift (dist/cli/main.js, whose first line runs Node with
-                                    --max-old-space-size=1024, D68 b, D72); exports ".", "./node", "./isa", "./internal" (source/default
-                                    conditions); engines node >=24.7; files: dist/, templates/
+  package.json                      bin romlift (dist/cli/bin.js, the launcher: it refuses a Node below the engines floor
+                                    and runs dist/cli/main.js in a child Node with --max-old-space-size=1024 or
+                                    ROMLIFT_MAX_OLD_SPACE_MIB, D68 b, D72, D128); exports ".", "./node", "./internal"
+                                    (source/default conditions; prepack strips `source` from the packed manifest) and
+                                    "./package.json"; engines node >=24.7; os darwin, linux; files: dist/, templates/
   package-lock.json
   tsconfig.json, tsconfig.build.json
   eslint.config.js                  the architecture rules of §2 and nothing else (D117); no inline disable comment works
@@ -226,8 +228,11 @@ romlift/
       toolchain/                    binutils.ts, corpus.ts (runCorpus), corpus-inputs.ts (the corpus
                                     inputs digest), link-check.ts, npm.ts (D55)
       signatures/                   build-from-references.ts, locate.ts
+      launcher.ts                   the bin's launcher: refuses a Node below the engines floor, then runs cli/main in a
+                                    child Node under the heap cap (1,024 MiB or ROMLIFT_MAX_OLD_SPACE_MIB, D128)
     cli/
-      main.ts, args.ts, registry.ts, exit-codes.ts
+      bin.ts                        the package's bin: calls shell/launcher.ts and nothing else
+      main.ts, args.ts, registry.ts, exit-codes.ts, codes.ts (E_USAGE, E_INTERNAL)
       commands/                     index.ts (the five commands, D108), one file per command,
                                     command-common.ts (what the commands share: exit codes, usage errors, span and
                                     provenance JSON, op counts, batched output; no command imports another's, D78 f)
@@ -901,7 +906,7 @@ The rules, with the PoC source each one is ported from (`romlift-poc/src/analysi
 | gap | `gap.adr-block-absorb` (GapAbsorb), `gap.tiled-hole` (GapHead), `gap.tiled-hole-inner`, `gap.forward-chain`, `gap.arm-scan`, `gap.end-anchor`, `gap.backward-prologue-chain` (GapProposer), `gap.arm-over-prologueless-thumb` (GapPrefer), `gap.skip-padding-and-pointers` (GapSkip) | `fillGaps()`: `absorbRun`, `holeHead`, `tryTiledHole` and the head acceptance (both through the proposers after the pair, `gap.tiled-hole-inner`, D59), `thumbCandidate`, `armAhead`, the comparison at the same cursor, the end-anchor loop, the backward prologue chain, the padding and pointer-word step; since D60 `gap.end-anchor` also takes a veneer-array element and a `push {.., lr}` on 2 mod 4, and `gap.forward-chain` declines a word holding an accepted function's address |
 | claim | `claim.adjacent-pools`, `claim.far-pools`, `claim.dead-code-in-extent` | `claim()`, `Func.end`; `claim.dead-code-in-extent` leaves an unreached copy of the reading's own `movs rX, #k; b T` entry stub free (D60 d) |
 | region | `region.startup`, `region.padding`, `region.data-after-code` | `startup` getter, classification |
-| sig (§7) | `sig.unique-fit`, `sig.link-order-run`, `sig.neighbour-spacing`, `sig.pinned-both-sides`, `sig.short-member-window` | `signatures/apply.ts`; their own registry in `core/signatures/rules/` |
+| sig (§7) | `sig.unique-fit`, `sig.link-order-run`, `sig.neighbour-spacing`, `sig.pinned-both-sides`, `sig.short-member-window` | `core/signatures/match.ts` runs them in the order of `policy.ts`'s stages, and `resolve.ts` settles the overlaps between versions; their own registry in `core/signatures/rules/` |
 
 The registry test (`g2.rule-registry`) fails on a rule without complete metadata (`summary`, `restsOn`,
 `recovers`, `reads`, `adds`, and `origin` for seed and gap rules), on a rule that is in no pipeline slot
@@ -1455,15 +1460,20 @@ only `update --write` and `rename` patch the TOML.
 - `tools/agbcc` is a submodule at the commit pinned in `templates/agbcc.json`, the repository and commit of romlift's
   own `tools/agbcc` (D120). `init` writes `.gitmodules` (`ignore = dirty`, `shallow = true`); `setup.sh` registers
   and checks out the submodule (or clones it outside Git).
-- `setup.sh` has five duties, each a template with a golden test: (1) check the toolchain
-  (`arm-none-eabi-as`, `-ld`, `-objcopy`, `make`, a host C compiler for agbcc); (2) fetch and build agbcc
-  and old_agbcc when `tools/agbcc/bin/agbcc` is missing; (3) in a `git worktree` without the ROM, copy
-  `baserom.gba` from the main worktree (the first entry of `git worktree list --porcelain`) and check it
-  against `<name>.sha1`; (4) `npm ci`, or `npm install` when no lock exists yet; (5) `npx romlift
+- `setup.sh` has five duties, each a template with a golden test: (1) check the toolchain, every program the
+  duties below and `make` run, before any of them starts (`${PREFIX}as`, `-ld`, `-objcopy` with the Makefile's
+  `PREFIX`, `make`, the host C compiler `HOSTCC`; `git` and `gcc`, which agbcc's own build names, while agbcc is not
+  built; `node` at the engines floor and `npm` unless `ROMLIFT_CLI` is set); (2) in a `git worktree` without the
+  ROM, copy `baserom.gba` from the main worktree (the first entry of `git worktree list --porcelain`) and check it
+  against `<name>.sha1`, before the slow duty, so a missing or wrong ROM is the first thing a user hears of;
+  (3) fetch and build agbcc and old_agbcc when `tools/agbcc/bin/agbcc` is missing, registering the checkout as a
+  submodule only when the project directory is the top of its Git repository (inside another repository it changes
+  nothing of that repository and says so);
+  (4) `npm ci`, or `npm install` when no lock exists yet; (5) `npx romlift
   generate` when `asm/` is absent, or when `romlift.toml` is not the one `modules.mk` records (its
   `ROMLIFT_TOML_SHA1`: a pull or a checkout changed it since the last `generate`; fix round 6, D82 a). `ROMLIFT_CLI`, when set, is the romlift command setup.sh runs instead of `npx
-  romlift`, and duty 4 is then skipped: the way to drive an unpublished romlift (a checkout's source CLI, an installed
-  tarball's bin). The gates set it; `g4.packed-e2e` runs one fixture without it, its package.json pointed at the
+  romlift`, and duty 4 is then skipped: the way to drive a romlift that is not the pinned npm version (a checkout's
+  source CLI, an installed tarball's bin). The gates set it; `g4.packed-e2e` runs one fixture without it, its package.json pointed at the
   packed tarball, so duties 4 and 5 run as a user's (D75 o). The scaffold's `.gitignore` ignores the generated roots
   (`/asm/`, `/data/`, `/expected/`, `/ldscript.txt`, `/symbols.ld`, `/modules.mk`, `/objdiff.json`; R4, the owner's
   answer to phase-4 Q9, D79 b), so a fresh clone or worktree has no `asm/` and duty 5 writes the tree; `g4.worktree`
@@ -1472,7 +1482,7 @@ only `update --write` and `rename` patch the TOML.
   `romlift.toml` bytes it was generated from (`ROMLIFT_TOML_SHA1`, the shell's hash passed in as
   `EmitContext.configSha1`; absent outside a project), and the `Makefile` stops before any build while the file's
   SHA-1 differs (`make clean` excepted), naming `$(ROMLIFT_CLI) generate` when that is set, else `npx romlift
-  generate` with the `ROMLIFT_CLI` remedy, and stops with a message while `baserom.gba` is missing (D106 j); a C
+  generate`, and stops with a message while `baserom.gba` is missing (D106 j); a C
   object's recorded SHA-1 leaves that line out (D82 a). The `Makefile` includes `modules.mk` and uses the per-compiler rule of
   `templates/compilers/<id>.mk`; an explicit rule the user adds for one object takes precedence over the
   pattern rule, which is how a legacy project keeps hand-written compile steps (D47).
@@ -1717,7 +1727,7 @@ The keys the example does not show in full (final-review docs-and-plan-9):
   `core/signatures/library-ids.ts`) check the version: one no local build shows gets the family's `-O1`, compiler
   unknown; (2) **frame pointer**: at least half of the module's Thumb functions set up `r7` from `sp` within their
   first four instructions, `-O0`; (3) **level idioms**: `x & ~k` and `x == -k` spelled `movs t, #k; bics x, t` and
-  `movs t, #k; cmn x, t` vote `-O1`, `movs t, #k; negs t, t; ands x, t` and `movs t, #k; negs t, t; cmp x, t` vote
+  `movs t, #k; cmn x, t` vote `-O1`, `movs t, #k; negs t, t; ands x, t` (or `ands t, x`: -O2 writes either order) and `movs t, #k; negs t, t; cmp x, t` vote
   `-O2` (`t` the same register throughout and never `x`); at least two votes, all for one level, decide it, and votes
   for two levels are reported (`I_BUILD_FLAGS_MIXED`), never proposed. A library's code beside other code is reported
   the same way. `init` writes the keys that differ from the module's default build and says why
@@ -2289,6 +2299,8 @@ per-ROM thresholds and "at least two sealed ROMs pass" still decide.
 | `dataset-check` | the dataset-against-ELF check |
 | `doctor-real` | checks every ROM, ELF, object directory, the PoC checkout and the toolchain against their recorded digests, before a run |
 | `web [--port 4173] [--base]` | serves the report |
+| `provenance [--json]` | the committed artifact matches the sources, its gate record, families and dataset rows (§8.6) |
+| `large-rom [--json] [--rom <path>] [--bin]` | the memory family: `init` and `generate` on the 32 MiB synthetic ROM (or `--rom`), each in a child process under the bin's heap cap (`g3.large-rom`, §9.4); `--bin` runs the bin's own commands |
 | `gates [--require <phase>] [--tier ci\|real]` | runs the gate tests and prints every gate with its verdict, its wall time and its input digests; `--tier real` writes the gate record, each gate's time (`ms`) included, into `results.json`; gates that read one command's output (`bench run --json`, `bench speed --json`) share a single run of it per invocation, through the directory it passes as `ROMLIFT_GATE_SHARED` (D127) |
 | `signatures [--only <rom>] [--loo] [--json]` | phase 6: the signatures family (§8.4) after a seedless discover run, per tuning ROM (`romlift/bench-signatures@1`), sealed ROMs by counts only; `--loo` rebuilds each multi-reference version without each reference (`romlift/bench-signatures-loo@1`); `g6.signatures-judged`, `-heldout`, `-loo` read it |
 | `build-flags [--only <rom>] [--json]` | the build flags inferred on each tuning ROM after a seedless discover run, per object of the reference map (each made one `c` module) and per `init` module (`romlift/bench-build-flags@1`); sealed datasets are never read; `g6.build-flags` reads it (D126) |
@@ -2296,9 +2308,12 @@ per-ROM thresholds and "at least two sealed ROMs pass" still decide.
 npm scripts: `typecheck` (`tsc --noEmit`), `lint` (ESLint with `eslint.config.js`, D117), `format` and `format:check`
 (Prettier with `.prettierrc.json`, D119), `test` (unit, golden, architecture, property and mutation
 tests, `node --conditions=source --test`), `corpus` (generate and assemble the corpus), `fixtures`
-(`rebuild` and `check`), `bench`, `export-poc` (`--mode scored|parity|queries`; runs
+(`rebuild` and `check`), `bench`, `export-poc` (`--mode scored|parity|queries|raw`; runs
 `bench/tools/export-poc.ts`, which spawns the PoC's own `tsx` from `ROMLIFT_POC`), `test:local` (needs ROMs
-and the PoC), `build` (`dist/`).
+and the PoC), `agbcc` (builds the `tools/agbcc` submodule in place, D120), `signatures` (`build <spec>`, the
+signature builder, D108), `toolchain` (`build`, the toolchain references a spec names, D123), `clean` and `build`
+(`dist/`, removed first and emitted only when the types check), and `prepack` and `postpack`, which npm runs around
+`npm pack` and `npm publish`: the build, then `bench/tools/pack-manifest.ts strip` and `restore` (D128).
 
 ### 8.6 Provenance and CI
 
@@ -2314,12 +2329,13 @@ information.
 
 **Workflows** (`.github/workflows/`):
 
-- `ci.yml` (Node 24, D115): `npm test` (whose test/architecture.test.ts typechecks the repository, so no separate
+- `ci.yml` (the newest Node 24 and 24.7.0, the engines floor; D115, D128): `npm test` (whose test/architecture.test.ts typechecks the repository, so no separate
   `npm run typecheck` step), `npm run bench -- gates --require $(phase) --tier ci`, the determinism runs with a varied environment, which compare the synthetic-tier analysis and tree digests,
   and `npm run bench -- regression` against the merge-base (from phase 2). Until D115 a final job compared the
   digests of Node 22.18 and 24 (D30).
 - `printer.yml`: the corpus on Ubuntu's apt binutils.
-- Every job runs on Linux (`ubuntu-latest`) only (D108).
+- Every job runs on Linux (`ubuntu-latest`) only (D108). Every action is pinned to a commit SHA, with
+  `permissions: contents: read` and no persisted checkout credentials (D128).
 - `fixtures.yml`: builds agbcc at the pinned commit, rebuilds every fixture and compares as above, then
   `init`, `setup.sh` and `make` per fixture (from phase 4).
 - `packed.yml` (from phase 4): `npm pack`, install the tarball into an empty directory with
@@ -2340,8 +2356,8 @@ architecture-2). The codes:
 | Code | Module |
 | --- | --- |
 | `E_ROM_NOT_GBA` | `foundation/rom` |
-| `E_TOML_PARSE`, `E_TOML_SCHEMA`, `E_TOML_KEY_SPELLING`, `E_DUPLICATE_ADDRESS`, `E_FUNCTION_MISALIGNED`, `E_TOML_PATCH_REFUSED`, `E_UNKNOWN_COMPILER`, `E_DECOMP_YAML_INVALID`, `E_ROM_SHA1_MISMATCH` | `core/config` |
-| `E_MODULE_BORDER`, `E_MODULE_ORDER`, `E_MODULE_NAME_DUPLICATE`, `E_NAME_COLLISION`, `E_NAME_INVALID`, `E_OVERRIDE_INVALID`, `E_DATA_RANGE_INVALID`, `E_MODULE_SOURCE_INVALID`, `E_ENTRY_POINT_OUTSIDE`, `W_CROSS_MODULE_SHORT_BRANCH`, `W_INTERWORKING_BRANCH`, `W_FUNCTION_OUTSIDE_ROM`, `W_OVERRIDE_OUTSIDE_ROM`, `W_OVERRIDE_IGNORED`, `W_SYMBOL_UNPLACED`, `W_POOL_WORD_PAST_SYMBOL`, `W_DATA_RANGE_TO_ROM_END` | `core/model` (`E_DATA_RANGE_INVALID`: a C data range, phase 6, D92; `E_MODULE_SOURCE_INVALID`: a hand-written source, D109; `W_POOL_WORD_PAST_SYMBOL`: words past an unsized RAM symbol, D110; `W_DATA_RANGE_TO_ROM_END`: a data range nothing ends, D112) |
+| `E_TOML_PARSE`, `E_TOML_SCHEMA`, `E_TOML_KEY_SPELLING`, `E_DUPLICATE_ADDRESS`, `E_FUNCTION_MISALIGNED`, `E_TOML_PATCH_REFUSED`, `E_UNKNOWN_COMPILER`, `E_DECOMP_YAML_INVALID`, `E_ROM_SHA1_MISMATCH`, `W_BUILD_NAME_IGNORED` | `core/config` (`W_BUILD_NAME_IGNORED`: `[build] name` edited after `init`, which alone reads it) |
+| `E_MODULE_BORDER`, `E_MODULE_KIND_INVALID`, `E_MODULE_ORDER`, `E_MODULE_NAME_DUPLICATE`, `E_NAME_COLLISION`, `E_NAME_INVALID`, `E_OVERRIDE_INVALID`, `E_DATA_RANGE_INVALID`, `E_MODULE_SOURCE_INVALID`, `E_ENTRY_POINT_OUTSIDE`, `W_CROSS_MODULE_SHORT_BRANCH`, `W_INTERWORKING_BRANCH`, `W_FUNCTION_OUTSIDE_ROM`, `W_OVERRIDE_OUTSIDE_ROM`, `W_OVERRIDE_IGNORED`, `W_SYMBOL_UNPLACED`, `W_POOL_WORD_PAST_SYMBOL`, `W_DATA_RANGE_TO_ROM_END` | `core/model` (`E_DATA_RANGE_INVALID`: a C data range, phase 6, D92; `E_MODULE_SOURCE_INVALID`: a hand-written source, D109; `W_POOL_WORD_PAST_SYMBOL`: words past an unsized RAM symbol, D110; `W_DATA_RANGE_TO_ROM_END`: a data range nothing ends, D112) |
 | `W_UNLISTED_FUNCTION`, `W_LISTED_INVALID`, `W_SEED_MALFORMED`, `W_SETTLE_LIMIT`, `W_FIXPOINT_LIMIT`, `W_CANDIDATE_BUDGET`, `W_WALK_LIMIT`, `W_READING_BUDGET`, `E_ANALYSIS_JSON` | `core/analysis` (`E_ANALYSIS_JSON`: the analysis codec's refusal; `W_PROFILE_MISFIT` and `W_UNDECODED_GAP` are not defined: each lands with its first raiser, D59 g) |
 | `E_SELF_CHECK_TILING`, `E_SELF_CHECK_REENCODE`, `E_MODULE_SIZE`, `E_SELF_CHECK_TEXT`, `E_PATH_CASE_COLLISION`, `E_PATH_INVALID`, `E_PATH_TOO_LONG` | `core/verify` |
 | `E_PATH_NOT_OWNED`, `E_STALE_EDIT`, `W_UNOWNED_FILE` | `core/write-plan` (`E_STALE_EDIT` through `staleEdit`, which the shell's `applyWrites` also calls at write time, D81 b) |
@@ -2352,7 +2368,8 @@ architecture-2). The codes:
 | `I_BUILD_FLAGS_INFERRED`, `I_BUILD_FLAGS_MIXED`, `W_BUILD_FLAGS_DISAGREE`, `I_LIBRARY_BUILD_UNLOCATED` | `core/workflow` (build-flag inference, `build-flags.ts`, D126: the flags `init` wrote, a module whose code shows two levels, evidence that disagrees with a module's configured build, a save library's ID string no module can be tied to) |
 | `E_SIGNATURE_REFERENCES_MISMATCH`, `E_SIGNATURE_OBJECTS_UNMATCHED`, `E_SIGNATURE_MEMBER_ID_INVALID`, `E_SIGNATURE_MEMBER_DUPLICATE`, `E_SIGNATURE_MEMBER_OUTSIDE_ROM`, `E_SIGNATURE_TABLE_UNPLACED`, `E_SIGNATURE_NAME_DUPLICATE`, `W_SIGNATURE_TABLE_MISSING`, `W_SIGNATURE_TABLE_UNSIZED`, `W_SIGNATURE_MEMBER_DIFFERS`, `W_SIGNATURE_REVIEWED_UNUSED`, `E_SIGNATURE_ID_STRING_ABSENT` | `core/signatures` (the builder, `extract.ts`, §7.2; a version's ID string its reference ROM does not hold, D126) |
 | `W_SIGNATURE_CONSTANT`, `W_SIGNATURE_POINTERS`, `W_SIGNATURE_AMBIGUOUS`, `W_SIGNATURE_DROPPED` | `core/signatures` (the matcher and its resolver, §7.2; `W_SIGNATURE_AMBIGUOUS` is one line per version, and a version wholly superseded by another version of its library is not reported, final-review clean-clone-6) |
-| `E_IO_READ`, `E_IO_WRITE`, `E_TOOLCHAIN_MISSING`, `E_TOOLCHAIN_FAILED`, `E_PROJECT_NOT_FOUND`, `E_PROJECT_LOCKED`, `W_STALE_LOCK`, `W_LOCKFILE_DEFERRED`, `W_PROJECT_CONFIG_IGNORED`, `W_PROJECT_ROM_ABSENT` | `shell` (its own `codes.ts`, outside the core union; the last two since the final review, end-to-end-user-5 and -6) |
+| `E_IO_READ`, `E_IO_WRITE`, `E_TOOLCHAIN_MISSING`, `E_TOOLCHAIN_FAILED`, `E_PROJECT_NOT_FOUND`, `E_PROJECT_LOCKED`, `W_STALE_LOCK`, `W_LOCKFILE_DEFERRED`, `I_GITIGNORE_EXTENDED`, `W_PROJECT_CONFIG_IGNORED`, `W_PROJECT_ROM_ABSENT` | `shell` (its own `codes.ts`, outside the core union; the last two since the final review, end-to-end-user-5 and -6) |
+| `E_USAGE`, `E_INTERNAL` | `cli` (its own `codes.ts`, outside the core union): the diagnostic line a `--json` run prints before its summary when the command line is not usable (exit 2) or a bug stopped the command (exit 70) |
 | `E_SIGNATURE_SPEC_INVALID`, `E_SIGNATURE_DATASET_UNKNOWN`, `E_SIGNATURE_TOOLCHAIN_UNBUILT`, `E_SIGNATURE_DATASET_SEALED`, `E_SIGNATURE_DATASET_INVALID`, `E_SIGNATURE_REFERENCE_SHA1`, `E_SIGNATURE_REFERENCE_INVALID`, `E_SIGNATURE_FILE_INVALID`, `W_SIGNATURE_FILE_SKIPPED`, `W_SIGNATURES_ABSENT` | `shell` (`signatures/`: reading specs, references and built files, D95 b) |
 
 Core never throws for content: it returns diagnostics, and a config error returns all errors at once.
@@ -2584,6 +2601,13 @@ in roadmap.md pass. The gates per phase are those of §1.
     unchanged at a commit raising `phase.json` again; no gate change; a further failure is a new owner question), and
     that run passed every command at `0784b4e`.
 
+11. The decisions open before the first npm release, found by the release audit of 5 December 2026 (D128): the
+    version and the `private` flag, the npm name, whether signatures ship (item 1), the release procedure, the public
+    process log under `docs/`, the personal email in the commit history, the provenance of `templates/include/gba/io_reg.h`,
+    third-party symbol names in bench data and specs, the agbcc fork, the `./internal` export and the library API, and
+    the proof of concept the real tier's `doctor-real` needs. Built default: nothing is published; `package.json`
+    stays `private` at `0.0.0`.
+
 ## 13. Gate index
 
 Every gate of §1, with its tier and what it asserts. "ci" gates need no local input; "real" gates need
@@ -2593,7 +2617,7 @@ one is missing.
 | Gate | Tier | Asserts |
 | --- | --- | --- |
 | `g1.architecture` | ci | import edges of §2 (type-only imports included), globals allowlist, Map/Set iteration, rule-file isolation, barrel shape; `tsc --noEmit` passes |
-| `g1.runtime-deps` | ci | `dependencies` is exactly smol-toml, zod, @match-kit/decomp-yaml; no install script, `.node` or `binding.gyp` in the production tree |
+| `g1.runtime-deps` | ci | `dependencies` is exactly smol-toml, zod, @match-kit/decomp-yaml and @match-kit/isa (D121); no install script, `.node` or `binding.gyp` in the production tree |
 | `g1.corpus` | ci | the `as` round-trip corpus (one gate for the five checks below since D127): every printed Thumb mnemonic, `bl` pair and ARM mnemonic assembles to its bytes, with per-row ARM coverage classes recorded; `assemble` equals `as` on every printed text; every PC-relative and branch form agrees with `as` at both alignments and at its offset extremes, under the shared dialect preamble |
 | `g1.provenance` | ci | the source digest, gate record, family and held-out checks of §8.6 run and agree with the committed artifact |
 | `g2.baseline-rows` | real | rows equal the baseline except the improvements in `accepted-diffs.json`; no stale improvement; tmc a benchmark row (rows listed with a category accepted, tp 8,631 a floor; D61 d) |

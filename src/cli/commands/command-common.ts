@@ -8,6 +8,9 @@ import type { Diagnostic, Span } from '../../api/rom.ts';
 import type { VerifyReport } from '../../api/verify.ts';
 import type { WriteOp } from '../../api/write-plan.ts';
 import { VerifyCodes } from '../../core/diagnostic-codes.ts';
+import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
+import { CliCodes } from '../codes.ts';
+import type { CliCode } from '../codes.ts';
 import { ExitCode } from '../exit-codes.ts';
 import type { RunSummary } from '../exit-codes.ts';
 import { PROGRAM } from '../registry.ts';
@@ -62,9 +65,26 @@ export function exitCodeOf(diagnostics: readonly Diagnostic[]): ExitCode {
   return diagnostics.some((d) => d.severity === 'error') ? ExitCode.errors : ExitCode.ok;
 }
 
-/** A usage error raised by a command after parsing: one stderr line and the pointer to its help. */
-export function usageError(io: CliIo, command: string, message: string): ExitCode {
-  io.stderr(`${PROGRAM}: ${command}: ${message}\nRun '${PROGRAM} ${command} --help' for its options.\n`);
+/** The pointer a usage error of `command` ends with. */
+export function helpPointer(command: string): string {
+  return `Run '${PROGRAM} ${command} --help' for its options.\n`;
+}
+
+/**
+ * The NDJSON of a failure that is not a command's own outcome (a usage error, E_USAGE; a bug, E_INTERNAL): the
+ * diagnostic and the summary, so a `--json` run ends in a summary line whatever its exit code.
+ */
+export function failureNdjson(code: CliCode, message: string, exitCode: ExitCode): string {
+  return diagnosticLine(diagnostic(CliCodes, code, message)) + summaryLine({ ok: false, exitCode });
+}
+
+/**
+ * A usage error raised by a command after parsing: one stderr line and the pointer to its help; with `json`, the
+ * E_USAGE diagnostic and the summary on stdout as well.
+ */
+export function usageError(io: CliIo, command: string, message: string, json = false): ExitCode {
+  io.stderr(`${PROGRAM}: ${command}: ${message}\n${helpPointer(command)}`);
+  if (json) io.stdout(failureNdjson('E_USAGE', `${command}: ${message}`, ExitCode.usage));
   return ExitCode.usage;
 }
 

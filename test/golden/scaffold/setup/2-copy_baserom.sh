@@ -1,5 +1,6 @@
-# Duty 3: the ROM. A new git worktree has none (it is never committed): copy it from the main worktree, the first
-# entry of `git worktree list --porcelain`, at the same path inside it. Then check it against the SHA-1 file.
+# Duty 2: the ROM, before anything slow. A new git worktree has none (it is never committed): copy it from the main
+# worktree, the first entry of `git worktree list --porcelain`, at the same path inside it. Then check it against the
+# SHA-1 file.
 copy_baserom() {
   if [ ! -f "$ROM" ] && in_git; then
     main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')

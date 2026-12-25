@@ -257,6 +257,22 @@ function raised(): Diagnostic[] {
       }),
     ).diagnostics,
   );
+  // The header module given kind = "c": E_MODULE_KIND_INVALID.
+  const asC = buildModel(
+    rom,
+    analysis,
+    configOf({
+      modules: [{ name: 'rom_header', start: BASE, kind: 'c', generated: true }, ['main', HEADER_END]],
+      functions: [[BASE + 0x100, 'A']],
+    }),
+  ).diagnostics;
+  assert.deepEqual(
+    asC.filter((d) => d.code === 'E_MODULE_KIND_INVALID').map((d) => d.message),
+    [
+      'module rom_header is kind = "c" but holds the cartridge header at 0x08000000, which no C file defines: make it kind = "asm"',
+    ],
+  );
+  out.push(...asC);
   // A Thumb pointer value pasted as a [functions] key (fix round 5).
   out.push(
     ...buildModel(

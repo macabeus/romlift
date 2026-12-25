@@ -6,7 +6,19 @@
 // carried into the INCLUDE_ASM lines of src/<module>.c (D75 b).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -136,6 +148,54 @@ test('--out writes the tree into another directory and leaves the project alone'
   assert.ok((await stat(path.join(out, '.romlift', 'manifest.json'))).isFile());
 });
 
+test('--out never replaces a file of a directory romlift has not written; nothing is written and the ops are not listed', async () => {
+  const dir = await initProject(FAR_JUMP.rom, []);
+  const out = path.join(TMP, `out-${fresh++}`);
+  await mkdir(path.join(out, 'asm'), { recursive: true });
+  await writeFile(path.join(out, 'ldscript.txt'), 'MY LINKER SCRIPT\n');
+  await writeFile(path.join(out, 'asm', 'crt0.s'), '@ mine\n');
+  const refused = await run(dir, ['generate', '--out', out]);
+  assert.equal(refused.code, ExitCode.errors);
+  assert.match(refused.stderr, /^E_PATH_NOT_OWNED error ldscript\.txt: .*--out takes an empty directory/m);
+  assert.match(refused.stderr, /^E_PATH_NOT_OWNED error asm\/crt0\.s: /m);
+  assert.doesNotMatch(refused.stdout, /^write /m, 'no op is listed as done');
+  assert.match(refused.stdout, /^generate: nothing was written \(\d+ planned changes\)\ngenerate: failed \(exit 1\)/m);
+  assert.equal(await readFile(path.join(out, 'ldscript.txt'), 'utf8'), 'MY LINKER SCRIPT\n');
+  assert.equal(await readFile(path.join(out, 'asm', 'crt0.s'), 'utf8'), '@ mine\n');
+  assert.deepEqual((await readdir(out)).sort(), ['.romlift', 'asm', 'ldscript.txt']);
+  assert.match(
+    (await run(dir, ['generate', '--help'])).stdout,
+    /--out <dir> .*an empty directory, or one an earlier --out run wrote/,
+  );
+});
+
+test('a write that fails part-way lists only what it did; the next run removes its temporaries and finishes', async () => {
+  if (process.getuid?.() === 0) return; // root writes into a read-only directory
+  const dir = await initProject(FAR_JUMP.rom, []);
+  await rm(path.join(dir, 'asm'), { recursive: true });
+  await rm(path.join(dir, 'expected'), { recursive: true });
+  await mkdir(path.join(dir, 'expected'));
+  await chmod(path.join(dir, 'expected'), 0o555);
+  const failed = await run(dir, ['generate']);
+  await chmod(path.join(dir, 'expected'), 0o755);
+  assert.equal(failed.code, ExitCode.errors, failed.stdout);
+  assert.match(failed.stderr, /^E_IO_WRITE error /m);
+  const listed = [...failed.stdout.matchAll(/^write +(\S+)$/gm)].map((m) => m[1] ?? '');
+  assert.ok(listed.length > 0 && listed.every((p) => p.startsWith('asm/')), failed.stdout);
+  for (const p of listed) assert.ok((await stat(path.join(dir, p))).isFile(), `${p} was listed, so it was written`);
+  assert.match(failed.stdout, /^generate: stopped at the error above with \d+ planned changes? not applied; /m);
+  assert.match(failed.stdout, new RegExp(`generate: failed \\(exit 1\\): .*write ${listed.length}\\b`));
+  // What a killed run leaves: a temporary beside a generated file. The next run removes it and finishes the tree.
+  const temporary = path.join(dir, 'asm', '.crt0.s.aabbccddeeff.tmp');
+  await writeFile(temporary, 'half');
+  const next = await run(dir, ['generate']);
+  assert.equal(next.code, ExitCode.ok, next.stderr);
+  assert.doesNotMatch(next.stderr, /W_UNOWNED_FILE/);
+  assert.match(next.stdout, /^delete asm\/\.crt0\.s\.aabbccddeeff\.tmp$/m);
+  await assert.rejects(stat(temporary));
+  assert.ok((await stat(path.join(dir, 'expected', 'crt0.s'))).isFile());
+});
+
 test('a renamed and a deleted function reach src/<module>.c: its INCLUDE_ASM lines follow the TOML', async () => {
   const dir = await initProject();
   const toml = path.join(dir, 'romlift.toml');
@@ -249,6 +309,33 @@ test('a project another live run holds is E_PROJECT_LOCKED (exit 1); the dry run
   const dry = await run(dir, ['generate', '--dry-run', '--json']);
   assert.equal(dry.code, ExitCode.ok);
   assert.ok(lines(dry.stdout).some((l) => l['type'] === 'op' && l['op'] === 'write' && l['path'] === 'ldscript.txt'));
+});
+
+test('[build] name edited after init changes nothing make builds: generate warns W_BUILD_NAME_IGNORED and still writes', async () => {
+  const dir = await initProject();
+  const toml = await readFile(path.join(dir, 'romlift.toml'), 'utf8');
+  const name = /^name = "([^"]+)"$/m.exec(toml)?.[1] ?? assert.fail(toml);
+  await writeFile(path.join(dir, 'romlift.toml'), toml.replace(`name = "${name}"`, 'name = "newname"'));
+  const out = await run(dir, ['generate', '--json']);
+  assert.equal(out.code, ExitCode.ok, out.stdout);
+  const warnings = lines(out.stdout).filter((l) => l['type'] === 'diagnostic');
+  assert.deepEqual(
+    warnings.map((l) => [l['code'], l['severity'], l['path']]),
+    [['W_BUILD_NAME_IGNORED', 'warning', 'romlift.toml']],
+  );
+  assert.match(
+    String(warnings[0]?.['message']),
+    new RegExp(
+      `^\\[build\\] name is "newname", but this project builds ${name}\\.gba: .*NAME in the Makefile.*${name}\\.sha1`,
+    ),
+  );
+  // Set back, the warning is gone.
+  await writeFile(path.join(dir, 'romlift.toml'), toml);
+  const back = await run(dir, ['generate', '--json']);
+  assert.deepEqual(
+    lines(back.stdout).filter((l) => l['type'] === 'diagnostic'),
+    [],
+  );
 });
 
 test('generate takes no positional and no stdin; --help prints its usage', async () => {
@@ -1127,6 +1214,36 @@ test('decomp.yaml naming a config other than romlift.toml is refused, nothing wr
     );
   }
   assert.deepEqual(await snapshot(dir), before, 'nothing written');
+});
+
+test('kind = "c" on the header or the startup module is E_MODULE_KIND_INVALID (exit 1), not a failed self-check', async () => {
+  const dir = await initProject(COMPOSITE.rom, []);
+  const file = path.join(dir, 'romlift.toml');
+  const text = await readFile(file, 'utf8');
+  for (const [module, what] of [
+    ['rom_header', 'the cartridge header'],
+    ['crt0', 'the startup code'],
+  ] as const) {
+    const edited = text.replace(new RegExp(`(name = "${module}"\\nstart = 0x[0-9A-F]{8}\\nkind = )"asm"`), '$1"c"');
+    assert.notEqual(edited, text, module);
+    await writeFile(file, edited);
+    const before = await snapshot(dir);
+    const out = await run(dir, ['generate', '--json']);
+    assert.equal(out.code, ExitCode.errors, out.stdout);
+    const errors = lines(out.stdout).filter((l) => l['severity'] === 'error');
+    assert.deepEqual(
+      errors.map((l) => l['code']),
+      ['E_MODULE_KIND_INVALID'],
+      out.stdout,
+    );
+    assert.equal(
+      errors[0]?.['message'],
+      `module ${module} is kind = "c" but holds ${what} at ${String(errors[0]?.['addr'])}, which no C file defines: make it kind = "asm"`,
+    );
+    assert.deepEqual(await snapshot(dir), before);
+  }
+  await writeFile(file, text);
+  assert.equal((await run(dir, ['generate', '--json'])).code, ExitCode.ok);
 });
 
 // Fix round 5 (D81 c): an odd [functions] key is refused naming it; an override that changes nothing warns.

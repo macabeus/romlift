@@ -595,7 +595,7 @@ export const AGBCC_INSTALLED: readonly string[] = ['bin', 'include', 'lib'];
 
 /**
  * Gives the project `projectDir` the compiler an earlier project of the same gate built in `agbccDir` (its
- * tools/agbcc), so setup.sh's duty 2 finds tools/agbcc/bin/agbcc present and builds nothing. Only what install.sh
+ * tools/agbcc), so setup.sh's duty 3 finds tools/agbcc/bin/agbcc present and builds nothing. Only what install.sh
  * installed is copied, 9 MB, not the 73 MB checkout with its build tree beside it.
  */
 export async function copyAgbcc(agbccDir: string, projectDir: string): Promise<void> {

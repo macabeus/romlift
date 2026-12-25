@@ -4,8 +4,8 @@ The record of phase 2 (roadmap "Phase 2", architecture §4, §8.3, §8.4, D10, D
 was written by the milestone component `p2-milestones` (wave 3) on 17 October 2026, on its branch
 `phase-2-p2-milestones`, cut from `phase-2` at `e867dae` after waves 1 and 2 had merged. Every number
 here was measured on the owner's machine (macOS, Node 24.15.0, binutils 2.45.1 from Arm's GNU Toolchain
-15.3.Rel1) with `ROMLIFT_BENCH_ROOT=/Users/macabeus/ApenasMeu/decompiler` and
-`ROMLIFT_POC=/Users/macabeus/ApenasMeu/decompiler/romlift-poc`, while the other wave-3 components ran
+15.3.Rel1) with `ROMLIFT_BENCH_ROOT=<bench-root>` and
+`ROMLIFT_POC=<bench-root>/romlift-poc`, while the other wave-3 components ran
 on the same machine. Rules were tuned on the five tuning ROMs only; the held-out ROMs ran sealed, and
 only their counts and verdicts were read (D25). The integrator then fixed the two ci-tier gates that
 still failed after wave 3 (`g2.rule-coverage`, `g1.provenance`) on `phase-2` (`6a74f3d`, `b2742a3`)
@@ -1043,8 +1043,8 @@ decides whether it matters).
 The whole list in a fresh worktree (`git worktree add --detach`: no `node_modules`, no `bench/.local`) at
 `b0759e7` (the owner's answer to Q6 applied at `0899458`, `test/gates/phase.json` raised to
 `{ "landed": 2 }` at `b0759e7`), every command from the worktree root with
-`ROMLIFT_BENCH_ROOT=/Users/macabeus/ApenasMeu/decompiler` and
-`ROMLIFT_POC=/Users/macabeus/ApenasMeu/decompiler/romlift-poc`, the real tier before the ci tier, the
+`ROMLIFT_BENCH_ROOT=<bench-root>` and
+`ROMLIFT_POC=<bench-root>/romlift-poc`, the real tier before the ci tier, the
 working tree clean afterwards but for the `bench/results.json` the run rewrites (`poc-digests.json` and
 `poc-dump-rows.json` byte-identical after the export); that `results.json` is the committed artifact. The
 list is the previous round's with `bench regression --base 356829f` added (that round's rows as a floor).

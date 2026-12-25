@@ -11,7 +11,7 @@ EXPECTED_OBJS := \
 	build/expected/crt0.o \
 	build/expected/asm_080000F4.o \
 	build/expected/data.o
-# make debug: the ELF with DWARF debug information for the C modules, its bytes checked against the ROM (D124).
+# make debug: the ELF with DWARF debug information for the C modules, its bytes checked against the ROM.
 DEBUG_OBJS := $(patsubst build/src/%.o,build/debug/src/%.o,$(OBJS))
 .PHONY: debug
 debug: build/debug/$(NAME).elf

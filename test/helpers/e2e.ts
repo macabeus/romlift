@@ -10,7 +10,7 @@
 //   - a file-tree snapshot (sha1, size and mtime per file) and its diff (snapshotTree, diffTrees);
 //   - a per-run cache of tools/agbcc, so one run builds agbcc once: the first project's build, or the checkout's own
 //     (tools/agbcc, the submodule, built by `npm run agbcc`, D120), is copied into every later project before
-//     setup.sh, whose duty 2 then finds it present (agbccCache);
+//     setup.sh, whose duty 3 then finds it present (agbccCache);
 //   - setup.sh and make run with a time limit (buildProject), and the whole loop (runEndToEnd).
 // The interfaces are the frozen ones of D74 that g4.e2e-fixtures, g4.packed-e2e, g4.e2e-real and g4.worktree
 // read; the gates keep their own copies, since they import romlift only through its entry points (D37). The source-CLI
@@ -405,7 +405,7 @@ export function sameBytes(diff: TreeDiff): boolean {
 // ---------------------------------------------------------------------------------------------------
 // The agbcc cache.
 
-/** Where a project's agbcc lives, and what setup.sh's duty 2 looks for. */
+/** Where a project's agbcc lives, and what setup.sh's duty 3 looks for. */
 export const AGBCC_DIR = 'tools/agbcc';
 const AGBCC_BIN = 'bin/agbcc';
 /** What agbcc's install.sh installs, and all a build reads of tools/agbcc; the checkout and its objects stay behind. */

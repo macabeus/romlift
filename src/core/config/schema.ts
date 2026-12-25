@@ -140,7 +140,7 @@ const romPath = z
   .string()
   .refine(
     (path): boolean => path === BASEROM_FILE,
-    `the project's ROM is always ${BASEROM_FILE}, which setup.sh, the Makefile and every .incbin name (D74 c)`,
+    `the project's ROM is always ${BASEROM_FILE}, which setup.sh, the Makefile and every .incbin name`,
   );
 const sha1 = z.string().regex(/^[0-9a-f]{40}$/, 'not a lower-case hex SHA-1');
 const nonEmpty = z.string().min(1);

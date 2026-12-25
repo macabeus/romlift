@@ -26,7 +26,7 @@
 //            (E_DUPLICATE_ADDRESS), a [functions] key without its leading zero (E_TOML_KEY_SPELLING), a Thumb
 //            [functions] key made odd (E_FUNCTION_MISALIGNED; Q11 option (a), D98 d, correctness-b0-4's case); each
 //            makes `generate --json` exit 1 with that code and leaves every file but romlift.toml unchanged (the
-//            snapshot leaves out only .git and tools/agbcc, the compiler checkout setup.sh's duty 2 built, which
+//            snapshot leaves out only .git and tools/agbcc, the compiler checkout setup.sh's duty 3 built, which
 //            romlift never writes and which is too large to hash per edit; fix round 6, gate-honesty-b1-2).
 //
 // Calls, frozen by D74 (architecture §3.3, §3.4, §6.2; parseConfig and serializeConfig are p4-config's):
@@ -40,7 +40,7 @@
 //   buildModel(rom, analysis, config) -> Model (core/model; add-override reads its functions' extents and its chunks, D104 a)
 // CLI: generate --json prints NDJSON whose last line is {"type":"summary","ok":boolean,"exitCode":number}.
 //   setup.sh runs romlift as `$ROMLIFT_CLI` when it is set (the source CLI here); the first target builds agbcc through
-//   its duty (2) and later targets get a copy of that tools/agbcc, as g4.e2e-fixtures does.
+//   its duty (3) and later targets get a copy of that tools/agbcc, as g4.e2e-fixtures does.
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -603,7 +603,7 @@ gate({
       return { problems, notes, byKind, illegal, agbcc: built };
     };
 
-    // The first fixture builds agbcc through setup.sh's duty 2 and every other target gets a copy of it; the fixtures
+    // The first fixture builds agbcc through setup.sh's duty 3 and every other target gets a copy of it; the fixtures
     // run FIXTURE_PARALLELISM at once, the tuning ROMs of the real tier one at a time.
     const fromFixtures = await withSharedAgbcc(fixtures, mutate);
     const agbcc = fromFixtures.find((o) => o.agbcc !== undefined)?.agbcc;

@@ -70,7 +70,7 @@ test('the region and the names follow the header; odd values are quoted', () => 
   assert.equal(spec.name, 'my game');
   assert.equal(spec.versions[0]?.fullname, 'ROM (no game code)');
   const odd = parseDecompYaml(renderDecompYaml({ ...VARS, title: 'A: "B" #c\u0001' }));
-  assert.equal(odd.name, 'A: "B" #c\u0001');
+  assert.equal(odd.name, 'A: "B" #c', 'a control character is no part of a display name');
 });
 
 test('readDecompYaml refuses what the spec or the block refuses, with E_DECOMP_YAML_INVALID', () => {
@@ -83,7 +83,7 @@ test('readDecompYaml refuses what the spec or the block refuses, with E_DECOMP_Y
     'E_DECOMP_YAML_INVALID decomp.yaml: has no tools.romlift block (add one with `config: romlift.toml`)',
   ]);
   assert.deepEqual(invalid(text.replace('config: "romlift.toml"', 'config: "../other/romlift.toml"')), [
-    'E_DECOMP_YAML_INVALID decomp.yaml: tools.romlift.config: "../other/romlift.toml" is not "romlift.toml": a project\'s config is always romlift.toml beside decomp.yaml, the file the Makefile and setup.sh check against modules.mk (D83 b); move it back and name it romlift.toml',
+    'E_DECOMP_YAML_INVALID decomp.yaml: tools.romlift.config: "../other/romlift.toml" is not "romlift.toml": a project\'s config is always romlift.toml beside decomp.yaml, the file the Makefile and setup.sh check against modules.mk; move it back and name it romlift.toml',
   ]);
   assert.deepEqual(invalid(text.replace('config: "romlift.toml"', 'config: ""')), [
     'E_DECOMP_YAML_INVALID decomp.yaml: tools.romlift.config: Too small: expected string to have >=1 characters',

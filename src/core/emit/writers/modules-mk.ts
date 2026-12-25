@@ -77,7 +77,7 @@ function restoredStubWarning(sources: readonly string[]): string {
   const files = `$(shell sed -n 's|^[[:space:]]*INCLUDE_ASM("\\([^"]*\\)",[[:space:]]*\\([A-Za-z0-9_]*\\)).*|\\1/\\2.s|p' ${sources.join(' ')} 2>/dev/null)`;
   return (
     [
-      '# A stub put back by hand for a function the C defined: its file is under asm/matchings/ until generate runs (D111).',
+      '# A stub put back by hand for a function the C defined: its file is under asm/matchings/ until generate runs.',
       `ROMLIFT_RESTORED := $(strip $(foreach f,${files},$(if $(wildcard $(f)),,$(if $(wildcard $(subst asm/nonmatchings/,asm/matchings/,$(f))),$(f)))))`,
       'ifneq ($(ROMLIFT_RESTORED),)',
       '$(warning INCLUDE_ASM names $(ROMLIFT_RESTORED), which generate moved to asm/matchings/ when the C defined the function: run $(or $(ROMLIFT_RUN),npx romlift) generate to write it back)',
@@ -111,7 +111,7 @@ function debugRules(units: readonly DebugUnit[]): string {
   const objects = units.map((u) => debugCObjectPath(u.module));
   return (
     [
-      '# make debug: the ELF with DWARF debug information for the C modules, its bytes checked against the ROM (D124).',
+      '# make debug: the ELF with DWARF debug information for the C modules, its bytes checked against the ROM.',
       `DEBUG_OBJS := $(patsubst ${cObjectPath('%')},${debugCObjectPath('%')},$(OBJS))`,
       '.PHONY: debug',
       `debug: ${elf}`,

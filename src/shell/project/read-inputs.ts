@@ -9,6 +9,7 @@ import { lstat, readFile, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { buildNameNote } from '../../core/config/decomp-yaml.ts';
 import { headerCandidates, includesOf } from '../../core/reconcile/c-scan.ts';
 import type { AgbccPin, ScaffoldTemplates } from '../../core/scaffold/vars.ts';
 import type { InitDirListing } from '../../core/workflow/init.ts';
@@ -527,6 +528,8 @@ export async function readProject(from: string, options: ReadProjectOptions = {}
   const rom = await readRom(romPath);
   if (!rom.ok) return fromIo(rom);
   const notes: Diagnostic[] = [];
+  const renamed = buildNameNote(loaded.value.project, loaded.value.value.build.name);
+  if (renamed !== undefined) notes.push(renamed);
   if (options.rom !== undefined) {
     const own = join(dir, ...loaded.value.value.rom.path.split('/'));
     const present = await isRegularFile(own);

@@ -19,7 +19,7 @@
 //   bench/dataset/synthetic/<name>/expect.json may hold {"init": {"args": [string]}} (the composite:
 //   ["--module-size", "0x200"]); the composite's also holds {"illegalBorder": {"module": string,
 //   "start": "0x…"}}, the start the gate writes by hand into that [[modules]] block of romlift.toml.
-// The first project builds agbcc through setup.sh's duty (2); later projects get a copy of its tools/agbcc,
+// The first project builds agbcc through setup.sh's duty (3); later projects get a copy of its tools/agbcc,
 // which that duty then finds present, so one gate run builds the compiler once.
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
@@ -284,7 +284,7 @@ gate({
     const cli = await sourceCli(cx);
     const base = await cx.tmpDir('romlift-e2e-fixtures-');
     const problems: string[] = [];
-    // The first fixture built builds agbcc through setup.sh's duty 2; the rest get a copy, FIXTURE_PARALLELISM at once.
+    // The first fixture built builds agbcc through setup.sh's duty 3; the rest get a copy, FIXTURE_PARALLELISM at once.
     const outcomes = await withSharedAgbcc(
       cx.fixtures,
       async (fixture, agbcc): Promise<Built & { readonly skipped: boolean }> => {

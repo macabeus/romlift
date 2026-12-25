@@ -4,7 +4,8 @@ import { defineCodes } from '../../foundation/diagnostics/diagnostic.ts';
 export const WritePlanCodes = defineCodes({
   E_PATH_NOT_OWNED: {
     severity: 'error',
-    meaning: 'a generated file would overwrite a file romlift does not own, outside the generated roots',
+    meaning:
+      'a generated file would overwrite a file romlift does not own: outside the generated roots, or anywhere in a `generate --out` directory romlift has not written before',
   },
   E_STALE_EDIT: { severity: 'error', meaning: 'a reconciled file changed since its edits were planned' },
   W_UNOWNED_FILE: {

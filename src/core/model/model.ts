@@ -301,6 +301,30 @@ function layoutModules(modules: readonly Module[]): {
   return { pieces: laid.map((l) => l.piece), owner: laid.map((l) => l.owner) };
 }
 
+/**
+ * E_MODULE_KIND_INVALID for each `kind = "c"` module that holds a header or startup chunk: a C file defines functions
+ * and data, never the cartridge header or the code it jumps to, so the module's files could not lay out its range
+ * (it used to surface as a failed self-check of expected/<module>.s).
+ */
+function cModulesOverStartup(modules: readonly Module[], chunks: readonly Chunk[]): Diagnostic[] {
+  return modules.flatMap((m) => {
+    if (m.kind !== 'c') return [];
+    const held = chunks
+      .slice(m.chunks.first, m.chunks.first + m.chunks.count)
+      .find((c) => c.kind === 'header' || c.kind === 'startup');
+    if (held === undefined) return [];
+    const what = held.kind === 'header' ? 'the cartridge header' : 'the startup code';
+    return [
+      diagnostic(
+        ModelCodes,
+        'E_MODULE_KIND_INVALID',
+        `module ${m.name} is kind = "c" but holds ${what} at ${hexAddr(held.span.start)}, which no C file defines: make it kind = "asm"`,
+        { addr: m.span.start },
+      ),
+    ];
+  });
+}
+
 /** The Model of `rom` under `config`, with the facts of `analysis` (a discover or confirm result). */
 export function buildModel(rom: Rom, analysis: AnalysisResult, config: RomliftConfig): Model {
   const layout = codeLayout(rom, analysis);
@@ -420,6 +444,7 @@ export function buildModel(rom: Rom, analysis: AnalysisResult, config: RomliftCo
       ...planned.diagnostics,
       ...moduleNameProblems(planned.modules),
       ...sectionNameCollisions(planned.modules),
+      ...cModulesOverStartup(finished, chunks),
       ...collisions,
       ...invalid,
       ...built.diagnostics,

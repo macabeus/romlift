@@ -1,5 +1,5 @@
-# Duty 4: romlift, at the exact version package.json pins. Until romlift is on the npm registry, npm cannot install it:
-# set ROMLIFT_CLI to a romlift checkout's command instead (see README.md).
+# Duty 4: romlift, at the exact version package.json pins. ROMLIFT_CLI replaces it with another romlift command,
+# such as a source checkout's (see README.md), and npm is then not run.
 install_romlift() {
   if [ -n "${ROMLIFT_CLI:-}" ]; then
     if [ -f package-lock.json ]; then
@@ -9,7 +9,6 @@ install_romlift() {
     fi
     return 0
   fi
-  have npm || die "npm is missing: install Node.js 24.7 or later"
   if [ -f package-lock.json ]; then
     npm ci || npm_failed
   else

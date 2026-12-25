@@ -80,6 +80,17 @@ export function checkRom(bytes: Uint8Array): readonly Diagnostic<RomCode>[] {
       diagnostic(RomCodes, 'E_ROM_NOT_GBA', `the image is ${bytes.length} bytes, larger than 32 MiB (${ROM_MAX_SIZE})`),
     );
   }
+  // Thumb code is 16-bit words and the assembler pads every object to one, so a tree of an odd-sized image could
+  // not link back to it: said here, before any analysis, as a fact about the file.
+  if (bytes.length % 2 !== 0) {
+    found.push(
+      diagnostic(
+        RomCodes,
+        'E_ROM_NOT_GBA',
+        `the image is ${bytes.length} bytes, an odd length: a GBA image is a whole number of 16-bit words (a trimmed or cut-off dump; dump the cartridge again, or pad the file with one byte)`,
+      ),
+    );
+  }
   const fixed = bytes[FIXED_BYTE_OFFSET] ?? 0;
   if (fixed !== FIXED_BYTE) {
     found.push(

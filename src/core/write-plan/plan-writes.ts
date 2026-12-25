@@ -4,7 +4,9 @@
 //
 //   generated   `write` when the disk differs, `keep` when it holds the same sha1. A path that exists with
 //               other content is overwritten only when romlift owns it (the manifest or the journal lists
-//               it) or it lies under a generated root; elsewhere E_PATH_NOT_OWNED and no op. A manifest
+//               it) or it lies under a generated root; elsewhere E_PATH_NOT_OWNED and no op. In a directory
+//               that is not the project's (`generate --out`, inputs.foreign) and holds no manifest or journal, a
+//               path with other content is refused under a generated root too. A manifest
 //               path the tree no longer has is deleted; without a manifest nothing is deleted.
 //   scaffold    `write` only when absent (with its executable bits when the entry is executable), else `keep`, or a
 //               `mode` op when an executable entry's file lacks its executable bits (a crash between the write and
@@ -14,7 +16,8 @@
 //   retained    a path under a `retained` prefix (a generated = false module) gets no op at all, and the
 //               new manifest drops it: romlift no longer owns it, so it is never deleted later either.
 //   unowned     a file under a generated root that is neither in the tree, the manifest nor the journal is
-//               left in place with W_UNOWNED_FILE.
+//               left in place with W_UNOWNED_FILE; one named as a write's temporary file (isWriteTemporary, left by
+//               a killed run) is deleted instead.
 //   case rename a tree path that only the case separates from a path romlift owns (the manifest or the journal
 //               lists it, the tree no longer has it: a module or function renamed by case) is the same file on a
 //               case-insensitive file system, where the snapshot reads the old file for the new path. Its op is
@@ -36,7 +39,7 @@ import type { WritePlanCode } from './codes.ts';
 import type { Journal, JournalOp } from './journal.ts';
 import { isProjectPath } from './manifest.ts';
 import type { DiskFileState, Manifest, WriteOp, WritePlan, WritePlanInputs } from './types.ts';
-import { underGeneratedRoot } from './types.ts';
+import { MANIFEST_PATH, isWriteTemporary, underGeneratedRoot } from './types.ts';
 
 /** The writer of the staleness stamp (modules.mk's ROMLIFT_TOML_SHA1, D82 a), whose write is the plan's last op. */
 const STAMP_WRITER: WriterId = 'modules-mk';
@@ -126,6 +129,11 @@ class Planner {
     this.diagnostics.push(diagnostic(WritePlanCodes, code, message, { path }));
   }
 
+  /** A directory that is not the project's and that romlift has not written yet (WritePlanInputs.foreign). */
+  unwrittenForeign(): boolean {
+    return this.inputs.foreign === true && this.inputs.manifest === null && this.journal.size === 0;
+  }
+
   owned(path: string): boolean {
     return this.inputs.manifest?.files[path] !== undefined || this.journal.has(path);
   }
@@ -169,8 +177,15 @@ class Planner {
       this.ops.push({ op: 'write', path, text, sha1, writer });
     } else if (disk.kind === 'present' && disk.sha1 === sha1) {
       this.ops.push({ op: 'keep', path, sha1 });
-    } else if (disk.kind === 'absent' || this.owned(path) || underGeneratedRoot(path)) {
+    } else if (disk.kind === 'absent' || this.owned(path) || (underGeneratedRoot(path) && !this.unwrittenForeign())) {
       this.ops.push({ op: 'write', path, text, sha1, writer });
+    } else if (this.unwrittenForeign()) {
+      this.raise(
+        'E_PATH_NOT_OWNED',
+        path,
+        `${path} exists with other content in a directory romlift has not written (it holds no ${MANIFEST_PATH}): --out takes an empty directory or one an earlier --out run wrote`,
+      );
+      return;
     } else {
       this.raise(
         'E_PATH_NOT_OWNED',
@@ -242,6 +257,11 @@ class Planner {
       if (disk.get(path)?.kind === 'absent' || !underGeneratedRoot(path) || this.seen.has(path) || deletable.has(path))
         continue;
       if (underRetained(path, retained) || this.owned(path)) continue;
+      // A killed run's temporary file: no run is writing now (the caller holds the project lock), so it is removed.
+      if (isWriteTemporary(path) && !this.unwrittenForeign()) {
+        this.ops.push({ op: 'delete', path });
+        continue;
+      }
       const why = manifest === null ? 'there is no manifest, so nothing is deleted' : 'the manifest does not list it';
       this.raise(
         'W_UNOWNED_FILE',

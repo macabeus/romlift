@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { isMemberId, parseSignatureFile } from '../../../src/core/signatures/schema.ts';
+import { isLibraryName, isMemberId, parseSignatureFile } from '../../../src/core/signatures/schema.ts';
 import type { SignatureFile } from '../../../src/core/signatures/schema.ts';
 import { parseSignatureSpec } from '../../../src/core/signatures/spec.ts';
 import type { SignatureSpec } from '../../../src/core/signatures/spec.ts';
@@ -143,4 +143,49 @@ test("a version's ID string and build (D126) decode; a build needs its flags and
   assert.match(refusal((f) => (f.versions[0]!['build'] = { compiler: 'agbcc', cflags: ['-O1'] })), /build: missing key 'note'/);
   assert.match(refusal((f) => (f.versions[0]!['build'] = { cflags: ['-O1'], note: 'n', level: 1 })), /unknown key 'level'/);
   assert.match(refusal((f) => (f.versions[0]!['idString'] = '')), /idString/);
+});
+
+// A library's name becomes a `[[modules]]` name and a member's name a `[functions]` or `[symbols]` name of the project
+// init writes: a file or spec that names something romlift.toml cannot hold is refused here, by name, instead of
+// crashing init when its config does not parse back.
+test('a library name is a module name, and a member name an assembler symbol name, in a file and in a spec', () => {
+  for (const library of ['m4a-2001', 'lib.m4a', '4ma', 'my lib', '-x']) {
+    assert.match(
+      refusal((f) => (f['library'] = library)),
+      /^file\.library: '.*' is not a library name \(a module name: letters, digits and _, not starting with a digit/,
+      library,
+    );
+    assert.match(specRefusal((s) => (s['library'] = library)), /^spec\.library: '.*' is not a library name/, library);
+    assert.equal(isLibraryName(library), false, library);
+  }
+  for (const library of ['m4a', 'libgcc', 'agb_flash', '_x9']) {
+    assert.equal(isLibraryName(library), true, library);
+    assert.equal(parseSignatureFile({ ...clone(FILE), library }).ok, true, library);
+  }
+  const functions = (f: { versions: Record<string, unknown>[] }): Record<string, unknown>[] =>
+    f.versions[0]!['functions'] as Record<string, unknown>[];
+  const tables = (f: { versions: Record<string, unknown>[] }): Record<string, unknown>[] =>
+    f.versions[0]!['tables'] as Record<string, unknown>[];
+  for (const name of ['foo bar', '9lives', 'a-b', 'x'.repeat(201)]) {
+    assert.match(
+      refusal((f) => (functions(f)[0]!['name'] = name)),
+      /^file\.versions\[0\]\.functions\[0\]\.name: '.*' is not an assembler symbol name/,
+      name,
+    );
+    assert.match(
+      refusal((f) => (tables(f)[0]!['name'] = name)),
+      /^file\.versions\[0\]\.tables\[0\]\.name: '.*' is not an assembler symbol name/,
+      name,
+    );
+    assert.match(
+      specRefusal((s) => (s['reviewedNames'] = { 'a@b.o': { name, reason: 'reviewed' } })),
+      /^spec\.reviewedNames\.a@b\.o\.name: '.*' is not an assembler symbol name/,
+      name,
+    );
+  }
+  for (const name of ['__divsi3', 'ply_fine', 'a.b$c']) {
+    const file = clone(FILE) as unknown as { versions: Record<string, unknown>[] };
+    functions(file)[0]!['name'] = name;
+    assert.equal(parseSignatureFile(file).ok, true, name);
+  }
 });

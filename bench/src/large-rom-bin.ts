@@ -3,7 +3,8 @@
 // phase-3.md, fix round 4). g3.large-rom
 // measures the bench's `init` and `generate` workflow children; a user runs the CLI, whose commands take their own
 // paths (explain's bare-ROM analysis, update's two analyses), so this runs each of them, from source, with the Node
-// options of src/cli/main.ts's first line (the `#!/usr/bin/env -S node ...` launcher dist/cli/main.js keeps):
+// options of src/cli/main.ts's first line (`#!/usr/bin/env -S node ...`, the cap the bin's launcher, shell/launcher.ts,
+// passes by default; test/unit/cli/launcher.test.ts holds the two equal):
 //   node --conditions=source bench/src/large-rom.ts --bin [--json] [--rom <path>]
 // Each run reports its exit code, its peak RSS and its peak live heap (bench/src/rss-probe.ts: the largest heap V8
 // found used after a full mark-compact, what runs into the cap; neither when V8 aborted it), and for a --json command
@@ -25,7 +26,7 @@ import { REPO_ROOT } from './context.ts';
 import { type ProcessResult, runProcess } from './process.ts';
 
 export const LARGE_ROM_BIN_SCHEMA = 'romlift/bench-large-rom-bin@1';
-/** The CLI's entry point, whose first line is the bin's launcher. */
+/** The CLI's entry point, whose first line carries the Node options the bin's launcher passes by default. */
 export const CLI_MAIN = join(REPO_ROOT, 'src', 'cli', 'main.ts');
 const RSS_PROBE = fileURLToPath(new URL('./rss-probe.ts', import.meta.url));
 const RSS_LINE = /^romlift-bench-rss (\d+)$/;
@@ -76,7 +77,7 @@ export interface LargeRomBinReport {
   readonly runs: readonly BinRunResult[];
 }
 
-/** The Node options of the bin's launcher: what follows `node` on the `#!/usr/bin/env -S node ...` first line. */
+/** The Node options the bin runs under by default: what follows `node` on main.ts's `#!/usr/bin/env -S node ...` first line. */
 export function launcherOptions(mainText: string): readonly string[] {
   const first = mainText.split('\n', 1)[0] ?? '';
   const match = /^#!\/usr\/bin\/env -S node(?: (.*))?$/.exec(first);

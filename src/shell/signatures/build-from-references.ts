@@ -27,7 +27,8 @@ import { extractSignatures, mapPlacements, signatureFileText } from '../../core/
 import type { ReferenceInput } from '../../core/signatures/extract.ts';
 import type { SignatureFile } from '../../core/signatures/schema.ts';
 import { isSealedDataset } from '../../core/signatures/sealing.ts';
-import { isLibraryName, parseSignatureSpec } from '../../core/signatures/spec.ts';
+import { isLibraryName } from '../../core/signatures/schema.ts';
+import { parseSignatureSpec } from '../../core/signatures/spec.ts';
 import type { SignatureSpec } from '../../core/signatures/spec.ts';
 import { discover } from '../../core/workflow/discover.ts';
 import { ShellCodes } from '../codes.ts';

@@ -75,7 +75,11 @@ test('every source a fixture compiles with old_agbcc is one of its C sources, an
 
 test("fixtures.yml builds the checkout's agbcc (the submodule, old_agbcc beside it) before it rebuilds the fixtures", () => {
   const workflow = readFileSync(join(SYNTHETIC_ROOT, '..', '..', '..', '.github', 'workflows', 'fixtures.yml'), 'utf8');
-  assert.match(workflow, /uses: actions\/checkout@v4\n\s+with:\n\s+submodules: true/, 'the job checks tools/agbcc out');
+  assert.match(
+    workflow,
+    /uses: actions\/checkout@[0-9a-f]{40} # v\d+\.\d+\.\d+\n\s+with:\n\s+persist-credentials: false\n\s+submodules: true/,
+    'the job checks tools/agbcc out',
+  );
   const build = workflow.indexOf('run: npm run agbcc');
   const check = workflow.indexOf('run: npm run fixtures -- check --json');
   assert.ok(build > 0 && check > build, 'npm run agbcc builds tools/agbcc before the fixtures are rebuilt');

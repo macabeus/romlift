@@ -19,15 +19,20 @@ export interface ProjectWriteState {
   readonly executables?: ReadonlySet<string>;
 }
 
-/** The planWrites inputs of writing `entries` (a model's stream, plus any scaffold entries) over `state`. */
+/**
+ * The planWrites inputs of writing `entries` (a model's stream, plus any scaffold entries) over `state`; `foreign`
+ * when the directory is not the project's own (`generate --out`, WritePlanInputs.foreign).
+ */
 export function projectPlanInputs(
   entries: Iterable<FileEntry>,
   state: ProjectWriteState,
   hash: (text: string) => string,
   romlift: string,
   retained: readonly string[],
+  foreign = false,
 ): WritePlanInputs {
   return {
+    ...(foreign ? { foreign } : {}),
     entries,
     manifest: state.manifest,
     disk: state.disk,

@@ -13,7 +13,7 @@ export const ConfigCodes = defineCodes({
   E_FUNCTION_MISALIGNED: {
     severity: 'error',
     meaning:
-      'a [functions] key is no instruction address of its mode: odd for Thumb (a pointer value, bit 0 set), or not word-aligned for ARM (keys.ts; core/model raised it in fix round 5)',
+      'a [functions] or [entry_points] key is no instruction address of its mode: odd for Thumb (a pointer value, bit 0 set), or not word-aligned for ARM; or the entry has an odd size (keys.ts; core/model raised it in fix round 5)',
   },
   E_TOML_SCHEMA: {
     severity: 'error',
@@ -35,6 +35,11 @@ export const ConfigCodes = defineCodes({
   E_DECOMP_YAML_INVALID: {
     severity: 'error',
     meaning: 'decomp.yaml does not meet the decomp_settings spec or has no valid tools.romlift block',
+  },
+  W_BUILD_NAME_IGNORED: {
+    severity: 'warning',
+    meaning:
+      "romlift.toml's [build] name is not the build name decomp.yaml records: init wrote the name into the scaffold, which is never rewritten, so the edit changes nothing make builds (decomp-yaml.ts)",
   },
 });
 

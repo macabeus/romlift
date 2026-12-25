@@ -89,6 +89,7 @@ export function usageText(commands: readonly CommandSpec[]): string {
     ...(rows.length === 0 ? ['  (none)'] : table(rows)),
     '',
     `Run '${PROGRAM} <command> --help' for the options of a command, '${PROGRAM} --version' for the version.`,
+    'Exit codes: 0 ok, 1 an error in the input or the project, 2 a command line that is not usable, 3 a failed self-check, 70 a bug in romlift.',
     '',
   ].join('\n');
 }

@@ -87,8 +87,23 @@ test('checkRom rejects a wrong fixed byte and a wrong complement, with their add
 });
 
 test('checkRom rejects an image larger than 32 MiB', () => {
-  const found = checkRom(syntheticRom({ size: 0x0200_0001 }));
+  const found = checkRom(syntheticRom({ size: 0x0200_0002 }));
   assert.equal(found.length, 1);
   assert.match(found[0]?.message ?? '', /32 MiB/);
   assert.deepEqual(checkRom(syntheticRom({ size: 0x0200_0000 })), []);
+});
+
+test('checkRom rejects an odd-sized image by name; an even size that is no multiple of 4 is fine', () => {
+  for (const size of [0xc1, 0x1001, 0x30001]) {
+    const found = checkRom(syntheticRom({ size }));
+    assert.deepEqual(
+      found.map((d) => [d.code, d.severity]),
+      [['E_ROM_NOT_GBA', 'error']],
+    );
+    assert.match(
+      found[0]?.message ?? '',
+      new RegExp(`^the image is ${size} bytes, an odd length: .* pad the file with one byte`),
+    );
+  }
+  assert.deepEqual(checkRom(syntheticRom({ size: 0x1002 })), []);
 });
