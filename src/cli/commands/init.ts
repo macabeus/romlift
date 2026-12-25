@@ -1,19 +1,21 @@
-// `romlift init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--no-lock] [--json]` (architecture §2.1,
-// §6.3 to §6.5, §7.3, D17, D74 c, D93, D95 b): a new project from a ROM. The built signature files are located first
-// (shell/signatures/locate.ts loadSignatureFiles: $ROMLIFT_SIGNATURES or the package's signatures/; a file it skips is
-// W_SIGNATURE_FILE_SKIPPED, none found W_SIGNATURES_ABSENT) and handed to the workflow, which, unless --no-signatures,
-// names the libraries they place and reports those notes; --no-signatures writes `[signatures] enabled = false`. `dir` defaults to the working directory; it is accepted when it is absent or
+// `romlift init <rom> [dir] [--name <name>] [--module-size <bytes>] [--no-signatures] [--no-lock] [--json]`
+// (architecture §2.1, §6.3 to §6.5, §7.3, D17, D74 c, D93, D95 b): a new project from a ROM. The built signature files
+// are located first (shell/signatures/locate.ts loadSignatureFiles: $ROMLIFT_SIGNATURES or the package's signatures/; a
+// file it skips is W_SIGNATURE_FILE_SKIPPED, none found W_SIGNATURES_ABSENT) and handed to the workflow, which, unless
+// --no-signatures, names the libraries they place and reports those notes; --no-signatures writes
+// `[signatures] enabled = false`. `dir` defaults to the working directory; it is accepted when it is absent or
 // empty, when it holds only the given ROM plus `.git` and dot-files, or when it is a romlift project whose
 // romlift.toml, decomp.yaml and baserom.gba init would write unchanged (an interrupted init run again); anything else
 // is E_DIR_NOT_EMPTY. The workflow (core/workflow/init.ts) plans everything first: the build name, the discover
-// analysis and its config (with the screened signature proposals), the TOML, decomp.yaml, the checked generate over
-// that config and the scaffold; a refusal writes nothing (exit 1, or 3 for a failed self-check). Then, holding the
-// project lock: the ROM is copied to the plan's romCopy (baserom.gba) when it has another name (the original stays),
-// the plan's own files (romlift.toml, decomp.yaml) are saved (shell/project/write-project.ts), the tree and the scaffold are planned (planWrites: generated files in the
-// manifest, scaffold files written when absent) and applied, and setup.sh made executable. Last, the lock step writes package-lock.json
-// (shell/toolchain/npm.ts), or defers it with W_LOCKFILE_DEFERRED; --no-lock skips it without a word, and in text mode
-// one stderr line says npm is being asked before it runs. Output: the diagnostics, then a summary with the
-// counts (functions, modules, files written); with --json, NDJSON. Never reads stdin.
+// analysis and its config (with the screened signature proposals, and each C module's build flags the ROM shows, D126),
+// the TOML, decomp.yaml, the checked generate over that config and the scaffold; a refusal writes nothing (exit 1, or 3
+// for a failed self-check). Then, holding the project lock: the ROM is copied to the plan's romCopy (baserom.gba) when
+// it has another name (the original stays), the plan's own files (romlift.toml, decomp.yaml) are saved
+// (shell/project/write-project.ts), the tree and the scaffold are planned (planWrites: generated files in the manifest,
+// scaffold files written when absent) and applied, and setup.sh made executable. Last, the lock step writes
+// package-lock.json (shell/toolchain/npm.ts), or defers it with W_LOCKFILE_DEFERRED; --no-lock skips it without a word,
+// and in text mode one stderr line says npm is being asked before it runs. Output: the diagnostics, then a summary with
+// the counts (entry points, functions, modules, write ops by kind); with --json, NDJSON. Never reads stdin.
 import { DECOMP_YAML_FILE, ROMLIFT_CONFIG_FILE } from '../../api/config.ts';
 import type { Diagnostic } from '../../api/rom.ts';
 import { init, initDirVerdict, wantsLockStep } from '../../core/workflow/init.ts';

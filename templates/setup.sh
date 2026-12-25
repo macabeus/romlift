@@ -156,9 +156,9 @@ npm_failed() {
   die "npm could not install the romlift version package.json pins; its own message is above. Check the network and the version, then run ./setup.sh again"
 }
 
-# Duty 5: the generated tree (asm/, data/, ldscript.txt, symbols.ld, modules.mk), none of it in Git: when asm/ is
-# absent (a fresh clone or worktree), or when romlift.toml is not the one modules.mk records (ROMLIFT_TOML_SHA1: a
-# pull or a checkout changed it since the last generate).
+# Duty 5: the generated tree (asm/, data/, expected/, ldscript.txt, symbols.ld, modules.mk, objdiff.json), none of it
+# in Git: when asm/ is absent (a fresh clone or worktree), or when romlift.toml is not the one modules.mk records
+# (ROMLIFT_TOML_SHA1: a pull or a checkout changed it since the last generate).
 generate_tree() {
   if [ -d asm ]; then
     recorded=$(sed -n 's/^ROMLIFT_TOML_SHA1 := //p' modules.mk 2>/dev/null || true)

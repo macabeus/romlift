@@ -1,7 +1,6 @@
 {
   "name": "romlift",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Turns a GBA ROM into a matching-decompilation project that rebuilds it byte for byte",
   "keywords": [
     "gba",

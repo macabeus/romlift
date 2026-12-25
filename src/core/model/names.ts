@@ -87,10 +87,10 @@ export function nameCollisions(names: readonly DefinedName[], modules: readonly 
 }
 
 /**
- * E_NAME_COLLISION for every name of `names` (the config's functions, aliases and symbols, and the model's labels) that
- * the linker script defines: a runs_at module's `__load_<module>` (§6.7). ld lets the script's assignment override the
- * label, so the tree would link to other bytes; `generate` refuses it here, and `rename` refuses it as a model name
- * (correctness-r1-2). Once per name, by name.
+ * E_NAME_COLLISION for every name of `names` (the config's functions, entry points, aliases and symbols, and the
+ * model's labels) that the linker script defines: a runs_at module's `__load_<module>` (§6.7). ld lets the script's
+ * assignment override the label, so the tree would link to other bytes; `generate` refuses it here, and `rename`
+ * refuses it as a model name (correctness-r1-2). Once per name, by name.
  */
 export function linkerNameCollisions(
   names: readonly { readonly name: string; readonly addr: Addr }[],
@@ -150,9 +150,9 @@ export function sectionNameCollisions(
 }
 
 /**
- * E_NAME_INVALID for every name the config gives (a function, an alias, a symbol) that is no symbol name a file
- * may define (dialect.ts isSymbolName): GNU as reads `$d` as a mapping symbol and `.text` as a section, so the
- * tree would link to other bytes or not assemble. Once per name and address, by address.
+ * E_NAME_INVALID for every name the config gives (a function, an entry point, an alias, a symbol) that is no symbol
+ * name a file may define (dialect.ts isSymbolName): GNU as reads `$d` as a mapping symbol and `.text` as a section, so
+ * the tree would link to other bytes or not assemble. Once per name and address, by address.
  */
 export function invalidNames(names: readonly { readonly name: string; readonly addr: Addr }[]): Diagnostic[] {
   const seen = new Set<string>();

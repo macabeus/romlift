@@ -142,17 +142,18 @@ was created by [romlift](https://github.com/macabeus/romlift) 0.4.0 (`package.js
 | `make rom` | builds `klonoa-eod.gba` without the comparison |
 | `npx romlift generate` | rewrites the generated files from `romlift.toml` and the ROM |
 | `make expected` | builds each module's objdiff target, `build/expected/<module>.o` (no compiler; `objdiff.json` lists the C modules') |
-| `make debug` | builds `build/debug/klonoa-eod.elf`: the ROM's ELF with DWARF debug information for the C modules (each compiled again with `-g`), and checks that its bytes are `klonoa-eod.gba`'s |
-| `npx romlift rename <old> <new>` | renames a function or symbol of `romlift.toml`, or a default data name `gUnk_<ADDR>`, in it and in the C of `src/` and `include/` together |
-| `npx romlift update [--write]` | proposes what the analysis finds that `romlift.toml` lacks, as a patch that keeps its comments; `--write` saves it |
-| `npx romlift explain <addr>` | explains what romlift decided about one address: which function owns it, why (the rules), its chunk and item |
-| `make clean` | removes `build/` (the objdiff targets and the debug ELF with it) and the built ROM |
+| `make debug` | builds `build/debug/klonoa-eod.elf`: the ROM's ELF with DWARF debug information for the C modules ("Checking what code does at runtime with gba-kit") |
+| `npx romlift rename <old> <new>` | renames a function, entry point or symbol of `romlift.toml`, or a default data name `gUnk_<ADDR>`, in it, in the C of `src/` and `include/` and in hand-written module sources together |
+| `npx romlift update [--write]` | proposes what the analysis finds that `romlift.toml` lacks (functions, entry points, symbols, library modules, a module's compiler and flags, the borders of code that runs from RAM), as a patch that keeps its comments; `--write` saves it |
+| `npx romlift explain <addr>` | explains what romlift decided about one address (or a name of `romlift.toml`): which function owns it, why (the rules), its chunk and item |
+| `make clean` | removes `build/` (the objdiff targets and the debug ELF with it), the built ROM, its ELF and its map |
 
 `baserom.gba` is the original ROM. It is never committed (`.gitignore`); bring your own copy.
 
 `npx romlift` runs the romlift version `package.json` pins, which `./setup.sh` installs (romlift is an npm package;
-`package-lock.json` records the exact install). It needs Node.js 24.7 or later, and the project builds on macOS and
-Linux (on Windows, inside WSL 2).
+`package-lock.json` records the exact install, and `./setup.sh` writes it when it is missing). It needs
+Node.js 24.7 or later, and the project builds on macOS and Linux (on Windows, inside WSL 2). When a romlift command aborts with Node's
+"heap out of memory", raise its heap limit with `ROMLIFT_MAX_OLD_SPACE_MIB` (in MiB).
 
 **`ROMLIFT_CLI`** runs another romlift instead, such as a source checkout you built: with
 `ROMLIFT_CLI="node /path/to/romlift/dist/cli/bin.js" ./setup.sh`, setup.sh skips the npm install and runs that command
@@ -163,22 +164,22 @@ instead of `npx romlift`. Run every other romlift command of this file the same 
 
 - **Tool-owned, never edit:** `asm/`, `data/`, `expected/`, `ldscript.txt`, `symbols.ld`, `modules.mk`,
   `objdiff.json`. `romlift generate` rewrites them from `romlift.toml` and the ROM, and a hand edit is lost on the next
-  run. They are not committed
-  (`.gitignore`): `./setup.sh` generates them in a fresh clone or worktree, where `asm/` is absent. **After a `git
-  pull` or a checkout that changes `romlift.toml`, run `npx romlift generate` (or `./setup.sh`) before `make`:**
-  `modules.mk` records the SHA-1 of the `romlift.toml` it was generated from, and `make` stops with a message while
-  they differ, rather than build a stale tree. After one that changes the romlift version `package.json` pins, run
-  `./setup.sh` and then `npx romlift generate` yourself: neither `make` nor `./setup.sh` notices a new romlift.
-  `.romlift/` is romlift's own state (the list of the files it generated, its lock), not committed either: never
-  edit it.
-- **Yours:** `romlift.toml` (modules, function names and boundaries, symbols; the one place to change what is
-  generated), `src/*.c`, `include/` (`global.h` with `gba/types.h` and `gba/io_reg.h`, the types and I/O registers
-  decompiled C includes; `include_asm.h` and `macros.inc`, which the stubs need), `Makefile`, `mk/*.mk`, `setup.sh`,
-  `decomp.yaml` (the settings the project's tools share: the ROM, the build's paths, asmlift's compiler line),
-  `package.json` (it pins the romlift version), `klonoa-eod.sha1`, `.gitignore`, `.gitmodules`,
-  `.github/workflows/build.yml`, `README.md` and this file. `romlift init` wrote them once and no romlift command
-  writes them again, so a later romlift version does not update them: commit them all. Also yours: any hand-written
-  assembly a module builds from (`source`, below).
+  run. They are not committed (`.gitignore`): `./setup.sh` generates them in a fresh clone or worktree, where `asm/` is
+  absent. **After a `git pull` or a checkout that changes `romlift.toml`, run `npx romlift generate` (or `./setup.sh`)
+  before `make`:** `modules.mk` records the SHA-1 of the `romlift.toml` it was generated from, and `make` stops with a
+  message while they differ, rather than build a stale tree. After one that changes the romlift version `package.json`
+  pins, run `./setup.sh` and then `npx romlift generate` yourself: neither `make` nor `./setup.sh` notices a new
+  romlift. `.romlift/` is romlift's own state (the list of the files it generated, its lock), not committed either:
+  never edit it.
+- **Yours, commit them all:** `romlift.toml` (modules, function names and boundaries, symbols; the one place to change
+  what is generated), `src/*.c`, any hand-written assembly a module builds from (`source`, below), `include/`
+  (`global.h` with `gba/types.h` and `gba/io_reg.h`, the types and I/O registers decompiled C includes; `include_asm.h`
+  and `macros.inc`, which the `INCLUDE_ASM` lines need), `Makefile`, `mk/*.mk`, `setup.sh`, `decomp.yaml` (the settings
+  the project's tools share: the ROM, the build's paths, asmlift's compiler line), `package.json` (it pins the romlift
+  version) and `package-lock.json`, `klonoa-eod.sha1`, `.gitignore`, `.gitmodules`, `.github/workflows/build.yml`,
+  `README.md` and this file. After `init`, romlift changes only these: `generate` writes a missing `src/<module>.c` and
+  edits the `INCLUDE_ASM` lines of the others, `update --write` patches `romlift.toml`, and `rename` edits the name it
+  renames. A later romlift version does not update the rest.
 - **The build name** (`klonoa-eod`) is written into those files, not read from `romlift.toml` after `init`: changing
   `[build] name` alone changes nothing (`romlift generate` warns, `W_BUILD_NAME_IGNORED`). To rename the build, change
   `NAME` in the `Makefile`, `SHA1_FILE` in `setup.sh`, the names in `.gitignore` and `decomp.yaml`, and `klonoa-eod.sha1`
@@ -194,30 +195,56 @@ INCLUDE_ASM("asm/nonmatchings/<module>", FunctionName);
 
 `INCLUDE_ASM` (`include/include_asm.h`) assembles the function's generated file,
 `asm/nonmatchings/<module>/FunctionName.s`, in place. To decompile the function, replace that line with C that compiles
-to the same bytes, then run `make`; never edit the `.s` file. Once the C defines it, `romlift generate` moves that file to
-`asm/matchings/<module>/`, so `asm/nonmatchings/` lists only what is left. To go back to the assembly, delete the C and
-run `npx romlift generate`, which writes the `INCLUDE_ASM` line and the file back; a line put back by hand fails in the
-assembler until then, and `make` warns which. To rename a function or move a boundary, change its entry
-in `[functions]` of `romlift.toml` and run `npx romlift generate`: it rewrites the generated files and brings the
-`INCLUDE_ASM` lines of `src/*.c` in line with them (it adds the line of a function the module gained and removes the
-line of one it lost or renamed), and it never touches a line of C you wrote. A function you have already decompiled
-is the exception: rename its C definition to the new name before (or together with) the `romlift.toml` edit (or let
-`npx romlift rename` do both, below), and move its C to the other module's file when the edit moves it. Otherwise `romlift generate` refuses and writes nothing
-(`E_C_STALE_DEFINITION`, `E_C_DEFINITION_MOVED`), since the new `INCLUDE_ASM` line would define the function twice.
-When the other module's file does not exist yet (a new module), create it with only the C: `romlift generate` adds
-its `#include "include_asm.h"` and the module's other `INCLUDE_ASM` lines around it.
-`INCLUDE_ASM` lines inside `#if`/`#ifdef` blocks are yours too: `romlift generate` never edits them and puts new
-ones outside them, and when an edit leaves one naming a function its module no longer has it refuses
-(`E_C_CONDITIONAL_STUB`) until you rename or remove it. A definition inside such a block holds nothing for the default
-build: the function keeps its `INCLUDE_ASM` line, in the block's `#else` branch or outside the block, unless every
-branch of a block with an `#else` defines it (`#ifdef NONMATCHING` C `#else` a `NAKED` definition `#endif`). To rename a
-decompiled function, change both its C name and `romlift.toml`; renamed in C alone, `romlift generate` refuses
-(`E_C_STALE_DEFINITION`) rather than add its `INCLUDE_ASM` line again.
+to the same bytes, then run `make`; never edit the `.s` file. Once the C defines it, `romlift generate` moves that file
+to `asm/matchings/<module>/`, so `asm/nonmatchings/` lists only what is left. To go back to the assembly, delete the C
+and run `npx romlift generate`, which writes the `INCLUDE_ASM` line and the file back; a line put back by hand fails in
+the assembler until then, and `make` warns which.
 
-**Entry points.** `[functions]` lists the functions: each gets its own file and is decompiled on its own.
-`[entry_points]` lists the other names code reaches inside a function's code, as hand-written code and libraries
-have them: a second entry that falls into the code around it, a shared tail, an ARM part inside a Thumb function
-(m4a's `SoundMainRAM`), or the startup code the cartridge entry branches to (`init` puts it there):
+Write decompiled C in `src/<module>.c` itself, or in a `src/*.c` file it `#include`s ("Included files and headers").
+
+### Renaming a function or moving a boundary
+
+Change the function's entry in `[functions]` of `romlift.toml` and run `npx romlift generate`: it rewrites the generated
+files and brings the `INCLUDE_ASM` lines of `src/*.c` in line with them (it adds the line of a function the module
+gained and removes the line of one it lost or renamed), and it never touches a line of C you wrote. So the C of a
+function you have already decompiled must change with the entry: rename its definition too (`npx romlift rename` does
+both), or move it to the other module's file when the edit moves the function. When only one of the two changed, in C or
+in `romlift.toml`, `romlift generate` refuses and writes nothing (`E_C_STALE_DEFINITION`, `E_C_DEFINITION_MOVED`), since
+the `INCLUDE_ASM` line it would add would define the function twice. When the other module's file does not exist yet (a
+new module), create it with only the C: `romlift generate` adds its `#include "include_asm.h"` and the module's other
+`INCLUDE_ASM` lines around it.
+
+**`npx romlift rename <old> <new>`** renames the entry of `romlift.toml` named (or aliased) `<old>` on its one line,
+drops its `from` key (the name is yours from then on), and renames every identifier `<old>` of `src/`, `include/` and
+the modules' hand-written `source` files (never a comment, a string or a character literal; the `INCLUDE_ASM` line
+included). It never runs `romlift generate`: run it next, and the chunk file follows. It refuses, changing nothing, when
+`<new>` is not a C identifier or is already a name of the project (an entry, an alias or a module of `romlift.toml`, or
+a name the generated files use, such as a default `unk_…`, `gUnk_…` or `_0800…` label), when `<old>` names nothing, or
+when a file it cannot edit names `<old>`: a symbolic link (an edit would replace the link with a file), a file that is
+not UTF-8 text, or a binary. It warns (`W_RENAME_SKIPPED`) of every other such file it left alone.
+
+It renames what `romlift.toml` lists (every function is listed) and the default data names `gUnk_<ADDR>`: renaming one
+adds its `[symbols]` entry under the new name (`0x03004FD4 = "gPlayer"`); add `size` to that entry when you know it.
+Every RAM address the code loads has such a name until you give it one: `symbols.ld` defines `gUnk_<ADDR>`, so C can
+name it at once (`extern u32 gUnk_03004FD4;`). The exception is the BIOS's top of IWRAM, 0x03007F00 to 0x03007FFF (its
+stacks, and the words at 0x03007FF8, 0x03007FFC and 0x03007FF0 that GBA projects usually name `INTR_CHECK`,
+`INTR_VECTOR` and `SOUND_INFO_PTR`), whose words stay numbers, as the C's constants compile; this project's headers do
+not define them, so add the constants to a header of yours when C needs them. A word inside a sized symbol prints as
+`name + offset` instead, and a symbol without `size` is sized by the furthest access the code makes through its address.
+Any other default name (`unk_<ADDR>`, a chunk's) needs its entry first.
+
+**To rename a `c` module,** change its `name` in `[[modules]]` and move its source in the same step
+(`git mv src/<old>.c src/<new>.c`), then run `npx romlift generate`: it replaces the file's
+`INCLUDE_ASM("asm/nonmatchings/<old>", …)` lines with the new directory's and keeps your C. Renamed in `romlift.toml`
+alone, the old file is left unbuilt (`W_C_FILE_UNUSED`), and if it holds decompiled C `romlift generate` refuses
+(`E_C_DEFINITION_MOVED`) until you move it.
+
+### Entry points
+
+`[functions]` lists the functions: each gets its own file and is decompiled on its own. `[entry_points]` lists the other
+names code reaches inside a function's code, as hand-written code and libraries have them: a second entry that falls
+into the code around it, a shared tail, an ARM part inside a Thumb function (m4a's `SoundMainRAM`), or the startup code
+the cartridge entry branches to (`init` puts it there):
 
 ```toml
 [entry_points]
@@ -231,40 +258,67 @@ no second entry into a function. To split such code the way its source did, move
 `[functions]` (an address is in one table only) and run `npx romlift generate`; to fold a function into the one
 before it, move its line the other way. `npx romlift rename` renames entry points like functions.
 
-**`npx romlift rename <old> <new>`** makes both edits at once: it renames the entry of `romlift.toml` named (or aliased)
-`<old>` on its one line, drops its `from` key (the name is yours from then on), and renames every identifier `<old>` of
-`src/` and `include/` (never a comment, a string or a character literal; the `INCLUDE_ASM` line included). It never runs
-`romlift generate`: run it next, and the chunk file follows. It refuses, changing nothing, when `<new>` is already a
-name of the project (an entry, an alias or a module of `romlift.toml`, or a name the generated files use, such as a
-default `unk_…`, `gUnk_…` or `_0800…` label), when `<old>` names nothing, or when a file it cannot edit names `<old>`:
-a symbolic link (an edit would replace the link with a file), a file that is not UTF-8 text, or a binary. It warns
-(`W_RENAME_SKIPPED`) of every other such file it left alone. It renames what `romlift.toml` lists (every function is
-listed) and the default data names `gUnk_<ADDR>`: renaming one adds its `[symbols]` entry under the new name
-(`0x03004FD4 = "gPlayer"`); add `size` to that entry when you know it. Every RAM address the code loads has such a name
-until you give it one: `symbols.ld` defines `gUnk_<ADDR>`, so C can name it at once (`extern u32 gUnk_03004FD4;`),
-except the BIOS's top of IWRAM, 0x03007F00 to 0x03007FFF (its stacks, and the words at 0x03007FF8, 0x03007FFC and
-0x03007FF0 that GBA projects usually name `INTR_CHECK`, `INTR_VECTOR` and `SOUND_INFO_PTR`; this project's headers
-do not define them, so add the constants to a header of yours when C needs them), whose words stay numbers, as the
-C's constants compile. A
-word inside a sized symbol prints as `name + offset` instead, and a symbol without `size` is sized by the furthest
-access the code makes through its address. Any other default name (`unk_<ADDR>`, a chunk's) needs its entry first.
+### `#if` blocks
 
-**Entries named by library signatures.** romlift recognises library code (m4a, libgcc, libc, the BIOS call stubs, …) by its
-bytes and names it: such an entry of `[functions]` or `[symbols]` carries `from = "sig:<library>@<version>"`, and the
-library gets an `asm` module of its own (`[[modules]]` with `library` and `version`). Every `romlift generate` checks an
-entry with `from` against the code it finds (a warning, `W_LISTED_INVALID`, when they disagree); the TOML still
-decides. Rename such an entry like any other: the rename drops its `from`. `npx romlift update --write`
-renames only entries that still carry a default name, so a name you gave is never replaced. `[signatures] libraries`
-lists the libraries whose signature files `update` uses (`init` writes the ones it placed); remove the key, or
-add a library, to let it use another. `update` warns (`W_SIGNATURE_LIBRARY_UNLISTED`) when a library the list leaves
-out has code in the ROM.
+`INCLUDE_ASM` lines inside `#if`/`#ifdef` blocks are yours: `romlift generate` never edits them and puts new ones
+outside them, and when an edit leaves one naming a function its module no longer has it refuses (`E_C_CONDITIONAL_STUB`)
+until you rename or remove it. A definition inside such a block holds nothing for the default build: the function keeps
+its `INCLUDE_ASM` line, in the block's `#else` branch or outside the block, unless every branch of a block with an
+`#else` defines it (`#ifdef NONMATCHING` C `#else` a `NAKED` definition `#endif`).
 
-romlift names a library only when it has that library's signature file. When it finds none, `init` names no library
-and says so (`W_SIGNATURES_ABSENT`); set `ROMLIFT_SIGNATURES` to a directory of signature files to give it some. When
-the files arrive after `init`, `update --write` renames the library's functions but adds no
-library module where `init`'s default modules already lie (`W_LIBRARY_MODULE_DROPPED`, naming the region): it only
-inserts modules. To give the library its `asm` module by hand, in `romlift.toml`: delete the `[[modules]]` blocks with
-default names (`main_<n>`, `asm_<ADDR>`) that start inside the region the warning names; add, at the region's start,
+romlift reads an `#if` block inside a function as the compiler would, one branch at a time, so a branch may open a
+brace the other does not (`#ifndef NONMATCHING` around a `do {` and its `} while (0);`). At file scope, the branches
+of a block must end alike: a head split across `#if`/`#else` is fine, but a macro call with no `;` in one branch
+(`ASM_FUNC("…", void f(void))`) against a definition in the other is not. romlift cannot read such a file exactly:
+while its `INCLUDE_ASM` lines already match `romlift.toml` it only warns (`W_C_UNSCANNABLE`) and edits nothing, and
+when they would have to change it refuses (`E_C_UNSCANNABLE`): change them yourself, or end the branches alike.
+
+### Included files and headers
+
+A `src/*.c` file directly under `src/` that `src/<module>.c` `#include`s at file scope, and those it includes in turn,
+are part of the module: romlift reads their C and their `INCLUDE_ASM` lines. It never edits an included file: when a
+`romlift.toml` edit means an `INCLUDE_ASM` line in it must go or be renamed, `romlift generate` refuses
+(`E_C_FRAGMENT_STUB`, naming the file), and when a new line's place in ROM order lies inside it, it refuses too
+(`E_C_STUB_UNPLACED`); change the included file yourself, then run `npx romlift generate` again. romlift reads no other
+included code: when `src/<module>.c` includes a file of another name (`#include "part.inc"`, a file in a subdirectory of
+`src/`, any quoted include but a `.h`), `romlift generate` refuses to add an `INCLUDE_ASM` line to `src/<module>.c`
+(`E_C_STUB_UNPLACED`), since that file may define the function.
+
+Never `#include` another module's source: `make` compiles it on its own, so its functions would be built twice, and
+`romlift generate` refuses (`E_C_MODULE_INCLUDED`), even under `#if 0`. To make an included file a module of its own,
+remove its `#include` in the same step as you add the module to `romlift.toml`; `romlift generate` then gives the file
+the new module's `INCLUDE_ASM` lines.
+
+A file that gains an `INCLUDE_ASM` line and has no other left of its own gains `#include "include_asm.h"` too, unless it
+already gets the macro: from its own lines, from a `src/*.c` it includes, or from a header either includes (one that
+`#define`s it or includes `include_asm.h`, at any depth). So a `global.h` that defines the macro and includes
+`macros.inc` itself is left alone, since a second `macros.inc` would stop the assembler.
+
+romlift finds a header as the Makefile's `cpp -nostdinc -I include -I tools/agbcc/include` does, symbolic links
+included: `#include "…"` in the including file's own directory first (its links followed), then in `include/`, then in
+`tools/agbcc/include/` (agbcc's `<string.h>`, `<stdint.h>` and the rest, which `./setup.sh` installs); `#include <…>` in
+the last two only. It does not evaluate an `#if` around an `#include`, an `#include` spelled with a macro, or an include
+directory you add to `CPPFLAGS`. When a header it does not reach for one of these reasons defines `INCLUDE_ASM` and
+romlift adds `#include "include_asm.h"` anyway, `make` stops in the assembler (`Macro … was already defined`): delete
+that line.
+
+### Entries named by library signatures
+
+romlift recognises library code (m4a, libgcc, libc, the BIOS call stubs, …) by its bytes and names it: such an entry of
+`[functions]` or `[symbols]` carries `from = "sig:<library>@<version>"`, and the library gets an `asm` module of its own
+(`[[modules]]` with `library` and `version`). Every `romlift generate` checks an entry with `from` against the code it
+finds (a warning, `W_LISTED_INVALID`, when they disagree); the TOML still decides. Rename such an entry like any other:
+the rename drops its `from`. `npx romlift update --write` renames only entries that still carry a default name, so a
+name you gave is never replaced. `[signatures] libraries` holds the libraries `init` placed; remove the key, or add a
+library, to let `update` use another. `update` warns (`W_SIGNATURE_LIBRARY_UNLISTED`) when a library the list leaves out
+has code in the ROM.
+
+romlift names a library only when it has that library's signature file. When it finds none, `init` names no library and
+says so (`W_SIGNATURES_ABSENT`); set `ROMLIFT_SIGNATURES` to a directory of signature files to give it some. When the
+files arrive after `init`, `update --write` renames the library's functions but adds no library module where `init`'s
+default modules already lie (`W_LIBRARY_MODULE_DROPPED`, naming the region): it only inserts modules. To give the
+library its `asm` module by hand, in `romlift.toml`: delete the `[[modules]]` blocks with default names (`main_<n>`,
+`asm_<ADDR>`) that start inside the region the warning names; add, at the region's start,
 
 ```toml
 [[modules]]
@@ -280,67 +334,34 @@ and, when the region ends inside code a deleted module held, a `[[modules]]` of 
 first; a `src/<module>.c` left holding only `INCLUDE_ASM` lines can be deleted (`romlift generate` warns
 `W_C_FILE_UNUSED` while it exists). Then run `npx romlift generate` and `make`.
 
-Write decompiled C in `src/<module>.c` itself, or in a `src/*.c` file directly under `src/` that it `#include`s at
-file scope (romlift reads that file, and the `src/*.c` files directly under `src/` it includes, as part of the module:
-their C and their `INCLUDE_ASM` lines). romlift
-never edits an included file: when a `romlift.toml` edit means an `INCLUDE_ASM` line in it must go or be renamed, it
-refuses (`E_C_FRAGMENT_STUB`, naming the file), and when a new line's place in ROM order lies inside it, it refuses
-too (`E_C_STUB_UNPLACED`); change the included file yourself, then run `npx romlift generate` again. romlift reads no
-other file: when `src/<module>.c` includes one of another name (`#include "part.inc"`, a file in a subdirectory of
-`src/`, any quoted include but a `.h`), `romlift generate` refuses to add an `INCLUDE_ASM` line to it
-(`E_C_STUB_UNPLACED`), since that file may define the function. Never `#include` another module's source: `make`
-compiles it on its own, so its functions would be built twice, and `romlift generate` refuses
-(`E_C_MODULE_INCLUDED`), even under `#if 0`. To make an included file a module of its own, remove its `#include` in
-the same step as you add the module to `romlift.toml`; `romlift generate` then gives the file the new module's
-`INCLUDE_ASM` lines and, unless the file gets `INCLUDE_ASM` from its own lines, from a `src/*.c` it includes or from a
-header either includes (one that `#define`s it or includes `include_asm.h`, at any depth), that header, which its old
-lines took from the file that included it. romlift finds a header as the Makefile's
-`cpp -nostdinc -I include -I tools/agbcc/include` does, symbolic links included: `#include "…"` in the including
-file's own directory first (the directory the file was opened in, its links followed, so a `..` in a header behind a
-linked directory leads to the parent of the link's target), then in `include/`, then in `tools/agbcc/include/`;
-`#include <…>` in `include/`, then in `tools/agbcc/include/`. A header of yours under `include/` always wins over
-agbcc's of the same name. It reads every file under `include/` and every `.h` under `src/`, through a linked
-`include/` or a linked directory under it or under `src/` too, and through a link to the project directory, to one of
-the link's own parent directories or to a directory above the project only the files an `#include` names; from
-`tools/agbcc/include/` (agbcc's `<string.h>`, `<stdint.h>` and the rest, which `./setup.sh` installs) it reads only
-the files an `#include` names. It does not evaluate an `#if` around an `#include`, an `#include` spelled with a macro, or an include directory
-you add to `CPPFLAGS`. When a header that romlift does not reach for one of these reasons defines `INCLUDE_ASM` and
-romlift adds `#include "include_asm.h"` anyway, `make` stops in the assembler (`Macro … was already defined`): delete
-that line (romlift adds it only to a file that has no `INCLUDE_ASM` line left of its own, as a rename leaves it).
-
-To rename a `c` module, change its `name` in `[[modules]]` and move its source in the same step
-(`git mv src/<old>.c src/<new>.c`), then run `npx romlift generate`: it replaces the file's
-`INCLUDE_ASM("asm/nonmatchings/<old>", …)` lines with the new directory's and keeps your C. It adds
-`#include "include_asm.h"` only when the file gets `INCLUDE_ASM` neither from its own lines nor from a `src/*.c` it
-includes nor from a header either includes, found as the paragraph above says: a `global.h` that defines the macro and
-includes `macros.inc` itself is left alone, since a second `macros.inc` would stop the assembler. Renamed in
-`romlift.toml` alone, the old file is left unbuilt (`W_C_FILE_UNUSED`), and if it holds decompiled C `romlift
-generate` refuses (`E_C_DEFINITION_MOVED`) until you move it.
-
-romlift reads an `#if` block inside a function as the compiler would, one branch at a time, so a branch may open a
-brace the other does not (`#ifndef NONMATCHING` around a `do {` and its `} while (0);`). At file scope, the branches
-of a block must end alike: a head split across `#if`/`#else` is fine, but a macro call with no `;` in one branch
-(`ASM_FUNC("…", void f(void))`) against a definition in the other is not. romlift cannot read such a file exactly:
-while its `INCLUDE_ASM` lines already match `romlift.toml` it only warns (`W_C_UNSCANNABLE`) and edits nothing, and
-when they would have to change it refuses (`E_C_UNSCANNABLE`): change them yourself, or end the branches alike.
+### Compiler and flags
 
 Each C module is compiled by `tools/agbcc/bin/<compiler>` (`[[modules]] compiler` in `romlift.toml`, default
-`[build] compiler`), with the flags `modules.mk` lists; `mk/<compiler>.mk` holds the recipe.
-`[[modules]] cflags` follow the compiler's default flags, and the last `-O` wins: `cflags = ["-O1"]` builds the module
-at -O1. `romlift init` writes, and `romlift update` proposes, the `compiler` and `cflags` a module's code shows (a save
-library's own build, found by its ID string such as `EEPROM_V124`; the frame pointer every function sets up at -O0;
-the spelling -O1 gives `x & ~k` and `x == -k`), printing the evidence; neither ever changes a module whose `compiler`
-or `cflags` you set: when the code of such a module shows another build than the one you gave it, they warn
-(`W_BUILD_FLAGS_DISAGREE`, with the evidence) and keep yours. At -O1, agbcc also writes each address a function loads into `.rodata`, as a word nothing reads:
-the original build did too, so once such a function is C, its module needs a data range (`data_start`, below).
+`[build] compiler`), with the flags `modules.mk` lists; `mk/<compiler>.mk` holds the recipe. `[[modules]] cflags` follow
+the compiler's default flags, and the last `-O` wins: `cflags = ["-O1"]` builds the module at -O1.
+
+`init` writes, and `update` proposes, the `compiler` and `cflags` a module's code shows, printing the evidence. The
+first of these to find some decides:
+
+- a library's own build, where that is known (Nintendo's save libraries): a library signature must have placed the
+  module's code, or the module must name the library with its `library` key. A save library's ID string in the ROM, such
+  as `EEPROM_V124`, does not say where its code lies: alone, it only gives a note with the keys to set
+  (`I_LIBRARY_BUILD_UNLOCATED`);
+- the frame pointer that functions set up at -O0;
+- the spelling -O1 gives `x & ~k` and `x == -k`.
+
+Neither ever changes a module whose `compiler` or `cflags` you set: when the code of such a module shows another build
+than the one you gave it, they warn (`W_BUILD_FLAGS_DISAGREE`, with the evidence) and keep yours. At -O1, agbcc also
+writes each address a function loads into `.rodata`, as a word nothing reads: the original build did too, so once such a
+function is C, its module needs a data range (`data_start`, "Data defined in C").
 
 ## romlift.toml reference
 
 `romlift.toml` is the one file that decides what is generated. `init` writes it, `update --write` and `rename` patch it
 (keeping your comments), and you edit it by hand; `romlift generate` only reads it. An unknown key or a wrong value is
 refused with its line (`E_TOML_SCHEMA`). Addresses are written `0x` plus hex digits; an address used as a key is `0x`
-plus exactly eight upper-case hex digits (`0x08000470`; anything else is `E_TOML_KEY_SPELLING`), and an address is
-listed once (`E_DUPLICATE_ADDRESS`).
+plus exactly eight upper-case hex digits (`0x08000470`; anything else is `E_TOML_KEY_SPELLING`). An address is listed
+once in `[functions]` and `[entry_points]` together, and once in `[symbols]` (`E_DUPLICATE_ADDRESS`).
 
 | Key | Value | Meaning |
 | --- | --- | --- |
@@ -371,7 +392,7 @@ a table with more keys (`0x080000FC = { name = "IntrMain", mode = "arm" }`):
 
 | Key | In | Meaning |
 | --- | --- | --- |
-| `name` | all three | the name, an assembler symbol (a letter or `_`, then letters, digits, `_`, `.` and `$`), unique in the project |
+| `name` | all three | the name, an assembler symbol (a letter or `_`, then letters, digits, `_`, `.` and `$`). Unique in its module, and in the project unless every use is private to its own module, as a `static` function's name is (`E_NAME_COLLISION`) |
 | `mode` | functions, entry points | `"thumb"` (default) or `"arm"`. A Thumb address is even here: the function's address, not the pointer to it with bit 0 set (`E_FUNCTION_MISALIGNED`) |
 | `size` | all three | bytes. A function's or entry point's extent when you know it (even; otherwise the analysis finds it); a symbol's size, which makes a word pointing inside it print as `name + offset` |
 | `type` | symbols | for a sized symbol in the ROM: `"pointers"` prints it as words that name labels, `"bytes"` as bytes that are never read as pointers |
@@ -393,19 +414,19 @@ do; with `--json` a command prints them as NDJSON lines.
 
 ## Comparing a function with objdiff
 
-`romlift generate` writes, for each module, `expected/<module>.s`: the module as its build unit assembles it while
-every function is `INCLUDE_ASM` (a C module's generated `.s` files, each included as `INCLUDE_ASM` would include it).
-`make expected` assembles it as it is into `build/expected/<module>.o`, the target object: the symbols, relocations and
-bytes `build/src/<module>.o` had before you decompiled anything. `objdiff.json` lists one unit per C module, in ROM order,
-with that target, the object `make` builds from `src/<module>.c`, `build/src/<module>.o`, and the compiler and flags
-the module builds with (`scratch`). Open the project in objdiff
-(or run `objdiff-cli`) after `make expected`: it runs `make build/src/<module>.o` itself before each diff
-(`build_base`), never `make expected` (`build_target` is false), so run `make expected` again after a `romlift
-generate` that changed `expected/`. Decompiling or reverting a function changes only the path `expected/<module>.s`
-includes its file from (`asm/nonmatchings/` or `asm/matchings/`), not the target, so it needs no `make expected`; a
-change to `romlift.toml` may. Before you change anything, objdiff scores every function at 100%. Use objdiff
-3.7.2 or later (the version romlift is tested with): older releases cannot load the targets (`Unsupported ARM implicit
-relocation`).
+`romlift generate` writes, for each module it generates (none for one with `generated = false` or a `source`),
+`expected/<module>.s`: the module as its build unit assembles it while every function is `INCLUDE_ASM` (a C module's
+generated `.s` files, each included as `INCLUDE_ASM` would include it). `make expected` assembles it as it is into
+`build/expected/<module>.o`, the target object: the symbols, relocations and bytes `build/src/<module>.o` had before you
+decompiled anything. `objdiff.json` lists one unit per C module, in ROM order, with that target, the object `make`
+builds from `src/<module>.c`, `build/src/<module>.o`, and the compiler and flags the module builds with (`scratch`).
+Open the project in objdiff (or run `objdiff-cli`) after `make expected`: it runs `make build/src/<module>.o` itself
+before each diff (`build_base`), never `make expected` (`build_target` is false), so run `make expected` again after a
+`romlift generate` that changed `expected/`. Decompiling or reverting a function changes only the path
+`expected/<module>.s` includes its file from (`asm/nonmatchings/` or `asm/matchings/`), not the target, so it needs no
+`make expected`; a change to `romlift.toml` may. Before you change anything, objdiff scores every function at 100%. Use
+objdiff 3.7.2 or later (the version romlift is tested with): older releases cannot load the targets (`Unsupported ARM
+implicit relocation`).
 
 ## Drafting a function with asmlift
 
@@ -495,9 +516,8 @@ Commit the scripts a name or a comment rests on, and say in the comment which sc
 
 Code the original developers wrote in assembly (ARM handlers, interrupt code, `crt0`-like stubs) has no C to find.
 `init` puts each run of it in an `asm` module, and you may split one where the original files were split: any start
-`generate` accepts is a legal border, including one between two hand-written functions (`romlift explain <addr>`
-says what lies there; `E_MODULE_BORDER` says why a start is refused). To keep the code in a file of your own, under
-its real names, give its module a `source`:
+`generate` accepts is a legal border, including one between two hand-written functions. To keep the code in a file of
+your own, under its real names, give its module a `source`:
 
 ```toml
 [[modules]]
@@ -510,9 +530,9 @@ source = "src/asm/rand_arm.s"
 romlift then writes nothing for that module (no `asm/rand_arm.s`, no chunk files) and `make` assembles
 `build/rand_arm.o` from your file. The path is relative to the project, ends in `.s` and lies outside the tool-owned
 directories and `build/`. The file must put its bytes in `.text` and define, with `.global`, every label of the module
-that other code names (`make` reports a missing one as an undefined reference): use romlift's names, or rename them
-with `npx romlift rename <old> <new>`, which edits your `source` files as well as the C and `romlift.toml`. Give a
-Thumb function `.thumb_func` and `.type <name>, %function`, an ARM one `.arm` and `.type`, as the generated files do.
+that other code names (`make` reports a missing one as an undefined reference): use romlift's names, or rename them with
+`npx romlift rename`, which edits your `source` files too. Give a Thumb function `.thumb_func` and `.type <name>,
+%function`, an ARM one `.arm` and `.type`, as the generated files do.
 
 ## Code that runs from RAM
 
@@ -529,15 +549,15 @@ mode = "thumb"
 runs_at = 0x03000388
 ```
 
-then run `npx romlift update --write` (it adds the module borders the range needs: a range that runs from RAM
-is a module of its own, `ram_<RUNADDR>`) and `npx romlift generate`. The linker script places that module at its run
-address, loaded at its ROM address, and defines `__load_<module>`, its load address, which the code that copies it
-names. `runs_at` must lie outside the ROM and away from every other range's run addresses, keep its ROM start's word
-alignment (`runs_at` minus `start` a multiple of 4) and end inside the 32-bit address space; `romlift generate` refuses
-anything else with `E_OVERRIDE_INVALID`. No function or symbol may be named `__load_<module>`, the linker script's name
-for a range's load address, and the range's module may not be named `text`, `c_data_<m>` for a C module `m`, or
-`rodata_<m>` for a C module with `data_start`: the linker script names the module's section `.<module>`, and those are
-its other sections' names (`E_NAME_COLLISION`).
+then run `npx romlift update --write` (it adds the module borders the range needs: a range that runs from RAM is a
+module of its own, `ram_<RUNADDR>`) and `npx romlift generate`. The linker script places that module at its run address,
+loaded at its ROM address, and defines `__load_<module>`, its load address, which the code that copies it names.
+`runs_at` must lie outside the ROM and away from every other range's run addresses, keep its ROM start's word alignment
+(`runs_at` minus `start` a multiple of 4) and end inside the 32-bit address space; `romlift generate` refuses anything
+else with `E_OVERRIDE_INVALID`. No function or symbol may be named `__load_<module>`, the linker script's name for a
+range's load address, and the range's module may not be named `text`, `c_data_<m>` for a C module `m`, or `rodata_<m>`
+for a C module with `data_start`: the linker script names the module's section `.<module>`, and those are its other
+sections' names (`E_NAME_COLLISION`).
 
 ## Data defined in C
 
@@ -561,12 +581,12 @@ data_start = 0x0800014C
 ```
 
 `data_start` must be word-aligned, lie past the module's start and anywhere in the data after the code, not only right
-after the module's own code (`romlift generate` refuses an address where code lies, inside a module that runs from RAM, or overlapping another module's
-range, with `E_DATA_RANGE_INVALID`), and the range cuts only its own module or a `data` module: a `data` module starting
-at `data_start` is dropped, one that holds it ends there. The range ends at the next module of any kind, or at the ROM
-end when none follows, which `romlift generate` warns of (`W_DATA_RANGE_TO_ROM_END`): to end it where the file's data
-ends, add a `data` module there. The linker script then places `src/<module>.c`'s `.rodata` at
-`data_start` and checks that it is the range's exact size:
+after the module's own code (`romlift generate` refuses an address where code lies, inside a module that runs from RAM,
+or overlapping another module's range, with `E_DATA_RANGE_INVALID`), and the range cuts only its own module or a `data`
+module: a `data` module starting at `data_start` is dropped, one that holds it ends there. The range ends at the next
+module of any kind, or at the ROM end when none follows, which `romlift generate` warns of (`W_DATA_RANGE_TO_ROM_END`):
+to end it where the file's data ends, add a `data` module there. The linker script then places `src/<module>.c`'s
+`.rodata` at `data_start` and checks that it is the range's exact size:
 
 ```
 src/<module>.c's read-only data is not the <size> bytes of its data range [<data_start>, <end>); if the range ends in the zero padding before an aligned object, extend it over that object, as the original file did; see AGENTS.md
@@ -632,8 +652,8 @@ all: compare
 # installs), or $(ROMLIFT_CLI) when it is set (another romlift, such as a source checkout, as setup.sh runs it).
 ROMLIFT_RUN := $(if $(ROMLIFT_CLI),$(ROMLIFT_CLI),npx romlift)
 
-# OBJS (every object in link order), C_OBJS (the C objects), EXPECTED_OBJS (their objdiff targets) and, per C object,
-# CC1 and CFLAGS.
+# OBJS (every object in link order), C_OBJS (the C objects), EXPECTED_OBJS (each generated module's objdiff target) and,
+# per C object, CC1 and CFLAGS; also the rules of hand-written asm modules and of `make debug`.
 ifneq ($(wildcard modules.mk),)
 include modules.mk
 else ifeq ($(filter clean,$(MAKECMDGOALS)),)
@@ -748,10 +768,10 @@ Then:
 1. Put your own copy of the ROM at `baserom.gba`. It is not in this repository and never will be. If this directory
    is not a Git repository yet, run `git init` first: `./setup.sh` then registers `tools/agbcc` as a submodule.
    After a `git init` that came later, run `./setup.sh` again before `git add`: it registers the checkout it finds.
-2. Run `./setup.sh`. It checks the toolchain and the ROM's SHA-1, fetches and builds agbcc into `tools/agbcc/bin`
-   (a few minutes, once), installs romlift with npm and generates the disassembly when `asm/` is absent. In a new
-   `git worktree` it copies `baserom.gba` from the main one. When this directory lies inside another Git repository,
-   it leaves that repository alone and registers no submodule.
+2. Run `./setup.sh`. It checks the toolchain and the ROM's SHA-1, fetches and builds agbcc into `tools/agbcc/bin` (a few
+   minutes, once), installs romlift with npm and generates the disassembly when `asm/` is absent or `romlift.toml`
+   changed since it was last generated. In a new `git worktree` it copies `baserom.gba` from the main one. When this
+   directory lies inside another Git repository, it leaves that repository alone and registers no submodule.
 3. Run `make`. It builds `klonoa-eod.gba` and ends with `klonoa-eod.gba: OK` when the SHA-1 matches `klonoa-eod.sha1`.
 
 The generated files are not in Git, so after a `git pull` or a checkout that changes `romlift.toml`, run `npx romlift
@@ -778,9 +798,9 @@ public link. Without the secret its `build` job is skipped and the run's summary
 
 | Path | What it is |
 | --- | --- |
-| `romlift.toml` | the project: modules, function names and boundaries, symbols (yours; `AGENTS.md` has its reference) |
+| `romlift.toml` | the project: modules, function names and boundaries, entry points, symbols (yours; `AGENTS.md` has its reference) |
 | `decomp.yaml` | the settings the project's tools share (the ROM, the build's paths, asmlift's compiler line); written once, yours |
-| `package.json`, `package-lock.json` | pin the romlift version every checkout generates with; commit both |
+| `package.json`, `package-lock.json` | pin the romlift version every checkout generates with (`./setup.sh` writes the lock when it is missing); commit both |
 | `klonoa-eod.sha1` | the SHA-1 `make` compares `klonoa-eod.gba` with |
 | `src/<module>.c` | the C of each `c` module: `INCLUDE_ASM` lines until a function is decompiled |
 | `asm/`, `data/` | the disassembly and the data, generated by `npx romlift generate` (not in Git: `./setup.sh` generates them) |
@@ -793,11 +813,11 @@ public link. Without the secret its `build` job is skipped and the run's summary
 
 Never edit the generated files: change `romlift.toml` and run `npx romlift generate`. Decompiled C goes in
 `src/<module>.c` (or a `src/*.c` file it `#include`s); a `const` array in C needs its module's data range (`data_start`
-in `romlift.toml`). `npx romlift rename <old> <new>` renames a function in `romlift.toml` and in the C together;
-entries with `from = "sig:…"` were named by library signatures; code that runs from RAM is declared by hand as an
-`[[overrides]]` entry with `runs_at`. To compare a function with the original in objdiff, run `make expected` and open
-the project:
-`objdiff.json` lists the C modules (objdiff 3.7.2 or later). `AGENTS.md` has the details.
+in `romlift.toml`). `npx romlift rename <old> <new>` renames a function, entry point or symbol in `romlift.toml`, in the C and in
+hand-written assembly together; entries with `from = "sig:…"` were named by library signatures; code that runs from RAM
+is declared by hand as an `[[overrides]]` entry with `runs_at`. To compare a function with the original in objdiff
+(3.7.2 or later), run `make expected` and open the project: `objdiff.json` lists the C modules. `AGENTS.md` has the
+details.
 
 To see what code does when it runs (who calls a function, what writes a global), `make debug` builds
 `build/debug/klonoa-eod.elf`, the ROM's ELF with debug information for the C modules, which
@@ -1350,9 +1370,9 @@ npm_failed() {
   die "npm could not install the romlift version package.json pins; its own message is above. Check the network and the version, then run ./setup.sh again"
 }
 
-# Duty 5: the generated tree (asm/, data/, ldscript.txt, symbols.ld, modules.mk), none of it in Git: when asm/ is
-# absent (a fresh clone or worktree), or when romlift.toml is not the one modules.mk records (ROMLIFT_TOML_SHA1: a
-# pull or a checkout changed it since the last generate).
+# Duty 5: the generated tree (asm/, data/, expected/, ldscript.txt, symbols.ld, modules.mk, objdiff.json), none of it
+# in Git: when asm/ is absent (a fresh clone or worktree), or when romlift.toml is not the one modules.mk records
+# (ROMLIFT_TOML_SHA1: a pull or a checkout changed it since the last generate).
 generate_tree() {
   if [ -d asm ]; then
     recorded=$(sed -n 's/^ROMLIFT_TOML_SHA1 := //p' modules.mk 2>/dev/null || true)

@@ -7,8 +7,8 @@
 //     ELF's names by address and no word rewritten (the printer spells a word inside a named, sized entry
 //     `sym + addend`, core/emit/print/pool.ts);
 //   - phase-3.md Q1 option (b): the differences whose two sides are checked to link to the same word (the classes
-//     resolved-call, static-callee, value-named, alias, symbol-addend, value-for-symbol of
-//     bench/src/objdiff-classes.ts) are reported, not gated;
+//     resolved-call, static-callee, value-named, alias, symbol-addend, value-for-symbol and,
+//     from D111, default-name of bench/src/objdiff-classes.ts) are reported, not gated;
 //   - phase-6.md Q6 option (c): a function objdiff-cli refuses to read (`tool`), like one no reference object defines
 //     (`missing-symbol`), is counted uncompared and reported, not gated; `unnamed-target` stays reported;
 //   - the rest (unverified, trailing-pad, relocation-other, instruction-other, assemble, score) is gated on a ceiling:

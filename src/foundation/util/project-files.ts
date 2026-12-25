@@ -136,7 +136,10 @@ export function underGeneratedRoot(path: string): boolean {
   return GENERATED_ROOTS.some((root) => (root.endsWith('/') ? path.startsWith(root) : path === root));
 }
 
-/** The directory of a project's C sources: `src/<module>.c`, the only C files romlift reads (directly under it). */
+/**
+ * The directory of a project's C sources. A module's source is `src/<module>.c`, directly under it; the C
+ * reconciliation also reads the headers below it, and `rename` edits every `.c` and `.h` below it, at any depth.
+ */
 export const C_SOURCE_DIR = 'src';
 
 /** The extension of a C source. */

@@ -49,7 +49,9 @@ export async function objdiffTool(cx: BenchContext, env: Env = process.env): Pro
   if (pinned === null) throw new BenchError(`${OBJDIFF_VERSION_FILE} is missing or empty`);
   const located = await locateObjdiff(cx, env);
   if (located === undefined)
-    throw new BenchError(`objdiff-cli not found: set ${OBJDIFF_ENV}, put it on the PATH, or build it (bench/index.md)`);
+    throw new BenchError(
+      `objdiff-cli not found: set ${OBJDIFF_ENV}, put it on the PATH, or build it (docs/benchmark-roms.md)`,
+    );
   const version = await objdiffVersion(located.bin);
   if (version !== pinned)
     throw new BenchError(

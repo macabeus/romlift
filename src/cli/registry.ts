@@ -1,6 +1,5 @@
-// The command contract every phase's command lists implement (architecture §2.1). These types are
-// frozen in phase 1 because every later command list depends on them (D54); helpers that build or
-// look up commands live beside them.
+// The command contract every command under commands/ implements (architecture §2.1, D54), with the helpers that
+// look up commands and print their usage and help.
 import { compareCodeUnits } from '../api/rom.ts';
 import type { ExitCode } from './exit-codes.ts';
 
@@ -11,7 +10,7 @@ export interface OptionSpec {
   /** `boolean` takes no value; `string` takes one; `repeat` may be given several times. */
   readonly kind: 'boolean' | 'string' | 'repeat';
   readonly summary: string;
-  /** The placeholder shown in usage text for the value, e.g. `<rule>`. */
+  /** The placeholder shown in usage text for the value, e.g. `<rom>`. */
   readonly value?: string;
 }
 
@@ -46,7 +45,7 @@ export interface CliIo {
   readonly env: Readonly<Record<string, string | undefined>>;
 }
 
-/** One implemented command. The registry lists only commands that exist; phases live in the gates (D29). */
+/** One implemented command. The registry lists only commands that exist; phase gating lives in test/gates (D29). */
 export interface CommandSpec {
   readonly name: string;
   readonly summary: string;

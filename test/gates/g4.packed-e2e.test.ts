@@ -9,7 +9,7 @@
 //   npm pack --json                                      a JSON array whose [0] has filename and files[].path
 //   romlift init <rom> --json                            NDJSON, last line {"type":"summary","exitCode":0}
 //   setup.sh runs romlift as `$ROMLIFT_CLI` when it is set and then skips its npm duty; the gate sets it
-//   to the installed bin, since the pinned version is not on the registry.
+//   to the installed bin, so the package under test runs, not a registry version.
 //   <name>.sha1 holds `<sha1>  <file>` (sha1sum format), <file> being the ROM `make` builds.
 // `npx` resolves the installed bin because the project directory sits below the install's package.json.
 // The first fixture runs setup.sh without ROMLIFT_CLI (D75 o): its package.json's romlift dependency is pointed at

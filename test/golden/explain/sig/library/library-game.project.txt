@@ -105,7 +105,7 @@
     seed.call: the targets of the calls of an accepted function are functions
       rests on: a bl (or a bx after mov lr, pc) that settles as a call enters a function
       recovers: the call graph below every accepted function
-    seed.listed: the project TOML lists it in [functions]
+    seed.listed: the project TOML lists it in [functions] or [entry_points]
       rests on: confirm mode: the function set is exactly what the TOML lists
       recovers: a function the project already names, whatever discovery would decide
     walk.pc-load-is-pool: a pc-relative load names a literal-pool word, recorded with its value; the path goes on

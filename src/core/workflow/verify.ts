@@ -1,7 +1,7 @@
-// The verify workflow (architecture §2.1, §6.4, D36, D49): which toolchain checks a run of the tree checks makes (the gates and the bench, D108), whether they
-// run at all, the units each one is given, and the report the run prints. Pure: the shell's runner
-// (shell/project/verify-run.ts) writes the tree, finds binutils and runs `as` and `ld` as this plan says, and
-// decides nothing (final-review architecture-1: the composition used to live in the CLI, which D36 rejects).
+// The plan and report of the tree checks (architecture §2.1, §6.4, D36, D49, D108): which toolchain checks a run of the
+// gates makes, whether they run at all, the units each one is given, and the report of the run. Pure: the shell's
+// runner (shell/project/verify-run.ts) writes the tree, finds binutils and runs `as` and `ld` as this plan says, and
+// decides nothing.
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { assembleUnits, buildUnits } from '../model/paths.ts';
 import type { AssembleUnit, BuildUnit } from '../model/paths.ts';
@@ -10,7 +10,7 @@ import type { CheckId, CheckResult, VerifyReport } from '../verify/report.ts';
 import type { GenerateResult } from './generate.ts';
 import { writable } from './generate.ts';
 
-/** The toolchain checks a run asks for: `--assemble` and `--link`. */
+/** The toolchain checks a run asks for: `as` per module (`assemble`), the link against the SHA-1 (`link`). */
 export interface ToolchainFlags {
   readonly assemble: boolean;
   readonly link: boolean;
@@ -75,7 +75,7 @@ export function toolchainPlan(
   };
 }
 
-/** The report a run prints: the check pass's, then the toolchain checks, ok only when every toolchain check is. */
+/** The report of a run: the check pass's, then the toolchain checks, ok only when every toolchain check is. */
 export function verifyReport(result: Pick<GenerateResult, 'report'>, toolchain: ToolchainOutcome): VerifyReport {
   return combineReports(result.report, { ok: toolchain.checks.every((c) => c.ok), checks: toolchain.checks });
 }

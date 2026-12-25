@@ -1,7 +1,7 @@
-// What the commands share: exit codes from diagnostics (a refusal's and a checked run's, which tell a self-check from an
-// input error), usage errors raised after parsing, the JSON shapes of spans and provenance, the op counts of a write,
-// printing a failure that came before any analysis, and batched NDJSON output. One module, so no command imports
-// another's helpers (D77 j; fix round 3 moved verifyExitCode here and named the module for what it holds, D78 f).
+// What the commands share: exit codes from diagnostics (a refusal's and a checked run's, which tell a self-check from
+// an input error), usage errors raised after parsing, the JSON shapes of spans and provenance, the op counts of a
+// write, printing a failure that came before any analysis, and batched output. One module, so no command imports
+// another's helpers (D77 j, D78 f).
 import type { Provenance } from '../../api/profile.ts';
 import { hexAddr } from '../../api/rom.ts';
 import type { Diagnostic, Span } from '../../api/rom.ts';
@@ -119,7 +119,8 @@ const LINES_PER_WRITE = 4096;
 
 /**
  * Writes `lines` to stdout in batches, awaiting `io.drained` between them: an output of hundreds of thousands of
- * lines (analyze's rejections, model's chunks on a 32 MiB ROM) is never one string or one queue (D69).
+ * lines (`generate --dry-run --json`'s ops, `update`'s proposals on a 32 MiB ROM) is never one string or one queue
+ * (D69).
  */
 export async function writeLines(io: CliIo, lines: Iterable<string>): Promise<void> {
   let batch: string[] = [];

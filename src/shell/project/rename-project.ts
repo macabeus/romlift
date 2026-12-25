@@ -1,13 +1,13 @@
 // `romlift rename <old> <new>` on disk (architecture §2.1, §6.4, §6.6, D17, D92): the shell half of
-// core/workflow/rename.ts. Under the project lock it reads romlift.toml (loadConfig), the C texts with the sha1 of their
-// bytes and the files it leaves out (readRenameTexts: src/**/*.c, src/**/*.h, include/**), the project's ROM (whose
-// model's names a new name may not take, renameModelNames, D95 c), and the write state (manifest, journal, disk); then
-// planRename decides, the identifier edits go through planEdits and applyWrites (an `edit` op over its base sha1, hashed
-// again right before its write: E_STALE_EDIT, the journal before the first op), and last romlift.toml is saved
-// (saveConfig) after the check that it is still the text the plan was made from (E_STALE_CONFIG). It never runs
-// `generate`: the chunk file and the stub follow at the next one. A refusal (E_RENAME_*, E_TOML_PATCH_REFUSED,
-// E_RENAME_INTERRUPTED, a stale edit or config found before any write) changes no file. Mechanical: every decision is
-// the workflow's or planEdits'.
+// core/workflow/rename.ts. Under the project lock it reads romlift.toml (loadConfig), the texts it may edit with the
+// sha1 of their bytes and the files it leaves out (readRenameTexts: src/**/*.c, src/**/*.h, include/**, and the
+// modules' hand-written `source` files, D109), the project's ROM (whose model's names a new name may not take,
+// renameModelNames, D95 c), and the write state (manifest, journal, disk); then planRename decides, the identifier
+// edits go through planEdits and applyWrites (an `edit` op over its base sha1, hashed again right before its write:
+// E_STALE_EDIT, the journal before the first op), and last romlift.toml is saved (saveConfig) after the check that it
+// is still the text the plan was made from (E_STALE_CONFIG). It never runs `generate`: the chunk file and the stub
+// follow at the next one. A refusal (E_RENAME_*, E_TOML_PATCH_REFUSED, E_RENAME_INTERRUPTED, a stale edit or config
+// found before any write) changes no file. Mechanical: every decision is the workflow's or planEdits'.
 import { join } from 'node:path';
 
 import { planRename, renameJournalProblems, renameModelNames, staleRenameConfig } from '../../core/workflow/rename.ts';
@@ -152,8 +152,9 @@ async function currentText(
 
 /**
  * Renames `from` to `to` in the project that holds `dir` (a directory inside it): romlift.toml's entry on one line, its
- * `from` key dropped, and the identifier tokens of src/ and include/, under the project lock (E_PROJECT_LOCKED while
- * another run holds it). The outcome says what was planned and written; a refusal writes nothing.
+ * `from` key dropped, and the identifier tokens of src/, include/ and the modules' hand-written sources, under the
+ * project lock (E_PROJECT_LOCKED while another run holds it). The outcome says what was planned and written; a refusal
+ * writes nothing.
  */
 export async function renameInProject(dir: string, from: string, to: string): Promise<RenameOutcome> {
   const located = await locateProject(dir);

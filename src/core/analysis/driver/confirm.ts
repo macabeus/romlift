@@ -1,9 +1,9 @@
-// Confirm mode (architecture §4.2, D8): the project's [functions] are the function set from round 0.
+// Confirm mode (architecture §4.2, D8): the project's [functions] and [entry_points] are the function set from round 0.
 // A listed entry whose seed asks for validation (`Seed.validate`, an entry another source proposed) and
 // fails validity, judged over its listed extent per inner label's mode (listed-extent.ts, phase-6.md Q10), is kept and
 // reported (W_LISTED_INVALID); any other listed entry is taken without the
 // valid.* rules (phase-3.md Q5 c, D74). What discovery would accept beyond the list is reported
-// (W_UNLISTED_FUNCTION) and claims nothing. Extents are cut in view.ts
+// (W_UNLISTED_FUNCTION) and claims nothing. Extents are cut in facts.ts
 // (extentEndOf): a listed size, else the reading cut at the next listed entry that is not a label.
 import { diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { Addr } from '../../../foundation/rom/span.ts';

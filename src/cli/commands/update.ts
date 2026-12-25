@@ -1,14 +1,14 @@
 // `romlift update [--write] [--json]` (architecture §2.1, §6.5): inside a project, what the analysis proposes for its
 // romlift.toml (core/workflow/update.ts): one line per proposal (text) or
-// {"type":"proposal","kind","addr","mode","entryPoint"?,"rule"} (--json; entryPoint: an [entry_points] entry, D116), the reports (W_LISTED_INVALID), the patch as a
-// unified diff ({"type":"patch","path","changed","diff"} with --json), then the summary. While the config's
-// [signatures] is enabled, the built signature files are located (shell/signatures/locate.ts) and the workflow adds
-// their screened proposals (a function or symbol with its name and `from`, a library module); a proposal record then
-// carries `from` (`sig:<library>@<version>`) and a module its `library`. A C module's build flags inferred from the ROM
-// (D126) are a `build` proposal: its line names the module, the keys it sets and the evidence. The patch keeps every comment and re-parses;
-// --write saves it (shell/config/save.ts, under the project lock), and nothing else writes the TOML but `init` and
-// `rename`. Exit codes: 0 ok, 1 an error diagnostic (no project, another ROM, E_TOML_PATCH_REFUSED, a write that
-// failed), 2 usage (an argument).
+// {"type":"proposal","kind","addr","mode","entryPoint"?,"rule"} (--json; entryPoint: an [entry_points] entry, D116),
+// the reports (W_LISTED_INVALID), the patch as a unified diff ({"type":"patch","path","changed","diff"} with --json),
+// then the summary. While the config's [signatures] is enabled, the workflow adds the screened proposals of the built
+// signature files the shell located (shell/signatures/locate.ts): a function or symbol with its name and `from`, a
+// library module; a proposal record then carries `from` (`sig:<library>@<version>`) and a module its `library`. A C
+// module's build flags inferred from the ROM (D126) are a `build` proposal: its line names the module, the keys it sets
+// and the evidence. The patch keeps every comment and re-parses; --write saves it (shell/config/save.ts, under the
+// project lock), and nothing else writes the TOML but `init` and `rename`. Exit codes: 0 ok, 1 an error diagnostic (no
+// project, another ROM, E_TOML_PATCH_REFUSED, a write that failed), 2 usage (an argument).
 import type { Proposal } from '../../api/config-types.ts';
 import { sourceKey } from '../../api/config-types.ts';
 import type { Diagnostic } from '../../api/rom.ts';

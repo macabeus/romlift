@@ -3,7 +3,7 @@
 // does neither stays only when a decision record in docs/decisions.md names it (in backticks) together
 // with `g2.rule-coverage` and says why.
 //
-// Expected output, for the phase-2 lead to align (architecture §8.5):
+// Expected output (architecture §8.5):
 //   npm run bench -- ablate <rule> --tier synthetic --json   exit 0; the last stdout line is
 //   {schema: 'romlift/bench-ablate@1', rule, tier: 'synthetic',
 //    decisiveIn: [fixture names whose trail cites the rule as decisive],

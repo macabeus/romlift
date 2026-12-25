@@ -1,14 +1,16 @@
 // The TOML half of `romlift rename <old> <new>` (architecture §2.1, §6.5, §6.6, D9, D92): exactly one line of
-// romlift.toml changes, the [functions] or [symbols] entry whose name, or one of whose aliases, is `from` gets `to`
-// there, and a `from = …` key on that entry is dropped, since the name is now the user's choice (D9: a source that
-// proposed the old name no longer explains the new one). The line keeps its indentation and its trailing comment; every
-// other byte of the file is kept. The line is written from the config, which must be what the text says, and the patched
-// text is parsed again and must mean the intended config (verifyPatched, the patch planner's check, both times).
+// romlift.toml changes, the [functions], [entry_points] or [symbols] entry whose name, or one of whose aliases, is
+// `from` gets `to` there, and a `from = …` key on that entry is dropped, since the name is now the user's choice (D9: a
+// source that proposed the old name no longer explains the new one). The line keeps its indentation and its trailing
+// comment; every other byte of the file is kept. The line is written from the config, which must be what the text says,
+// and the patched text is parsed again and must mean the intended config (verifyPatched, the patch planner's check,
+// both times).
 //
 // What one line cannot hold is refused with E_TOML_PATCH_REFUSED and the canonical line to paste, never guessed: an
-// entry restructured by hand (a `[functions.0x…]` table, dotted keys, a value over several lines), and a name that
-// more than one entry carries. A name no entry carries is refused too; `planRename` (core/workflow/rename.ts) reports
-// it as E_RENAME_UNKNOWN before asking. Pure; never throws.
+// entry restructured by hand (a `[functions.0x…]` table, dotted keys, a value over several lines), and a name that more
+// than one entry carries. A name no entry carries is refused too; `planRename` (core/workflow/rename.ts) reports it as
+// E_RENAME_UNKNOWN before asking, or, for the default name of a data symbol the TOML does not list (D111), adds a
+// [symbols] line through planPatch instead. Pure; never throws.
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Addr } from '../../foundation/rom/span.ts';

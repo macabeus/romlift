@@ -1,7 +1,6 @@
 // The candidate worklist of accept() (architecture §4.4, D10): it pops the least key (addr, Thumb before
-// ARM, the proposing rule's rank in its slot, the proposal counter), a total order. The PoC's LIFO
-// ('poc-lifo') was deleted by the phase-2 integration (c608a33), and the lockstep oracle that replayed it
-// in the fix round of phase 2 (D59).
+// ARM, the proposing rule's rank in its slot, the proposal counter), a total order, where the PoC popped
+// last in, first out (D59).
 import { compareWorkKeys, minHeap } from '../../../foundation/util/min-heap.ts';
 import type { WorkKey } from '../../../foundation/util/min-heap.ts';
 import type { RuleId } from '../../provenance/rule-id.ts';

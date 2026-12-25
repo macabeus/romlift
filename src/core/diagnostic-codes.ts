@@ -1,6 +1,5 @@
-// The union of every core module's codes.ts and foundation/rom's (architecture §9.1, D45). Each phase
-// lead adds the codes module of a component when its first raiser lands, or, from phase 3, the empty
-// codes module its owner fills with the raisers (D62, D74). The shell's codes stay outside this union.
+// The union of every core module's codes.ts and foundation/rom's (architecture §9.1, D45). A module's codes.ts joins it
+// with its first raiser. The shell's and the CLI's codes stay outside this union.
 import { RomCodes } from '../foundation/rom/codes.ts';
 import { AnalysisCodes } from './analysis/codes.ts';
 import { ConfigCodes } from './config/codes.ts';

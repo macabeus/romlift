@@ -1,6 +1,6 @@
 // bench/results.json (architecture §8.2): provenance in `meta`, the optional printer summary, the
 // real-tier gate record, one row per tuning ROM sorted by name, the counts and verdict of every sealed
-// held-out ROM (never a row, D25), and the PoC-parity evidence once milestone M1 records it. It holds no
+// held-out ROM (never a row, D25), the memory family, and the frozen PoC-parity evidence of milestone M1. It holds no
 // timestamp and no machine data; those go to bench/timings.json.
 import { compareCodeUnits, isMissReason, isOrigin } from 'romlift';
 import { type CorpusSummary, parseCorpusSummary } from 'romlift/internal';

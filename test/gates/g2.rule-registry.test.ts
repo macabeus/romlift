@@ -4,7 +4,7 @@
 // implementation; and every rule has a unit test file test/unit/analysis/rules/<family>/<name>[.*].test.ts (the
 // test tree mirrors src/core/analysis/rules, D59).
 //
-// Expected exports, for the phase-2 lead to align: `RULES` (romlift/internal; the concatenated family
+// Expected exports: `RULES` (romlift/internal; the concatenated family
 // records of core/analysis/rules/index.ts, keyed by rule id, re-exported through the driver because only
 // driver/ may import that index) and `PROFILES` (romlift), whose pipelines follow architecture §4.3.
 import { readdir } from 'node:fs/promises';

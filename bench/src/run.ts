@@ -23,8 +23,8 @@
 //            pinned version (toolchain.ts objdiffTool) on every agreeing function (objdiff.ts); from phase 4 it
 //            also builds every chosen ROM, tuning and sealed, as a user does (scaffold.ts initBuild): a fresh
 //            temporary directory holding only the ROM as baserom.gba, `romlift init` (the CLI from source under
-//            the bin's heap cap), `./setup.sh` with ROMLIFT_CLI set to it (tools/agbcc copied from the cache
-//            bench/.local/agbcc, built once from templates/agbcc.json's pin), and `make`. A tuning row records
+//            the bin's heap cap), `./setup.sh` with ROMLIFT_CLI set to it (tools/agbcc copied from the checkout's
+//            own, the submodule built once per pin, agbcc.ts), and `make`. A tuning row records
 //            `scaffold.init = {initExit, setupExit, makeExit, sha1Match}` (NOT_RUN, -1, for a step an earlier
 //            failure skipped) beside the raw link's `scaffold.ok`; a sealed entry records the same four as `init`,
 //            and none of its output is printed or kept (D25). The wall time goes to bench/timings.json
@@ -485,7 +485,7 @@ const message = (error: unknown): string => (error instanceof Error ? error.mess
 
 /**
  * A sealed ROM built through init, setup.sh and make with its output withheld; a failure of the build itself (the
- * agbcc cache, a file) is withheld too and counts as nothing run.
+ * checkout's agbcc, a file) is withheld too and counts as nothing run.
  */
 async function sealedInitBuild(cx: BenchContext, inputs: RealInputs, options: RunOptions): Promise<InitBuild> {
   try {

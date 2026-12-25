@@ -2,7 +2,7 @@
 // committed artifact and datasets: no fewer true positives, no new extent mismatch, no higher raw share, no
 // lower readability share, and no `labels`/`untyped` row added without a `Bench-Exception:` trailer.
 //
-// Expected output, for the phase-2 lead to align (architecture §8.5):
+// Expected output (architecture §8.5):
 //   npm run bench -- regression --json   exit 0 when it passes; the last stdout line is
 //   {schema: 'romlift/bench-regression@1', ok, base, problems: [{kind, rom, detail}]}
 import { type ExecResult, gate } from './gate.ts';

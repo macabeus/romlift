@@ -1,7 +1,6 @@
 // Diagnostic codes raised by core/model (architecture §9.1, D45, D62 e): the config's modules and overrides
-// checked against the ROM's legal borders, names checked per module, and the one exception the printer takes
-// for a border moved by hand (D15). Fix round 5 adds W_OVERRIDE_IGNORED (D81 c; its E_FUNCTION_MISALIGNED moved to
-// core/config in fix round 6, D82). Phase 6 adds E_DATA_RANGE_INVALID with the C data ranges (architecture §6.6, D92).
+// checked against the ROM's legal borders, the C data ranges (architecture §6.6, D92), names checked per module, the
+// config entries that apply to nothing (D81 c), and the branches that print raw (D15).
 import { defineCodes } from '../../foundation/diagnostics/diagnostic.ts';
 
 export const ModelCodes = defineCodes({
@@ -58,7 +57,7 @@ export const ModelCodes = defineCodes({
   W_OVERRIDE_IGNORED: {
     severity: 'warning',
     meaning:
-      'an [[overrides]] entry without runs_at changes nothing romlift builds: a data override whose bytes the analysis did not claim, or a code override whose seed added no function (one already starts there, or in a confirm run [functions] does not list its start, which the run only reports) and that gives no listed entry its extent (fix round 5, D81 c; applied since phase 6, correctness-b0-3; the unlisted case since phase-6 fix round 5, correctness-o0-2)',
+      'an [[overrides]] entry without runs_at changes nothing romlift builds: a data override whose bytes the analysis did not claim, or a code override whose seed added no function (one already starts there, or in a confirm run [functions] does not list its start, which the run only reports) and that gives no listed entry its extent (D81 c)',
   },
   W_FUNCTION_OUTSIDE_ROM: {
     severity: 'warning',

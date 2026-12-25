@@ -1,7 +1,7 @@
-// Instruction lengths by address for a walk and the reading it becomes (Reading.insnAt): byte pages of
-// 4 KiB, created as the walk reaches them, so recording and testing an address is an array access
-// rather than a hash-table operation (milestone M2: a walk over a zero-filled data region decodes
-// hundreds of thousands of instructions). A length of 0 means absent.
+// Instruction lengths by address during a walk: byte pages of 4 KiB, created as the walk reaches them, so
+// recording and testing an address is an array access rather than a hash-table operation (milestone M2; a walk
+// may record up to LIMITS.walkInsns instructions). The reading the walk becomes keeps a compact lookup instead
+// (insn-lookup.ts). A length of 0 means absent.
 import type { Addr } from '../../../foundation/rom/span.ts';
 import type { InsnLookup } from '../types.ts';
 

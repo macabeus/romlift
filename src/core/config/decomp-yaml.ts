@@ -4,12 +4,13 @@
 // only) names romlift.toml, and its first version names the ROM, the build name and the SHA-1.
 //
 // renderDecompYaml writes the text by hand, so its comments survive, then reads it back through
-// @match-kit/decomp-yaml's pure validators (parseDecompYaml, toolBlock) exactly as loadConfig will; readDecompYaml
-// is that reader, with E_DECOMP_YAML_INVALID for a file that fails the spec or the block. Ported from the PoC's
-// project.ts (decompYamlText, romliftBlock, the region table); the asmlift compiler line follows the C build of
-// D74 f (host preprocessor, with the project's headers then agbcc's, D125; the compiler and flags of the function's
-// objdiff.json unit, arm-none-eabi-as; D122). Pure: the reader returns diagnostics, never throws; the renderer's output always validates, and an output that did not would be
-// a bug in romlift (RomliftInvariantError), since every value it writes is quoted.
+// @match-kit/decomp-yaml's pure validators (parseDecompYaml, toolBlock) exactly as loadConfig will; readDecompYaml is
+// that reader, with E_DECOMP_YAML_INVALID for a file that fails the spec or the block. Ported from the PoC's project.ts
+// (decompYamlText, romliftBlock, the region table); the asmlift compiler line follows the C build of D74 f (host
+// preprocessor, with the project's headers then agbcc's, D125; the compiler and flags of the function's objdiff.json
+// unit, arm-none-eabi-as; D122). Pure: the reader returns diagnostics, never throws; the renderer's output always
+// validates, and an output that did not would be a bug in romlift (RomliftInvariantError), since every value it writes
+// is quoted.
 import { DecompYamlError, parseDecompYaml, toolBlock } from '@match-kit/decomp-yaml';
 import type { LoadedConfig } from '@match-kit/decomp-yaml';
 import { z } from 'zod';

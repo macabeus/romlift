@@ -1,6 +1,5 @@
-// The one-shot workflows (architecture §2.1, roadmap 4.D): init, the project form of generate, updateProject and the
-// project mode of explain, with the pure helpers their commands share (p4-workflows, D74). Exporting `init` un-pends
-// the g4 gates.
+// The one-shot workflows (architecture §2.1, roadmap 4.D, D74): init, the project form of generate, updateProject and
+// the project mode of explain, with the pure helpers their commands share.
 export { init, initDirVerdict, replacedProblems, wantsLockStep } from '../core/workflow/init.ts';
 export type { InitDirListing } from '../core/workflow/init.ts';
 export type { InitFile } from '../core/workflow/types.ts';

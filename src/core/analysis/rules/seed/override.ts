@@ -1,6 +1,6 @@
 // seed.override: the options' seeds whose rule is 'seed.override', sorted by entry (Thumb before ARM at one
-// address). They come from the project or from evidence, never from the ROM, so a bare discover run
-// (no seeds) proposes nothing.
+// address): one at the start of each `code` override of the project (driver/seeds.ts). A run without such an
+// override gets no proposal from it.
 import type { Seed } from '../../types.ts';
 import { defineRule } from '../define-rule.ts';
 

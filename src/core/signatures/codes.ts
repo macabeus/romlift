@@ -1,6 +1,5 @@
-// Diagnostic codes raised by core/signatures (architecture §7.2, §9.1, D45): the builder's (extract.ts,
-// p6-signatures-build), then the matcher's (match.ts, rules/) and the overlap resolution's (resolve.ts),
-// p6-signatures-match (D93); a code lands with its first raiser.
+// Diagnostic codes raised by core/signatures (architecture §7.2, §9.1, D45, D93): the builder's (extract.ts), then the
+// matcher's (match.ts, rules/) and the overlap resolution's (resolve.ts).
 import { defineCodes } from '../../foundation/diagnostics/diagnostic.ts';
 
 export const SignatureCodes = defineCodes({

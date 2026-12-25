@@ -44,7 +44,7 @@ export interface Pipeline {
   readonly seed: readonly RuleId[];
   /** Per grow round, in order, from one snapshot: HarvestRule. */
   readonly harvest: readonly RuleId[];
-  /** At accept, in push order: QueueRule (callees, veneers, adr targets). */
+  /** At accept, in push order: QueueRule (callees, veneers, adr targets, code copied to IWRAM). */
   readonly queue: readonly RuleId[];
   /** First answer wins: WalkPolicy. */
   readonly walk: readonly RuleId[];

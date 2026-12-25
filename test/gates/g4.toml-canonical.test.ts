@@ -12,7 +12,8 @@
 //   parseConfig(text) -> {ok: true, value: RomliftConfig, diagnostics} | {ok: false, diagnostics}
 //   serializeConfig(config) -> string
 //   planPatch(text, config, proposals) -> {ok: true, text: string, diagnostics} | {ok: false, diagnostics}
-//   a rename proposal: {kind: 'function', addr, mode, name, source: {kind: 'legacy'}}
+//   a rename proposal: {kind: 'function', addr, mode, name, source}; the gate's source is a placeholder of no kind
+//   romlift has, since only the name the patch writes is judged
 import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 

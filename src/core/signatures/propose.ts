@@ -1,9 +1,9 @@
-// Signatures propose; the TOML decides (architecture §7.3, D9): the settled placements as Proposals with source
-// {kind: 'signature', library, version, rule}. A function placement proposes its entry with the signature's name and,
-// only where the signature's extent is larger than the analysis function at that entry (the signature restores an
-// extent the analysis split), its size; a table proposes a symbol with its size, typed 'pointers' when its words name
-// members, else 'bytes'. The folding into the config ([entry_points] inside a restored extent, the library modules) is
-// the workflow's (p6-proposals); nothing here knows the config.
+// Signatures propose; the TOML decides (architecture §7.3, D9): the settled placements as Proposals with source {kind:
+// 'signature', library, version, rule}. A function placement proposes its entry with the signature's name and, only
+// where the signature's extent is larger than the analysis function at that entry (the signature restores an extent the
+// analysis split), its size; a table proposes a symbol with its size, typed 'pointers' when its words name members,
+// else 'bytes'. The folding into the config ([entry_points] inside a restored extent, the library modules) is the
+// workflow's (core/workflow/signature-layer.ts); nothing here knows the config.
 import { compareCodeUnits, compareNumbers } from '../../foundation/util/sorted.ts';
 import { functionAt } from '../analysis/types.ts';
 import type { AnalysisResult } from '../analysis/types.ts';

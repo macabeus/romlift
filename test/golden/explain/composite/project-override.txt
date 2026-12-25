@@ -66,7 +66,7 @@
     seed.call: the targets of the calls of an accepted function are functions
       rests on: a bl (or a bx after mov lr, pc) that settles as a call enters a function
       recovers: the call graph below every accepted function
-    seed.listed: the project TOML lists it in [functions]
+    seed.listed: the project TOML lists it in [functions] or [entry_points]
       rests on: confirm mode: the function set is exactly what the TOML lists
       recovers: a function the project already names, whatever discovery would decide
     seed.override: the project TOML overrides the analysis there

@@ -1,8 +1,7 @@
 // The analysis types (architecture §3.3, §4.1): what leaves the analysis (FunctionFact, AnalysisResult),
 // what the caller passes (AnalysisOptions, Seed, OverrideFact, AnalysisTuning), the internal Reading of
 // one walk, the view a rule reads, and one contract per rule kind. Every contract is called by the driver
-// at the proof of concept's call site (D48); the per-rule assignments that keep the wave-1 rule
-// components from drifting are written next to each contract (D56).
+// at the proof of concept's call site (D48); what each rule answers is written next to its contract (D56).
 import type { Insn } from '@match-kit/isa/armv4t';
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -184,8 +183,8 @@ export interface Seed {
   readonly label?: boolean;
   /**
    * The confirm run checks this listed entry with the valid.* rules: a failure is recorded in `listedInvalid`
-   * and raises W_LISTED_INVALID (the entry is listed either way). Set for a `[functions]` entry another source
-   * proposed (one with `from`: legacy, evidence, signatures); absent for one the analysis or a person wrote
+   * and raises W_LISTED_INVALID (the entry is listed either way). Set for a listed entry another source
+   * proposed (one with `from`: a library signature, D91, D92); absent for one the analysis or a person wrote
    * (no `from`, architecture §6.5), which the run takes without the check (phase-3.md Q5 c, D74).
    */
   readonly validate?: true;
@@ -200,7 +199,7 @@ export interface OverrideFact {
 
 export interface AnalysisOptions {
   readonly mode: 'discover' | 'confirm';
-  /** Confirm: exactly the TOML's [functions]; discover: evidence only. */
+  /** Confirm: exactly the TOML's [functions] and [entry_points]; discover: none (D91). */
   readonly seeds: readonly Seed[];
   readonly overrides: readonly OverrideFact[];
   readonly trail: TrailLevel;
@@ -215,7 +214,7 @@ export type AnalysisOptionsRecord = AnalysisOptions;
 export interface AnalysisTuning {
   /** §4.2, D13 */
   readonly cache: 'epoch' | 'epoch-reuse';
-  /** `analyze --disable`, `bench ablate`: these rules are skipped. */
+  /** `bench run --disable`, `bench ablate`: these rules are skipped. */
   readonly disabled: readonly RuleId[];
   /**
    * The canonical pass re-reads the functions whose reading may change (the default), or every function ('full'),
@@ -246,7 +245,7 @@ export interface ReadingError {
   readonly at: Addr;
 }
 
-/** Instruction length by address: a Map, or the walk's own index (walk/insn-index.ts). */
+/** Instruction length by address: a Map, the walk's own index (walk/insn-index.ts) or a reading's (insn-lookup.ts). */
 export interface InsnLookup {
   has(a: Addr): boolean;
   get(a: Addr): number | undefined;
@@ -344,7 +343,7 @@ export interface AnalysisView {
   claimAt(a: Addr): ClaimKind;
   /** The innermost accepted extent covering a (§9.3). */
   owner(a: Addr): FunctionFact | undefined;
-  /** discover: accepted; confirm: listed or accepted (§4.2). */
+  /** discover: accepted; confirm: accepted, or listed and not a label (§4.2, D116). */
   isFunction(a: Addr): boolean;
   /**
    * Whether a walk stops at `a` (falls into it, or ends a branch to it as a tail exit): isFunction, except that in the
@@ -472,8 +471,10 @@ export type WalkStep =
  * profile.idioms.matchTableJump(cursor.run, cursor.run.length - 1). walk.mov-lr-pc-bx-is-call: ARM bx
  * whose previous instruction is `mov lr, pc` → continue. walk.mov-pc-without-table: an indirect jump
  * through mov/add pc (both modes) or ARM ldr/ldm pc → end-path reg-jump. walk.bx-pc-veneer: Thumb `bx
- * pc` → switch-mode. walk.branch-into-function: a branch to an address not yet walked that is a function
- * or claimed code (ARM: or below the entry), other than the entry → end-path tail.
+ * pc` → switch-mode. walk.inline-arm-switch: Thumb `bx rN` to the ARM code right after it, rN set by an adr
+ * → arm-tail (D59). walk.branch-into-function: a branch to an address not yet walked that is a function
+ * or claimed code (ARM: or below the entry), other than the entry → end-path tail; in the canonical pass a
+ * forward branch is judged by the boundary entries instead (D114).
  * walk.trailing-zero-padding: stop phase, a zero halfword → padding. walk.noreturn-call-before-noncode:
  * stop phase, a bl → end-path noreturn-call. walk.swi-before-noncode: stop phase, swi → end-path swi-end.
  */
@@ -488,7 +489,8 @@ export interface WalkPolicy {
  * in caller.deadEnd, the refining rules may answer 'noreturn'. Assignments: bl.self-or-accepted: target
  * is the entry or a function → call. bl.target-before-entry: target < entry → call. bl.near-is-call:
  * !profile.idioms.matchFarJump → call. bl.target-inside-caller: target < caller.codeEnd → far.
- * bl.target-has-prologue: idioms.isPrologue(target, thumb) → call. bl.target-pops-unpushed-frame:
+ * bl.target-has-prologue: idioms.isPrologue(target, thumb) → call. bl.target-beyond-callee: target past the
+ * entry of another function the caller calls → call (D59). bl.target-pops-unpushed-frame:
  * target in progress → defer; else far when v.read(target, 'thumb') pops more than it pushed, call
  * otherwise. bl.noreturn-before-noncode (refines): site in caller.deadEnd → noreturn.
  */

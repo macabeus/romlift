@@ -7,10 +7,9 @@
 // also signature {library, version, name}); no golden holds the SHA-1 of a real dataset's ROM; and the explain
 // golden tests pass with UPDATE_GOLDEN unset. SIGNATURE_RULES holds exactly the five ids of SIGNATURE_RULE_IDS (D93).
 //
-// Calls, aligned by the phase-6 lead (architecture §4.1, §7.2, §9.2, D93):
-//   RULES, SIGNATURE_RULES (romlift/internal): records keyed by rule id (SIGNATURE_RULES is exported empty by the lead
-//   and filled by p6-signatures-match); explain (romlift): the ExplainReport whose `signature` part
-//   ({library, version, name, rule?}, ExplainSignature) p6-proposals fills; the sig/ goldens are p6-proposals'
+// Calls (architecture §4.1, §7.2, §9.2, D93):
+//   RULES, SIGNATURE_RULES (romlift/internal): records keyed by rule id; explain (romlift): the ExplainReport, whose
+//   `signature` part is {library, version, name, rule?} (ExplainSignature)
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 

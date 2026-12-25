@@ -3,7 +3,7 @@
 // prints usage or help, parses, runs the command and maps a thrown error to exit 70. It never reads
 // stdin and never prompts. Run as the process's main module, it wires itself to the process. The `romlift` bin is
 // bin.ts, which checks the Node version and runs this file in a child Node with V8's old space capped at 1,024 MiB,
-// the cap g3.large-rom measures under (D68 b, D69, D72: the owner's answer to Q7, which replaces Q6's 384;
+// or at ROMLIFT_MAX_OLD_SPACE_MIB; 1,024 is the cap g3.large-rom measures under (D68 b, D72;
 // bench/src/large-rom.ts LARGE_ROM_MAX_OLD_SPACE_MIB). The first line carries the same cap for a built main.js
 // executed directly. Run directly on a Node older than the supported one, it refuses as the bin does: there
 // `import.meta.main` is undefined (before Node 24.2), so the entry block also tells by the script's path.

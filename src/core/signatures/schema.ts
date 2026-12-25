@@ -1,14 +1,13 @@
 // Library signature files, schema 3 (architecture §7.1, D31, D40, D93): the masked byte patterns of a library's
-// members, per version, with the references they were built from and each reference's link order; and the placement
-// the matcher reports for one member on a ROM. Frozen by the phase-6 lead (D93); `extract.ts` (p6-signatures-build)
-// writes these files and `match.ts` (p6-signatures-match) reads them. Plain readonly data (D19). D126 added a
-// version's ID string and build, both optional, so a file without them decodes as before.
+// members, per version, with the references they were built from and each reference's link order; and the placement the
+// matcher reports for one member on a ROM. `extract.ts` writes these files and `match.ts` reads them. Plain readonly
+// data (D19). A version's ID string and build (D126) are optional, so a file without them decodes too.
 //
-// `parseSignatureFile` validates with zod, as core/config validates romlift.toml (architecture §2, D95 d; it was a
-// hand-written, exception-driven decoder until architecture-3). It accepts exactly the shape below and never throws:
-// bytes and masks are lower-case hex, two digits per byte of the member; a table's `names` holds one entry per whole
-// aligned word of the table (Math.floor(size / 4)), the member a pointer word names or null. Unknown keys are refused,
-// so a file of another schema never half-decodes. The first issue is the refusal, spelled by issues.ts.
+// `parseSignatureFile` validates with zod, as core/config validates romlift.toml (architecture §2, D95 d). It accepts
+// exactly the shape below and never throws: bytes and masks are lower-case hex, two digits per byte of the member; a
+// table's `names` holds one entry per whole aligned word of the table (Math.floor(size / 4)), the member a pointer word
+// names or null. Unknown keys are refused, so a file of another schema never half-decodes. The first issue is the
+// refusal, spelled by issues.ts.
 import { z } from 'zod';
 
 import { MODULE_NAME_RULE, SYMBOL_NAME_RULE, isModuleName, isSymbolName } from '../../foundation/asm/dialect.ts';
@@ -27,7 +26,11 @@ export const SIGNATURE_RULE_IDS: readonly SignatureRuleId[] = ['sig.unique-fit',
 
 /** A reference build a version was extracted from: provenance only, never read by the matcher. */
 export interface SignatureReference {
-  /** The bench dataset name the spec gave (bench/dataset/real/<dataset>.json); never a sealed one (D32). */
+  /**
+   * The dataset name the spec gave: a bench dataset (bench/dataset/real/<dataset>.json, never a sealed one, D32), a
+   * synthetic fixture (bench/dataset/synthetic/<dataset>/) or a toolchain reference
+   * (bench/dataset/toolchain/<dataset>/, D123).
+   */
   readonly dataset: string;
   /** The reference checkout's commit. */
   readonly commit: string;

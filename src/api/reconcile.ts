@@ -1,7 +1,6 @@
 // The C units (architecture §6.3, §6.6, roadmap 4.C, D74): the C tokenizer, the INCLUDE_ASM finder and planner, text
 // edits and the reconcile codes; the assembly agbcc emits for a stub-only unit, its object paths and its ldscript
-// lines; and the stub read back as the checks read it. Owned by p4-c-modules (phase 4), then by phase 6's rename and
-// reconciler (phase 5 skipped, D76 g).
+// lines; and the stub read back as the checks read it.
 export type { CToken, CTokenKind } from '../core/reconcile/c-tokens.ts';
 export { tokenizeC } from '../core/reconcile/c-tokens.ts';
 export type {

@@ -1,19 +1,23 @@
-// Diagnostic codes raised by core/config (architecture §6.5, §9.1, D45): the TOML parser and its key checks, the
-// patch planner, the decomp.yaml reader and the check of a project's ROM against [rom] sha1 (rom-sha1.ts, D75 h).
-// Each code landed with its first raiser (p4-config, D74).
+// Diagnostic codes raised by core/config (architecture §6.5, §9.1, D45): the TOML parser and its key checks, the patch
+// planner and `rename`'s one-line patch, the decomp.yaml reader and the check of a project's ROM against [rom] sha1
+// (rom-sha1.ts, D75 h).
 import { defineCodes } from '../../foundation/diagnostics/diagnostic.ts';
 
 export const ConfigCodes = defineCodes({
   E_TOML_PARSE: { severity: 'error', meaning: 'romlift.toml is not TOML (smol-toml refused it at a line and column)' },
   E_TOML_KEY_SPELLING: {
     severity: 'error',
-    meaning: 'a [functions] or [symbols] key is not 0x followed by eight upper-case hex digits (0x08000470)',
+    meaning:
+      'a [functions], [entry_points] or [symbols] key is not 0x followed by eight upper-case hex digits (0x08000470)',
   },
-  E_DUPLICATE_ADDRESS: { severity: 'error', meaning: 'an address is listed twice in [functions] or in [symbols]' },
+  E_DUPLICATE_ADDRESS: {
+    severity: 'error',
+    meaning: 'an address is listed twice in one address table, or in both [functions] and [entry_points]',
+  },
   E_FUNCTION_MISALIGNED: {
     severity: 'error',
     meaning:
-      'a [functions] or [entry_points] key is no instruction address of its mode: odd for Thumb (a pointer value, bit 0 set), or not word-aligned for ARM; or the entry has an odd size (keys.ts; core/model raised it in fix round 5)',
+      'a [functions] or [entry_points] key is no instruction address of its mode: odd for Thumb (a pointer value, bit 0 set), or not word-aligned for ARM; or the entry has an odd size (keys.ts)',
   },
   E_TOML_SCHEMA: {
     severity: 'error',

@@ -1,22 +1,22 @@
-// The generate workflow, phase-3 form (architecture §2.1, §6.4 steps 1 and 2, §9.4, D17, D36, D49, D62 c):
-// a ROM and its config in, a checked emission stream out. The analysis runs in confirm mode with exactly the
-// config's [functions] as `seed.listed` seeds (name, size, label) and its overrides; buildModel turns it into
-// the Model; then the check pass: verifyModel (tiling, re-encode, module size) and ONE streaming pass over
-// emitTree in which every entry is laid out by checkEntries and its path kept for checkPaths, so no tree is
-// held (§9.4). The result is plain data (D19): generatedEntries(rom, result) re-runs the deterministic emission
-// for the write pass (core/write-plan/project-plan.ts plans it); nothing is written here. The config `init` writes
-// for a bare ROM is init-config.ts's (initConfigOf, initModel, generateFromRom). Pure: the shell reads the ROM,
-// hashes it, plans the writes and applies them.
+// The generate workflow (architecture §2.1, §6.3, §6.4 steps 1 and 2, §9.4, D17, D36, D49, D62 c): a ROM and its config
+// in, a checked emission stream out. The analysis runs in confirm mode with exactly the config's [functions] and
+// [entry_points] as `seed.listed` seeds (name, size, label) and its overrides; buildModel turns it into the Model; then
+// the check pass: verifyModel (tiling, re-encode, module size) and ONE streaming pass over emitTree in which every
+// entry is laid out by checkEntries and its path kept for checkPaths, so no tree is held (§9.4). The result is plain
+// data (D19): generatedEntries(rom, result) re-runs the deterministic emission for the write pass
+// (core/write-plan/project-plan.ts plans it); nothing is written here. The config `init` writes for a bare ROM is
+// init-config.ts's (initConfigOf, initModel, generateFromRom). Pure: the shell reads the ROM, hashes it, plans the
+// writes and applies them.
 //
-// Phase 4 (architecture §2.1, §6.3, §6.4, D74 c) adds generateProject, generate over a project as the shell read it
-// (ProjectInputs): the ROM must be the one `[rom] sha1` records (E_ROM_SHA1_MISMATCH, refused before any analysis),
-// the config is the TOML's, DecompState comes from src/*.c through the reconciler's scanner (from phase 6 it puts a
-// decompiled function's chunk file under asm/matchings, D92), and a config the model refuses (E_MODULE_BORDER and the other model errors)
-// is refused before the check pass. The stream holds the c-stub entries (scaffold: written only when absent) and
-// modules.mk; an existing src/<module>.c is reconciled with the model (c-stubs.ts, D75 b: the stubs of functions the
-// TOML renamed, deleted or moved go, the missing ones come), as edits the write plan applies only to the text it read,
-// and the TOML is never touched (g4.no-toml-write). The write's pure halves (projectPlanInputs, planChangesNothing)
-// are core/write-plan/project-plan.ts's (§6.4 steps 3 and 4).
+// generateProject is generate over a project as the shell read it (ProjectInputs, D74 c): the ROM must be the one
+// `[rom] sha1` records (E_ROM_SHA1_MISMATCH, refused before any analysis), the config is the TOML's, DecompState comes
+// from src/*.c through the reconciler's scanner (it puts a decompiled function's chunk file under asm/matchings, D92),
+// and a config the model refuses (E_MODULE_BORDER and the other model errors) is refused before the check pass. The
+// stream holds the c-stub entries (scaffold: written only when absent) and modules.mk; an existing src/<module>.c is
+// reconciled with the model (c-stubs.ts, D75 b: the stubs of functions the TOML renamed, deleted or moved go, the
+// missing ones come), as edits the write plan applies only to the text it read, and the TOML is never touched
+// (g4.no-toml-write). The write's pure halves (projectPlanInputs, planChangesNothing) are
+// core/write-plan/project-plan.ts's (§6.4 steps 3 and 4).
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Rom } from '../../foundation/rom/rom.ts';
 import { checkRom } from '../../foundation/rom/rom.ts';
@@ -112,7 +112,9 @@ export function overrideFactsOf(config: RomliftConfig): readonly OverrideFact[] 
   );
 }
 
-/** The analysis options of `generate`: confirm mode over exactly the config's functions and overrides, no trail. */
+/**
+ * The analysis options of `generate`: confirm mode over exactly the config's listed entries and overrides, no trail.
+ */
 export function confirmOptions(config: RomliftConfig): AnalysisOptions {
   return { mode: 'confirm', seeds: listedSeedsOf(config), overrides: overrideFactsOf(config), trail: 'off' };
 }
@@ -168,9 +170,9 @@ function* recordingPaths(entries: Iterable<FileEntry>, paths: string[]): Generat
 }
 
 /**
- * The phase-3 generate (architecture §6.4 steps 1 and 2): the confirm analysis, the Model, and the check pass
- * over one streaming emission. The tree is not kept; generatedEntries(rom, result) emits it again for the write
- * pass.
+ * generate over a config and its DecompState (architecture §6.4 steps 1 and 2): the confirm analysis, the Model, and
+ * the check pass over one streaming emission. The tree is not kept; generatedEntries(rom, result) emits it again for
+ * the write pass.
  */
 export function generate(inputs: GenerateInputs): GenerateResult {
   return checkPass(inputs.rom, confirmModel(inputs), {
@@ -242,22 +244,21 @@ export function discoverModel(rom: Rom, discovered: AnalysisResult): Model {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Phase 4: generate over a project (ProjectInputs, D74 c).
+// generate over a project (ProjectInputs, D74 c).
 
-/** generateProject's options: the printer (default 'readable'; `verify --printer raw` in a project passes 'raw'). */
+/** generateProject's options: the printer (default 'readable'; no command passes 'raw'). */
 export interface ProjectGenerateOptions {
   readonly printer?: Printer;
 }
 
 /**
  * The DecompState of a project's C: every name a src/*.c defines at file scope that the default build compiles (the
- * reconciler's scanner and its compiledDefinitions, never a regex: a definition inside an `#if` region, the
- * NONMATCHING pattern's, does not count, as for the reconciler, architecture-a2-3), unique, in code-unit order. It
- * decides one thing (phase 6, D92): a function of a `c` module named here is written under asm/matchings
- * (core/emit/unit-text.ts writtenChunkPath). A name defined in a file that is not its module's source raises
- * E_C_DEFINITION_MOVED in the reconciliation, so nothing is written while the two disagree. Policy for a file the
- * scanner cannot split (fix round 5, architecture-b0-2): its definitions as far as the scanner read them, never a
- * refusal, and the reconciliation raises the file's own E_C_UNSCANNABLE or W_C_UNSCANNABLE.
+ * reconciler's scanner and its compiledDefinitions, never a regex: a definition inside an `#if` region, the NONMATCHING
+ * pattern's, does not count, as for the reconciler), unique, in code-unit order. It decides one thing (D92): a function
+ * of a `c` module named here is written under asm/matchings (core/emit/unit-text.ts writtenChunkPath). A name defined
+ * in a file that is not its module's source raises E_C_DEFINITION_MOVED in the reconciliation, so nothing is written
+ * while the two disagree. Policy for a file the scanner cannot split: its definitions as far as the scanner read them,
+ * never a refusal, and the reconciliation raises the file's own E_C_UNSCANNABLE or W_C_UNSCANNABLE.
  */
 export function decompStateOf(cTexts: ReadonlyMap<string, string>): DecompState {
   const names = new Set<string>();

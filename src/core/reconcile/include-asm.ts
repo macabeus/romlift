@@ -1,71 +1,67 @@
-// The INCLUDE_ASM planner (architecture §6.3 `c-stub`, §6.6, D74 e): reads a C file through the scanner (c-scan.ts)
-// and plans the edits that bring its stubs in line with its module's functions.
+// The INCLUDE_ASM planner (architecture §6.3 `c-stub`, §6.6, D74 e): reads a C file through the scanner (c-scan.ts) and
+// plans the edits that bring its stubs in line with its module's functions.
 //
-// scanC (c-scan.ts) splits the file's tokens into file-scope items (INCLUDE_ASM statements, function definitions,
-// other code, directives) and reads its preprocessor conditionals as the preprocessor would; a file it cannot split is
-// unscannable (c-scan.ts says when, architecture-b2-9 split the scanner out of this file).
-// planIncludeAsm then edits nothing: E_C_UNSCANNABLE, an error, so `generate` writes nothing, when the file needs an
-// edit; W_C_UNSCANNABLE, a warning, when what the scanner read needs none.
+// scanC (c-scan.ts) splits the file's tokens into file-scope items (INCLUDE_ASM statements, function definitions, other
+// code, directives) and reads its preprocessor conditionals as the preprocessor would. A file it cannot split is
+// unscannable (c-scan.ts says when), and planIncludeAsm then edits nothing: E_C_UNSCANNABLE, an error, so `generate`
+// writes nothing, when the file needs an edit; W_C_UNSCANNABLE, a warning, when what the scanner read needs none.
 //
-// planIncludeAsm inserts a stub, `includeAsmStatement(module, stub)` on a line of its own, for every wanted chunk
-// that the file neither includes nor defines, at its ROM-order position: after the nearest earlier wanted chunk the
-// file holds, else before the nearest later one, else at the end. A wanted chunk is a pair (WantedChunk): its symbol,
-// which a C definition of it is called, and its stub name, the chunk file's base name an INCLUDE_ASM statement names
-// (they differ for a member of a case-folded group, `<Name>_<ADDR>`; architecture-a1-1). A stub is matched by stub
-// name, a definition by symbol. A function the file defines counts as held (its stub was replaced by C). It removes
-// every stub of the module's own directory (`asm/nonmatchings/<module>`) whose stub name is not wanted: a function the
-// TOML renamed, deleted or moved to another module, whose file `generate` no longer writes there (D75 b; a move is
-// this removal plus the insertion in the other module's file). A removed stub alone on its line takes the line with
-// it; one that shares its line keeps the rest of it (and, when it is the line's last item, takes the blanks before
-// it). A stub of another directory is removed only when `wanted.tree` writes no such file (fix round 5,
-// correctness-b0-2: a renamed `c` module's source moved by hand keeps the old directory's stubs); a definition never is. W_C_ORDER when the file holds the wanted
-// chunks in another order than ROM order; the edits never reorder. Every edit is an insertion between tokens or the
-// removal of a whole statement (and its line's blanks), so no comment, string or directive changes.
+// What it adds and removes. planIncludeAsm inserts a stub, `includeAsmStatement(module, stub)` on a line of its own,
+// for every wanted chunk that the file neither includes nor defines, at its ROM-order position: after the nearest
+// earlier wanted chunk the file holds, else before the nearest later one, else at the end. A wanted chunk is a pair
+// (WantedChunk): its symbol, which a C definition of it is called, and its stub name, the chunk file's base name an
+// INCLUDE_ASM statement names (they differ for a member of a case-folded group, `<Name>_<ADDR>`). A stub is matched by
+// stub name, a definition by symbol. A function the file defines counts as held (its stub was replaced by C). It
+// removes every stub of the module's own directory (`asm/nonmatchings/<module>`) whose stub name is not wanted: a
+// function the TOML renamed, deleted or moved to another module, whose file `generate` no longer writes there (D75 b; a
+// move is this removal plus the insertion in the other module's file). A removed stub alone on its line takes the line
+// with it; one that shares its line keeps the rest of it (and, when it is the line's last item, takes the blanks before
+// it). A stub of another directory is removed only when `wanted.tree` writes no such file (D81 a: a renamed `c`
+// module's source moved by hand keeps the old directory's stubs); a definition never is. W_C_ORDER when the file holds
+// the wanted chunks in another order than ROM order; the edits never reorder. Every edit is an insertion between tokens
+// or the removal of a whole statement (and its line's blanks), so no comment, string or directive changes, and an
+// insertion takes the file's line terminator (`\r\n` in a CRLF file).
 //
-// Preprocessor conditionals (fix round 2, correctness-a0-2; fix round 3, correctness-a1-1): a stub never goes inside
-// an `#if`/`#ifdef`/`#ifndef` … `#endif` region, whose branches the default build may not compile (the decomp pattern
-// `#ifdef NONMATCHING <C> #else INCLUDE_ASM(…); #endif`), and nothing inside one is ever edited. An anchor inside a
-// region moves to the region's outer edge: after its `#endif` line, or before its opening directive. A stub inside a
-// region holds its chunk (the `#else` branch is the default build's); a definition inside one does not, so a chunk
-// whose only C is conditional gets its stub after the region. An unwanted stub inside a region is
-// E_C_CONDITIONAL_STUB, an error, instead of a removal: removing it from the `#else` branch would leave the default
-// build without the function's code. A name with no safe place (the text ends inside a comment, a literal, a
-// directive or an unclosed conditional; fix round 4, correctness-a2-3: between two chunks one region holds, whose
-// split would put the new stub after the region's later chunk) is E_C_STUB_UNPLACED, an error, so `generate` writes
-// nothing rather than leave a function without its stub. (Fix round 4 also scanned the planned text again for an
-// insertion out of ROM order; no layout reaches it, since every insertion lands between the held chunks it was placed
-// between, and fix round 6 removed it, architecture-b1-4.) A definition in every branch of a conditional with an
-// `#else` (pret's `#ifdef NONMATCHING <C> #else NAKED <asm> #endif`) is compiled in every build and holds its chunk
-// (fix round 6, correctness-b1-4).
+// Preprocessor conditionals (D77 b, D78 a). A stub never goes inside an `#if`/`#ifdef`/`#ifndef` … `#endif` region,
+// whose branches the default build may not compile (the decomp pattern `#ifdef NONMATCHING <C> #else INCLUDE_ASM(…);
+// #endif`), and nothing inside one is ever edited. An anchor inside a region moves to the region's outer edge: after
+// its `#endif` line, or before its opening directive. A stub inside a region holds its chunk (the `#else` branch is the
+// default build's); a definition inside one does not, so a chunk whose only C is conditional gets its stub after the
+// region, unless every branch of a conditional with an `#else` defines it (pret's `#ifdef NONMATCHING <C> #else NAKED
+// <asm> #endif`), which is compiled in every build (D82 b). An unwanted stub inside a region is E_C_CONDITIONAL_STUB,
+// an error, instead of a removal: removing it from the `#else` branch would leave the default build without the
+// function's code. A name with no safe place (the text ends inside a comment, a literal, a directive or an unclosed
+// conditional; or the place lies between two chunks one region holds, whose split would put the new stub after the
+// region's later chunk) is E_C_STUB_UNPLACED, an error, so `generate` writes nothing rather than leave a function
+// without its stub.
 //
-// Fix round 6 (correctness-b1-2, b1-3, b1-5): a file that gains a stub and has neither an INCLUDE_ASM statement nor
-// `#include "include_asm.h"` gains that include too (C_STUB_HEADER), above its first line of code: the file a user
-// writes with only the C E_C_DEFINITION_MOVED sent there; since fix round 10 (correctness-c2-1) what decides is what
-// defines the macro: the file's own lines, the src/*.c fragments it includes and the headers their includes reach,
-// quoted or angle, as `cpp -nostdinc -I include -I tools/agbcc/include` finds them (D125), transitively
-// (IncludeAsmWanted.headers; fix round 11, correctness-d0-1, d0-2), behind symbolic links too (IncludeAsmWanted.headerRealPaths, phase 6), so a `global.h` that defines INCLUDE_ASM itself is never paired with a second definition
-// that would include `macros.inc` twice. A src/*.c fragment the file `#include`s at file scope
-// (IncludeAsmWanted.fragments) defines its functions there, at the `#include` line; a quoted include of a file romlift
-// does not read that is no `.h` refuses every insertion (E_C_STUB_UNPLACED), since the fragment may define the
-// function. An insertion takes the file's line terminator (`\r\n` in a CRLF file).
+// The macro's header (D82, D86 a, D87). A file that gains a stub and has no INCLUDE_ASM statement of its own gains
+// `#include "include_asm.h"` too (C_STUB_HEADER), above its first line of code, unless the macro already reaches it:
+// from its own lines, the src/*.c fragments it includes or the headers their includes reach, quoted or angle, as `cpp
+// -nostdinc -I include -I tools/agbcc/include` finds them (D125), transitively (IncludeAsmWanted.headers) and behind
+// symbolic links too (IncludeAsmWanted.headerRealPaths). So a file the user wrote with only the C E_C_DEFINITION_MOVED
+// sent there compiles, and a `global.h` that defines INCLUDE_ASM itself is never paired with a second definition that
+// would include `macros.inc` twice.
 //
-// Fix round 7 (correctness-b2-1, architecture-b2-4, b2-5): a fragment's INCLUDE_ASM statements hold their chunks at the
-// `#include` line too (`IncludeAsmStatement.via`), and so do those of the src/*.c files it includes in turn, so a stub
-// moved into a fragment is never inserted again. romlift never edits a fragment: a stub in one that would go is
-// E_C_FRAGMENT_STUB, and a missing stub whose ROM-order place lies between two chunks one `#include` holds is
+// Fragments (D82 b, D83 a). A src/*.c the file `#include`s at file scope (IncludeAsmWanted.fragments), and those it
+// includes in turn, defines its functions and holds its INCLUDE_ASM statements' chunks at the `#include` line (`via`),
+// so a stub moved into a fragment is never inserted again. romlift never edits a fragment: a stub in one that would go
+// is E_C_FRAGMENT_STUB, and a missing stub whose ROM-order place lies between two chunks one `#include` holds is
 // E_C_STUB_UNPLACED, each naming the fragment; a fragment the scanner cannot split is W_C_UNSCANNABLE, or
-// E_C_UNSCANNABLE when the file needs an edit. An include of another module's source is no fragment.
+// E_C_UNSCANNABLE when the file needs an edit. A quoted include of a file romlift does not read that is no `.h` refuses
+// every insertion (E_C_STUB_UNPLACED), since that file may define the function. An include of another module's source
+// is no fragment: E_C_MODULE_INCLUDED (D84 a).
 //
-// A definition whose name the module does not want is E_C_STALE_DEFINITION, an error, when its name is a function
-// of the tree romlift last generated that no module has now (`wanted.retired`, the chunk files on disk; fix round 3,
-// correctness-a1-2, a1-3): the C of a function the TOML renamed or deleted, wherever it lies; or when it lies where
-// the stub of a chunk goes whose file that tree already held in this module's directory (`wanted.previousStubs`; fix
-// round 4, correctness-a2-1): the file neither includes nor defines a chunk it held before, so its INCLUDE_ASM was
-// replaced by C under another name (a function renamed in C only), and inserting the stub again would build its
-// bytes twice. A static helper (no function of any tree, beside no chunk the file held) raises nothing. When that
-// tree is not known (the first `generate` of a clone, whose asm/ is gitignored, D79 b), a definition is stale
-// wherever a missing stub goes (correctness-a0-1). The other unwanted definitions are returned (`undeclared`) for
-// the caller, which knows the other modules (core/workflow/c-stubs.ts: E_C_DEFINITION_MOVED).
+// Stale definitions (D77 a, D78 a, D80 a). A definition whose name the module does not want is E_C_STALE_DEFINITION, an
+// error, when its name is a function of the tree romlift last generated that no module has now (`wanted.retired`, from
+// the chunk files on disk): the C of a function the TOML renamed or deleted, wherever it lies; or when it lies where
+// the stub of a chunk goes whose file that tree already held in this module's directory (`wanted.previousStubs`): the
+// file neither includes nor defines a chunk it held before, so its INCLUDE_ASM was replaced by C under another name (a
+// function renamed in C only), and inserting the stub again would build its bytes twice. A static helper (no function
+// of any tree, beside no chunk the file held) raises nothing. When that tree is not known (the first `generate` of a
+// clone, whose asm/ is gitignored, D79 b), a definition is stale wherever a missing stub goes. The other unwanted
+// definitions are returned (`undeclared`) for the caller, which knows the other modules (core/workflow/c-stubs.ts:
+// E_C_DEFINITION_MOVED).
 import { C_STUB_HEADER, includeAsmStatement } from '../../foundation/asm/dialect.ts';
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -126,52 +122,48 @@ export interface IncludeAsmWanted {
    */
   readonly previousStubs?: readonly string[];
   /**
-   * The tree this run writes (fix round 5, correctness-b0-2): every chunk file of it (`files`, chunkFileOf paths), and
-   * the nonmatchings directories of the modules it never writes (`userDirs`, a module with `generated = false`). A stub
-   * of another directory under `asm/nonmatchings/` that names no file of the tree, outside `userDirs` (its module was
-   * renamed or deleted, or no longer has that chunk), is unwanted like one of the module's own. Undefined: such stubs
-   * are left alone.
+   * The tree this run writes (D81 a): every chunk file of it (`files`, chunkFileOf paths), and the nonmatchings
+   * directories of the modules it never writes (`userDirs`, a module with `generated = false`). A stub of another
+   * directory under `asm/nonmatchings/` that names no file of the tree, outside `userDirs` (its module was renamed or
+   * deleted, or no longer has that chunk), is unwanted like one of the module's own. Undefined: such stubs are left
+   * alone.
    */
   readonly tree?: StubTree;
   /**
-   * The text of each src/*.c that is no module's source, by project path (fix round 6, correctness-b1-3; fix round 7,
-   * correctness-b2-1): a file this one `#include`s at file scope (`#include "poly.inc.c"`, resolved from `path`'s
-   * directory), and every such file that one includes in turn, holds its compiled definitions and its INCLUDE_ASM
-   * statements here, at this file's `#include` line. romlift never edits a fragment: an unwanted stub in one is
-   * E_C_FRAGMENT_STUB, a stub whose ROM-order place lies inside one E_C_STUB_UNPLACED, and a fragment the scanner cannot
-   * split W_C_UNSCANNABLE (E_C_UNSCANNABLE when this file needs an edit). A quoted include of no file listed here whose
-   * path does not end in `.h` is a file romlift does not read: a stub this file would gain is then E_C_STUB_UNPLACED,
-   * since that file may define it. Undefined (or `path` undefined): includes are not followed.
+   * The text of each src/*.c that is no module's source, by project path (D82 b, D83 a): a file this one `#include`s at
+   * file scope (`#include "poly.inc.c"`, resolved from `path`'s directory), and every such file that one includes in
+   * turn, holds its compiled definitions and its INCLUDE_ASM statements here, at this file's `#include` line (the
+   * module comment says what is refused). A quoted include of no file listed here whose path does not end in `.h` is a
+   * file romlift does not read: a stub this file would gain is then E_C_STUB_UNPLACED, since that file may define it.
+   * Undefined (or `path` undefined): includes are not followed.
    */
   readonly fragments?: ReadonlyMap<string, string>;
   /**
-   * The module each module's source belongs to, by project path (fix round 7, architecture-b2-5): an include of one is
-   * no fragment, since make compiles it on its own, so its functions would be built twice: E_C_MODULE_INCLUDED, an
-   * error whether or not the file needs an edit (fix round 8, correctness-c0-1). Read only while includes are followed,
-   * that is with `path` and `fragments` both given (pass an empty `fragments` to check the includes alone; fix round 9,
-   * architecture-c1-3). An include inside a conditional region counts as well, even under `#if 0`.
+   * The module each module's source belongs to, by project path: an include of one is no fragment, since make compiles
+   * it on its own, so its functions would be built twice: E_C_MODULE_INCLUDED, an error whether or not the file needs
+   * an edit (D84 a). Read only while includes are followed, that is with `path` and `fragments` both given (pass an
+   * empty `fragments` to check the includes alone, D85 d). An include inside a conditional region counts as well, even
+   * under `#if 0` (D85 b).
    */
   readonly sources?: ReadonlyMap<string, string>;
   /**
-   * The text of every file under `include/` and of every `.h` under `src/`, by project path (fix round 10,
-   * correctness-c2-1; `src/` since fix round 11, correctness-d0-2): what decides whether a file that gains a stub needs
-   * `#include "include_asm.h"`. The includes of the file and of the src/*.c fragments it includes (`fragments`, fix
-   * round 11, correctness-d0-1) are resolved as the scaffold's `cpp -nostdinc -I include -I tools/agbcc/include`
-   * resolves them (a quoted one from the including file's own directory first, then from `include/`, then from agbcc's
-   * system headers, D125; an angle one from `include/`, then agbcc's) and
-   * followed, transitively and each file once: a file one of them `#define`s INCLUDE_ASM in, or that includes
-   * `include_asm.h`, gets its macro from there (a `global.h` that defines it and includes `macros.inc` itself, whose
-   * second inclusion would break the assembler). Read only with `path` given. Undefined: no header is followed, and
-   * such a file gains the header unless it or a fragment it includes provides the macro.
+   * The text of every file under `include/` and of every `.h` under `src/`, and of any other file an `#include` of
+   * theirs or of the C names, by project path (D86 a, D87): what decides whether a file that gains a stub needs
+   * `#include "include_asm.h"`. The includes of the file and of the src/*.c fragments it includes are resolved as the
+   * scaffold's `cpp -nostdinc -I include -I tools/agbcc/include` resolves them (a quoted one from the including file's
+   * own directory first, then from `include/`, then from agbcc's system headers, D125; an angle one from `include/`,
+   * then agbcc's) and followed, transitively and each file once: a file one of them `#define`s INCLUDE_ASM in, or that
+   * includes `include_asm.h`, gets its macro from there (a `global.h` that defines it and includes `macros.inc` itself,
+   * whose second inclusion would break the assembler). Read only with `path` given. Undefined: no header is followed,
+   * and such a file gains the header unless it or a fragment it includes provides the macro.
    */
   readonly headers?: ReadonlyMap<string, string>;
   /**
-   * Where each header and C file is behind its symbolic links (c-scan.ts IncludeRealPaths; phase 6, roadmap "Carried
-   * from phase 4", D89 a, D90 a): a quoted include is resolved from the including file's real directory, as cpp opens
-   * it, so a `..` behind a linked directory leads to the parent of the link's target; a header that lies behind a link
-   * the shell does not walk into (one to the project directory, to a directory it is inside or to one above the
-   * project) is in `headers` under the key an `#include` names (headerCandidates). Undefined: every file is where its
-   * key says.
+   * Where each header and C file is behind its symbolic links (c-scan.ts IncludeRealPaths; D89 a, D90 a): a quoted
+   * include is resolved from the including file's real directory, as cpp opens it, so a `..` behind a linked directory
+   * leads to the parent of the link's target; a header that lies behind a link the shell does not walk into (one to the
+   * project directory, to a directory it is inside or to one above the project) is in `headers` under the key an
+   * `#include` names (headerCandidates). Undefined: every file is where its key says.
    */
   readonly headerRealPaths?: ReadonlyMap<string, string>;
 }
@@ -316,8 +308,8 @@ function whereOf(wanted: IncludeAsmWanted): { readonly where: string; readonly e
 
 /**
  * W_C_ORDER when the held wanted chunks are not in ROM order in the text the preprocessor reads (the first pair out of
- * order): the chunks of an #included fragment are ordered by their place in it (fix round 8, architecture-c0-3), and
- * two out of order in one fragment are reported naming it.
+ * order): the chunks of an #included fragment are ordered by their place in it, and two out of order in one fragment
+ * are reported naming it.
  */
 function orderDiagnostics(wanted: IncludeAsmWanted, held: readonly (Held | undefined)[]): Diagnostic<ReconcileCode>[] {
   const order = wanted.chunks.flatMap((chunk, k) => {
@@ -349,7 +341,7 @@ function orderDiagnostics(wanted: IncludeAsmWanted, held: readonly (Held | undef
         ),
       ];
     }
-    // The two in different files of the include chain (fix round 9, correctness-c1-3): each named with its file.
+    // The two in different files of the include chain: each named with its file.
     const fileOf = (h: Held): string => (h.via === undefined ? where : fragmentPhrase(h.via, where, h.line, h.chain));
     return [
       diagnostic(
@@ -430,17 +422,14 @@ function placement(
 
 /**
  * The insertion of the header that defines INCLUDE_ASM (C_STUB_HEADER, in the text's line terminator), or undefined
- * when the file needs none (fix round 6, correctness-b1-2): a file that gains a stub needs it unless it keeps an
- * INCLUDE_ASM statement of its own (whose macro its build defines some other way), or the macro comes from the file
- * itself, a src/*.c fragment it includes (`included`, fix round 11, correctness-d0-1) or a header either includes
- * (macroProvided). Which `#include` the file has decides nothing by itself: a file
- * whose every stub the plan removes (`removed`, a renamed module's or a `src/*.c` fragment made a module's source,
- * fix round 8, correctness-c0-1) gains the header when its `global.h` only declares its types (fix round 9,
- * correctness-c1-1), and does not when its `global.h` defines the macro itself (fix round 10, correctness-c2-1): the
- * generated header's guard does not cover the user's own definition, so both would include `macros.inc` and the
- * assembler would refuse its macros defined twice. It goes above the first line that is not a comment, after a leading
- * byte order mark and the comments that open the file (a licence, a file comment): a file the user wrote with only
- * the C of a function E_C_DEFINITION_MOVED sent there.
+ * when the file needs none: a file that gains a stub needs it unless it keeps an INCLUDE_ASM statement of its own
+ * (whose macro its build defines some other way), or the macro comes from the file itself, a src/*.c fragment it
+ * includes (`included`) or a header either includes (macroProvided). Which `#include` the file has decides nothing by
+ * itself: a file whose every stub the plan removes (`removed`, a renamed module's or a `src/*.c` fragment made a
+ * module's source) gains the header when its `global.h` only declares its types, and does not when its `global.h`
+ * defines the macro itself (D84 to D86): the generated header's guard does not cover the user's own definition, so both
+ * would include `macros.inc` and the assembler would refuse its macros defined twice. It goes above the first line that
+ * is not a comment, after a leading byte order mark and the comments that open the file (a licence, a file comment).
  */
 function headerInsertion(
   text: string,
@@ -503,8 +492,8 @@ function staleDiagnostic(
   replaced: WantedChunk | undefined,
 ): Diagnostic<ReconcileCode> {
   const { where: file, extra } = whereOf(wanted);
-  // A definition of an included fragment: the file the user edits is the fragment (correctness-b1-3).
-  // Named through the includes that reach it (fix round 8, correctness-c0-3); its line is then the #include's.
+  // A definition of an included fragment: the file the user edits is the fragment. Named through the includes that
+  // reach it; its line is then the #include's.
   const where = d.via === undefined ? file : `${fragmentPhrase(d.via, file, d.line, d.chain)},`;
   const at = d.via === undefined ? ` (line ${d.line})` : '';
   const dir = nonmatchingDir(wanted.module);
@@ -539,20 +528,19 @@ function staleDiagnostic(
 }
 
 /**
- * The edits that add the stub of every wanted chunk `text` neither includes (from `asm/nonmatchings/<module>`) nor
- * defines for the default build, each at its ROM-order position outside any preprocessor conditional, and remove every
- * stub of that directory whose chunk is not wanted and that lies outside every conditional; W_C_ORDER when the file's
- * order of the held ones is not ROM order; E_C_STUB_UNPLACED for a chunk with no safe place; E_C_CONDITIONAL_STUB for an
- * unwanted stub inside a conditional, which is never edited; E_C_STALE_DEFINITION for an unwanted definition of a
- * function of the previous tree (`wanted.retired`), or one where the stub goes of a chunk whose file that tree held in
- * the module's directory (`wanted.previousStubs`); when that tree is not known, one where a missing stub goes. A stub
- * of another nonmatchings directory that names no file of `wanted.tree` is unwanted too (a renamed or deleted module's,
- * after its source was moved: fix round 5, correctness-b0-2). A file the scanner cannot split gets no edit: when what
- * it read of it needs one, or names a stub at any depth that would go, E_C_UNSCANNABLE (an error); otherwise
- * W_C_UNSCANNABLE, a warning, since the build it had still holds (fix round 5, correctness-b0-1). Fix round 6: the
- * definitions of a src/*.c fragment the file includes count as its own, at the `#include` line (`wanted.fragments`,
- * correctness-b1-3); a file that gains a stub gains the header that defines INCLUDE_ASM when it has none
- * (correctness-b1-2); an insertion takes the file's line terminator (correctness-b1-5).
+ * The plan of `text` under the module comment's rules: the edits that add the stub of every wanted chunk `text` neither
+ * includes (from `asm/nonmatchings/<module>`) nor defines for the default build, each at its ROM-order position outside
+ * any preprocessor conditional, with the header that defines INCLUDE_ASM when the file has none, and remove every
+ * unwanted stub that lies outside every conditional; or the refusals.
+ *
+ * - W_C_ORDER when the file's order of the held chunks is not ROM order; E_C_STUB_UNPLACED for a chunk with no safe
+ *   place; E_C_CONDITIONAL_STUB for an unwanted stub inside a conditional, E_C_FRAGMENT_STUB for one in a fragment.
+ * - E_C_STALE_DEFINITION for an unwanted definition of a function of the previous tree (`wanted.retired`), or one where
+ *   the stub goes of a chunk whose file that tree held in the module's directory (`wanted.previousStubs`); when that
+ *   tree is not known, one where a missing stub goes.
+ * - A file the scanner cannot split gets no edit: when what it read of it needs one, or names a stub at any depth that
+ *   would go, E_C_UNSCANNABLE (an error); otherwise W_C_UNSCANNABLE, a warning, since the build it had still holds (D81
+ *   a).
  */
 export function planIncludeAsm(text: string, wanted: IncludeAsmWanted): IncludeAsmPlan {
   const own = scanC(text);
@@ -575,12 +563,11 @@ function unreadFrom(u: UnreadInclude, where: string): string {
 }
 
 /**
- * `plan` with the verdict on the fragments the scanner cannot split (architecture-b2-4), as unscannablePlan gives one
- * on the file itself: W_C_UNSCANNABLE for each when the file needs no edit of its INCLUDE_ASM lines, else
- * E_C_UNSCANNABLE for each and no edit, since a stub or definition the scanner missed in the fragment may hold a chunk
- * the edit would add again. Whether it needs one is read from what it needs, not from what was planned (fix round 8,
- * architecture-c0-1): an edit planned, a stub left unplaced (an edit refused), the file's own E_C_UNSCANNABLE, or a
- * stub that must go from a fragment or a conditional.
+ * `plan` with the verdict on the fragments the scanner cannot split, as unscannablePlan gives one on the file itself:
+ * W_C_UNSCANNABLE for each when the file needs no edit of its INCLUDE_ASM lines, else E_C_UNSCANNABLE for each and no
+ * edit, since a stub or definition the scanner missed in the fragment may hold a chunk the edit would add again.
+ * Whether it needs one is read from what it needs, not from what was planned: an edit planned, a stub left unplaced (an
+ * edit refused), the file's own E_C_UNSCANNABLE, or a stub that must go from a fragment or a conditional.
  */
 function unscannableFragments(
   plan: Omit<IncludeAsmPlan, 'included'>,
@@ -798,11 +785,11 @@ function planScanned(
 
 /**
  * The plan of a file the scanner cannot split: no edit. Whether the file needs one is read from what the scanner can
- * still trust (fix round 5, correctness-b0-1): the stubs its tokens spell at any depth (anyDepthStatements, since a
- * swallowed stub is no statement of the scan) and the definitions it read (compiledDefinitions). A wanted chunk
- * neither names, a stub that would go, or one inside a region that would (planScanned's E_C_CONDITIONAL_STUB): the file
- * needs an edit romlift cannot place, E_C_UNSCANNABLE. Otherwise W_C_UNSCANNABLE, with planScanned's warnings, the
- * E_C_STALE_DEFINITION of a definition of a function of the previous tree, and its undeclared definitions for the caller.
+ * still trust: the stubs its tokens spell at any depth (anyDepthStatements, since a swallowed stub is no statement of
+ * the scan) and the definitions it read (compiledDefinitions). A wanted chunk neither names, a stub that would go, or
+ * one inside a region that would (planScanned's E_C_CONDITIONAL_STUB): the file needs an edit romlift cannot place,
+ * E_C_UNSCANNABLE. Otherwise W_C_UNSCANNABLE, with planScanned's warnings, the E_C_STALE_DEFINITION of a definition of
+ * a function of the previous tree, and its undeclared definitions for the caller.
  */
 function unscannablePlan(
   scan: CFileScan,

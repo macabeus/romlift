@@ -10,7 +10,7 @@
 //
 // `bench run --json` runs once per `bench gates` run, shared with g2.entries, g2.extents and g3.readability (cx.npmShared, D127).
 //
-// Expected output, for the phase-2 lead to align (architecture §8.5):
+// Expected output (architecture §8.5):
 //   npm run bench -- run --json   exit 0; the last stdout line is romlift/bench-run@1; --json writes no
 //   committed file. Per tuning ROM in `roms[]` this gate reads
 //     name

@@ -1,6 +1,6 @@
-// The verdicts of the toolchain checks (architecture §2.1, §6.4): what the link and assemble checks (runToolchainChecks)
-// conclude from the bytes the toolchain produced. Pure: shell/toolchain/link-check.ts runs `as`, `ld` and
-// objcopy, reads their output and hashes it; everything decided about those bytes is here.
+// The verdicts of the toolchain checks (architecture §2.1, §6.4): what the link and assemble checks
+// (runToolchainChecks) conclude from the bytes the toolchain produced. Pure: shell/toolchain/link-check.ts runs `as`,
+// `ld` and objcopy, reads their output and hashes it; everything decided about those bytes is here.
 //
 // - link: the linked image's SHA-1 against the ROM's, and where the two first differ when they do.
 // - assemble: each unit's object, its `.text` against the unit's ROM range byte for byte, except the fields
@@ -15,7 +15,7 @@ import type { CheckResult } from './report.ts';
 
 /**
  * Why `as` cannot build a unit's object, or undefined when it can: its source is no assembly file (a C module's
- * `src/<module>.c`, which phase 4's compile step builds; the text-layout check refuses such a model first).
+ * `src/<module>.c`, which only the project's `make` compiles; the text-layout check refuses such a model first).
  */
 export function unassemblable(unit: BuildUnit): string | undefined {
   return unit.source.endsWith('.s') ? undefined : `${unit.source} (module ${unit.module}) is not an assembly source`;

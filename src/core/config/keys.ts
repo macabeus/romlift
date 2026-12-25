@@ -1,12 +1,12 @@
 // Where every key of a romlift.toml is, and the checks of its address keys (architecture §6.5, D22, D23).
 //
-// smol-toml returns values without positions, refuses a literally repeated key with a generic message and
-// accepts `0x8000470` as a key, so the address checks read the text itself: `outlineToml` lists every table
-// header and every key/value statement with its line, its table and the offsets the patch planner edits
-// (patch.ts), and `checkAddressKeys` gives E_TOML_KEY_SPELLING for a [functions] or [symbols] key that is not
-// `0x` and eight upper-case hex digits and E_DUPLICATE_ADDRESS for an address defined twice, both with line
-// numbers. The outline is tolerant: a text smol-toml would refuse still outlines as far as it reads, and
-// parse.ts reports the syntax error itself. Pure; never throws.
+// smol-toml returns values without positions, refuses a literally repeated key with a generic message and accepts
+// `0x8000470` as a key, so the address checks read the text itself: `outlineToml` lists every table header and every
+// key/value statement with its line, its table and the offsets the patch planner edits (patch.ts), and
+// `checkAddressKeys` gives E_TOML_KEY_SPELLING for a [functions], [entry_points] or [symbols] key that is not `0x` and
+// eight upper-case hex digits and E_DUPLICATE_ADDRESS for an address one table defines twice, both with line numbers
+// (an address in both [functions] and [entry_points] is parse.ts's). The outline is tolerant: a text smol-toml would
+// refuse still outlines as far as it reads, and parse.ts reports the syntax error itself. Pure; never throws.
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Addr, Mode } from '../../foundation/rom/span.ts';
@@ -432,7 +432,7 @@ function lineList(lines: readonly number[]): string {
 
 const TIMES = ['', 'once', 'twice'];
 
-/** E_TOML_KEY_SPELLING for each misspelt address key and E_DUPLICATE_ADDRESS for each address defined twice. */
+/** E_TOML_KEY_SPELLING for each misspelt address key and E_DUPLICATE_ADDRESS for each address a table defines twice. */
 export function checkAddressKeys(outline: TomlOutline): Diagnostic<ConfigCode>[] {
   const uses = addressKeyUses(outline);
   const out: { readonly line: number; readonly d: Diagnostic<ConfigCode> }[] = [];
@@ -476,11 +476,11 @@ export function checkAddressKeys(outline: TomlOutline): Diagnostic<ConfigCode>[]
 }
 
 /**
- * E_FUNCTION_MISALIGNED for every [functions] key of `config` that is no instruction address of its entry's mode
- * (foundation insnAligned: odd for Thumb, not a multiple of 4 for ARM), with the line the outline gives it (fix round
- * 5, correctness-b0-4; raised here since fix round 6, architecture-b1-1, so every command that loads romlift.toml
- * refuses it before any analysis, as it refuses a misspelt key). The pointer-value hint for an odd Thumb key. The same
- * code for an entry whose `size` is odd, which no function's is.
+ * E_FUNCTION_MISALIGNED for every [functions] and [entry_points] key of `config` that is no instruction address of its
+ * entry's mode (foundation insnAligned: odd for Thumb, not a multiple of 4 for ARM), with the line the outline gives it
+ * and, for an odd Thumb key, the pointer-value hint. Raised here so that every command that loads romlift.toml refuses
+ * it before any analysis, as it refuses a misspelt key. The same code for an entry whose `size` is odd, which no
+ * function's is.
  */
 export function misalignedFunctionKeys(
   config: Pick<RomliftConfig, 'functions' | 'entryPoints'>,

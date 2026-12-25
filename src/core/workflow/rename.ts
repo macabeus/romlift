@@ -1,20 +1,22 @@
-// `romlift rename <old> <new>` as a plan (architecture §2.1, §6.6, roadmap 6.E, D9, D17, D92): in-memory inputs the
-// shell read, a plan it applies. The plan is a one-line patch of romlift.toml (core/config/rename-patch.ts: the entry
-// named or aliased `from` gets `to`, its `from` key dropped, since the name is now the user's) and, for every C text
+// `romlift rename <old> <new>` as a plan (architecture §2.1, §6.6, D9, D17, D92): in-memory inputs the shell read, a
+// plan it applies. The plan is a one-line patch of romlift.toml (core/config/rename-patch.ts: the entry named or
+// aliased `from` gets `to`, its `from` key dropped, since the name is now the user's; or a new [symbols] line when
+// `from` is the default name of a data symbol the TOML does not list, defaultDataAddress, D111) and, for every C text
 // of the project (src/**/*.c, src/**/*.h and every file under include/), the edits that rename its identifier tokens
 // `from` (core/reconcile/rename-tokens.ts: never a comment, string or character literal), and for every module's
-// hand-written `source` (D109) its GNU as symbol tokens `from` (core/reconcile/rename-asm.ts), each a `reconciled` entry
-// whose base sha1 is the one the shell read, so planWrites and applyWrites write it only over that text
+// hand-written `source` (D109) its GNU as symbol tokens `from` (core/reconcile/rename-asm.ts), each a `reconciled`
+// entry whose base sha1 is the one the shell read, so planWrites and applyWrites write it only over that text
 // (E_STALE_EDIT). The stub `INCLUDE_ASM("asm/nonmatchings/<m>", <old>);` is one of those identifiers: renamed here, its
 // chunk file follows at the next `generate`, which rename never runs.
 //
 // Refusals change no file (g6.rename): E_RENAME_INVALID (`to` is no C identifier, a C keyword, or no assembler symbol
-// name), E_RENAME_UNKNOWN (`from` is no function, symbol or alias name of the TOML), E_RENAME_EXISTS (`to` already is
-// one, or a module name, or a name the project's model emits: a default chunk or symbol name, a local label,
-// correctness-1, D95 c; renameModelNames), E_RENAME_SKIPPED_FILE (a file rename cannot edit names `from`, below) and the
-// TOML patch's E_TOML_PATCH_REFUSED. A file under src/ or include/ that rename does not edit (a symbolic link, a file
-// that is not UTF-8 text or holds a NUL; the shell lists it, read-inputs.ts readRenameTexts) is W_RENAME_SKIPPED when it
-// does not hold `from` as an identifier's bytes, else the refusal. Pure: the shell reads, hashes and writes.
+// name), E_RENAME_UNKNOWN (`from` is no function, entry point, symbol or alias name of the TOML, nor such a default
+// name), E_RENAME_EXISTS (`to` already is one, or a module name, or a name the project's model emits: a default chunk
+// or symbol name, a local label, D95 c; renameModelNames), E_RENAME_SKIPPED_FILE (a file rename cannot edit names
+// `from`, below) and the TOML patch's E_TOML_PATCH_REFUSED. A file under src/ or include/ that rename does not edit (a
+// symbolic link, a file that is not UTF-8 text or holds a NUL; the shell lists it, read-inputs.ts readRenameTexts) is
+// W_RENAME_SKIPPED when it does not hold `from` as an identifier's bytes, else the refusal. Pure: the shell reads,
+// hashes and writes.
 import { isSymbolName } from '../../foundation/asm/dialect.ts';
 import { RomliftInvariantError, diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -44,7 +46,10 @@ export interface RenameInputs {
   readonly configText: string;
   /** configText parsed. */
   readonly config: RomliftConfig;
-  /** The name to rename: a [functions] or [symbols] entry's name, or an alias of one. */
+  /**
+   * The name to rename: a [functions], [entry_points] or [symbols] entry's name, an alias of one, or a default data
+   * name (defaultDataAddress).
+   */
   readonly from: string;
   /** The new name. */
   readonly to: string;
