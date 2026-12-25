@@ -1,5 +1,9 @@
 # GBA decomp scaffolder — detailed plan
 
+> **Historical record, October 2026.** The plan romlift was built from, kept because the code, the gates and the decisions
+> cite its requirements (R1 to R9). For today's behaviour see [architecture.md](architecture.md) and [cli.md](cli.md); later
+> changes, among them the commands (D108) and the `@match-kit/isa` package (D121), are in [decisions.md](decisions.md).
+
 > Exported from the Plan tab of the Claude Docs artifact <https://claude.ai/code/artifact/7963dcce-e818-490a-a959-ca96941bdc23> (revision 26, 2026-10-17). The three embedded diagrams are transcribed as Mermaid from their SVG source. "This repo" in the text means the Klonoa decomp repository (klonoa-empire-of-dreams), where the plan was written.
 >
 > Revised in phase 6 for the owner's decisions of 20 October 2026: the gba-kit trace integration is dropped ("I think we can skip this part of the plan, since very few functions are called and found by gba-kit", D91), and phase 5 is skipped ("We don't need it. Skip phase 5", then "Keep rename and objdiff", D92): legacy import and the switch-over of this repo are dropped, and the reconciler, `rename`, objdiff targets, C data ranges and the objdiff gate move into phase 6. The gba-kit evaluation stays below as the measured reason. Where the text below still describes the dropped parts, these notes and [roadmap.md](roadmap.md) govern.

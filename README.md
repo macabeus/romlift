@@ -2,16 +2,7 @@
 
 romlift turns a Game Boy Advance ROM into a matching-decompilation project: a repository whose `make` rebuilds the
 ROM byte for byte, with the code split into functions and modules, ready to be rewritten in C one function at a time.
-
-```sh
-npx romlift init /path/to/your-rom.gba mygame
-cd mygame
-./setup.sh
-make
-```
-
-`make` ends with `<name>.gba: OK` when the ROM it built has the SHA-1 of the one you gave. No file is edited by hand
-to get there.
+Four commands take you there, with no file edited by hand: see [Quick start](#quick-start).
 
 ## What it is, and what it is not
 
@@ -67,8 +58,8 @@ make
 2. **`./setup.sh`** checks the tools and the ROM's SHA-1, fetches and builds agbcc into `tools/agbcc` (a few minutes,
    once), installs the romlift version the project's `package.json` pins, and generates the disassembly when it is
    absent. Run `git init` before it if you want the project in Git: it then registers `tools/agbcc` as a submodule.
-3. **`make`** builds `<name>.gba` and compares its SHA-1 with the original's. `<name>` is the game code of the ROM's
-   header in lower case, or what `init --name` gave.
+3. **`make`** builds `<name>.gba` and compares its SHA-1 with the original's: it ends with `<name>.gba: OK` when they
+   are equal. `<name>` is the game code of the ROM's header in lower case, or what `init --name` gave.
 
 To install romlift instead of running it through `npx`: `npm install --global romlift`, then `romlift init …`. Inside
 a project, `npx romlift` always runs the version that project pins.
@@ -99,9 +90,8 @@ npx romlift explain UpdatePlayer
 
 `romlift help <command>` (or `romlift <command> --help`) prints a command's options, and `romlift --version` the
 version. Every command takes `--json` and prints NDJSON for scripts and agents; none reads standard input or asks a
-question. Exit codes: `0` ok, `1` an error in the input or the project, `2` a command line that is not usable, `3` a
-failed self-check, `70` a bug in romlift. [docs/cli.md](docs/cli.md) is the full reference: every option, the
-environment variables, the `--json` lines and the exit codes.
+question. [docs/cli.md](docs/cli.md) is the full reference: every option, the environment variables, the `--json`
+lines and the exit codes.
 
 ## What a generated project contains
 
@@ -121,9 +111,9 @@ What that gives you beyond a build that matches:
 
 - **objdiff targets.** `make expected` builds each module's target object, and `objdiff.json` lists the C modules,
   so objdiff scores each function against the original as you write it.
-- **Per-module compiler and flags.** A C module builds with `agbcc` or `old_agbcc` and its own flags. `init` proposes
-  them where the code shows them (a save library's known build, the frame pointer of `-O0`, the idioms of `-O1`) and
-  prints the evidence; what you set in `romlift.toml` always wins.
+- **Per-module compiler and flags.** A C module builds with `agbcc` or `old_agbcc` and its own flags. `init` sets
+  the flags where the code shows them (the frame pointer of `-O0`, the idioms of `-O1`) and prints the evidence; what
+  you set in `romlift.toml` always wins ([the rules](docs/romlift-toml.md#how-compiler-and-cflags-are-inferred)).
 - **A debug ELF.** `make debug` builds the ROM's ELF with DWARF for the C modules, for tools that read symbols,
   source lines and types beside a running game, such as [gba-kit](https://github.com/macabeus/gba-kit).
 - **asmlift configuration.** `decomp.yaml` and `objdiff.json` carry what
@@ -150,8 +140,7 @@ npx romlift init /path/to/your-rom.gba mygame
 ```
 
 `update` and `explain --rom` read the same variable. Signature files are built from reference decompilations with a
-maintainer's tool of the source repository; [Running from a source checkout](#running-from-a-source-checkout) says
-what that needs.
+maintainer's tool of the source repository; [signatures/index.md](signatures/index.md) says what that needs.
 
 ## Limitations
 
@@ -219,22 +208,6 @@ make
 writing `package-lock.json`. The shell function is there because `$ROMLIFT_CLI init …` works in bash but not in zsh,
 which does not split a variable into words. Inside the project, run `romlift generate` and the other commands
 through the function wherever the project's guide says `npx romlift`.
-
-**Building signature files** needs more than the checkout:
-
-- the matching decompilations the specs in `signatures/specs/` take their references from (fe7j, klonoa,
-  pokeemerald, sa2, sa3 and tmc), each built, with its ROM, ELF and map, in the directory `ROMLIFT_BENCH_ROOT` names
-  ([docs/benchmark-roms.md](docs/benchmark-roms.md) lists the repositories and commits);
-- the `tools/agbcc` submodule, fetched and built (`git submodule update --init tools/agbcc`, then `npm run agbcc`):
-  the `libc` spec takes one reference from its C library.
-
-```sh
-for s in signatures/specs/*.json; do npm run signatures -- build "$s" || exit 1; done
-```
-
-The files land in the checkout's `signatures/` directory, which a romlift run from that checkout reads by itself;
-`ROMLIFT_SIGNATURES=/path/to/romlift/signatures` points any other romlift at them. They are derived from the bytes of
-the reference ROMs and are not committed.
 
 Contributors and agents: [AGENTS.md](AGENTS.md) has the commands, the code rules and the benchmark rules.
 

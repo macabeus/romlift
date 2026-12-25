@@ -1,5 +1,7 @@
 # Prototype
 
+> **Historical record, October 2026.** Notes from before romlift existed; how romlift works now is in [architecture.md](architecture.md).
+
 > Exported from the Prototype tab of the Claude Docs artifact <https://claude.ai/code/artifact/7963dcce-e818-490a-a959-ca96941bdc23> (revision 2, 2026-10-17). "This repo" / "this repository" in the text means the Klonoa decomp repository (klonoa-empire-of-dreams), where the notes were written.
 
 Two generations: a TypeScript proof of concept that is the current state of the analysis and scaffold, and the 561-line Python script it grew from, kept below for the record.

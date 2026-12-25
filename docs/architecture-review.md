@@ -1,5 +1,8 @@
 # Architecture review: dispositions
 
+> **Historical record, 17 October 2026.** The answers to the reviews of the design, before the code; how romlift works now is in [architecture.md](architecture.md),
+> and later changes are in [decisions.md](decisions.md).
+
 Four adversarial reviewers (clean architecture, plan fidelity, feasibility and performance, testing and
 verification) raised 60 findings against revision 1 of [architecture.md](architecture.md) on 17 October
 2026. Each is answered below; revision 2 of the architecture and the revised decisions in
@@ -82,3 +85,69 @@ Four changes touch the owner's decisions and are listed in architecture §12 wit
 signature bytes not committed (D40); `import-legacy` keeps legacy entries (D51); a hand-moved border
 across a short branch prints that branch raw (D15); landing phase 2 on a failed held-out gate needs the
 owner's decision (D53).
+
+## Weaknesses of the three architecture proposals
+
+The architecture was written from three proposals of 17 October 2026 (layered core; pipeline and artifacts; user workflows
+and phase gates first), which are not in the repository, with [plan.md](plan.md) revision 26 and the proof of concept. An
+earlier design review raised these weaknesses in them; each row names the decision that answered or rejected it then.
+
+| Proposal | Weakness | Answer |
+| --- | --- | --- |
+| layered core | `core/project` grab-bag of seven concerns | D3 |
+| layered core | `core/evidence` used for rule evidence, colliding with the plan's importers | D6 |
+| layered core | `node/elf.ts`, `node/map.ts` put parsing in the shell | D4 |
+| layered core | foundation folded under `core/`, shell named `node/` | D3 |
+| layered core | name precedence "TOML unless default, then signature" drifts under R3 | D9 |
+| layered core | no report-only discovery in `generate`; signature entries accepted as given | D8, D9 |
+| layered core | `const enum`, no runtime or test strategy, mixed readonly | D2; architecture §3 (all exported types deeply readonly) |
+| layered core | PoC copied into `test/oracle/`; `[analysis] disable` in the TOML | D11, D22 |
+| layered core | held-out gate drops extents and code end | D25 |
+| layered core | no plan for the six unreviewed rows or the misnamed category | D26 |
+| layered core | readability drops objdiff score 0 | D34 |
+| layered core | module inference copies `main`/`main_2`, no asm-only rule | D20 |
+| layered core | `.inst.n` for cross-module branches is an unapproved reinterpretation, unmeasured | D15 (kept, counted, with a measured replacement path) |
+| layered core | config, scaffold, reconcile in core against the plan's diagram | D3 |
+| layered core | no C data fail-loud rule; cross-OS determinism by hand | D21, D30 |
+| layered core | gates are prose | D29 |
+| layered core | MinHeap worklists contradict PoC LIFO parity | D10 |
+| layered core | no split of work among parallel agents | D43 |
+| layered core | CI builds agbcc for every run | D28 |
+| layered core | 3 s budget without a measurement plan | D41 |
+| pipeline | replayable stages, `romlift diff`, stage cache (scope creep) | D18 (rejected) |
+| pipeline | untyped `StageContext.options`; `render()` closures | D17; architecture §3 (`AnalysisOptions` fully typed) |
+| pipeline | `core/pipeline` hub importing every module | D36 |
+| pipeline | rule interfaces without `rests_on`; one file per family; no terminator interface | D7 |
+| pipeline | `settle` resumes the fixpoint and changes acceptance order | D8, D10 |
+| pipeline | `Evidence` rule interface against `EvidenceBundle` | D6 |
+| pipeline | C-derived state inside layout | D17 (`DecompState` at emit only) |
+| pipeline | thin printer section; reopens shipping signature bytes | architecture §5, D14, D15, D16; D40 (kept open because of a real conflict between two owner rules) |
+| pipeline | `.align` only where proven, reversing the plan | D16 |
+| pipeline | `bench adopt` refuses held-out, entries gate unpassable | D25 |
+| pipeline | parity baselines in a gitignored cache | D11 |
+| pipeline | phase-5 gate without a mechanism; readability without a measure | architecture §11 phase 5 (`bench/migration/klonoa.sh`); D34 |
+| pipeline | signatures rebuilt, not copied | D31 |
+| pipeline | missing: unreviewed debt, init chunking, `.rodata` rule, serial libraries, worktree gate | D26, D20, D21, D32, `g4.worktree` (D29) |
+| pipeline | ELF parser in foundation against the plan's shell placement | D4 (kept: parsing is pure; file reading is in the shell) |
+| pipeline | `explain` replays discover, not what generate emitted; ~7 s per query | D35 |
+| pipeline | proposer cannot express waiting for an anchor | D7 (`GapRule` returns `{wait}`) |
+| pipeline | no per-instruction data; 1 GB memory budget | D19 (span-level facts, re-decoded), D42 |
+| pipeline | ascending candidates against PoC parity | D10 |
+| user and phase first | config schema in the shell, core overlay depends on it | D3 |
+| user and phase first | legacy parsers and scaffold rendering in the shell | D3, D4 |
+| user and phase first | signatures/overlay import arrows contradict the data flow | D3 (explicit dependency table), D9 |
+| user and phase first | rule families in single files | D7 |
+| user and phase first | `capabilities` exported from `src/index.ts` | D29 |
+| user and phase first | no text parser; `select.ts` re-implements `as` | D14 |
+| user and phase first | bench may import shell; missing manifest rebuilt from owned roots | D37, D17 |
+| user and phase first | 64 KiB default unmotivated | D20 (kept, now measured) |
+| user and phase first | sealed held-out gate unpassable | D25 |
+| user and phase first | unreviewed rows copied verbatim with no work item | D26 |
+| user and phase first | objdiff gate moved to phase 5 | D34 |
+| user and phase first | cross-object Thumb `b` not covered | D15 |
+| user and phase first | commit-based provenance, dirty failure | D27 |
+| user and phase first | serial-library and BIOS-stub signatures missing | D32 |
+| user and phase first | ascending worklists contradict LIFO parity | D10 |
+| user and phase first | 4 KiB page epochs too coarse; trail without memory budget | D13, D35, D42 |
+| user and phase first | phase 1 front-loaded, no split among agents | D43 |
+| user and phase first | signature schema 2 with ad hoc suffixes | D31 |

@@ -1,8 +1,10 @@
 # Research notes
 
+> **Historical record, October 2026.** Notes from before romlift existed; how romlift works now is in [architecture.md](architecture.md).
+
 > Exported from the Research notes tab of the Claude Docs artifact <https://claude.ai/code/artifact/7963dcce-e818-490a-a959-ca96941bdc23> (revision 2, 2026-10-17). "This repo" / "this repository" in the text means the Klonoa decomp repository (klonoa-empire-of-dreams), where the notes were written.
 
-Source-level findings behind the plan. Paths are in this repository unless a section says otherwise.
+Source-level findings behind the plan. Paths are in the Klonoa decomp repository unless a section says otherwise.
 
 ## `generate_asm.py`, step by step
 
@@ -137,6 +139,5 @@ The TypeScript port was used to chase every remaining miss on the five ROMs. Eac
 | Some `FUNC` symbols are labels | FE7J's `sub_800D484` follows a `bl _call_via_r0` and uses r4 from the caller; `sub_8010DC4` starts at a loop's `bne`; kleod names three offsets inside `SoundMainRAM` | Classified as truth noise; a signature pack can carry such names |
 | Updating sa3's checkout typed four former false entries as functions | 2 to 4 byte stubs at `080B2D88`, `080B2D8C`, `080B8CA8`, `080B6774` | The tool had them right; precision figures understate it |
 
-Build notes for the benchmark checkouts on this Mac: sa2 and sa3 tool builds need Apple's `ar` first in `PATH` (Homebrew binutils makes archives Apple's `ld` rejects); sa2's checkout carried Linux ARM64 tool binaries that had to be rebuilt natively; `satr-agbcc/build.sh` fails on `old_agbcc` with gcc-13 but the main `agbcc` builds.
-
-The kleod checkout (dataset `klonoa`) carries two uncommitted changes to its tracked `Makefile`, both needed to rebuild it on macOS and both recorded in the `buildNote` of `bench/dataset/real/klonoa.json`: `CPP` is `$(TOOLCHAIN)cpp`, the cross preprocessor, instead of `$(CC) -E`, because Apple clang defines `__APPLE__`, which selects the IDE-only branches of `include/global.h` and `include/gba/defines.h`; and the `asm/data/` pattern rule is moved before the `asm/` rule, because GNU Make 3.81 (the one macOS ships) takes the first matching pattern rule where later versions take the shortest stem, and `asm/data/` files must go through `preproc`. Neither changes the built bytes: the ROM matches the dataset's SHA-1. The other four tuning checkouts have no change to a tracked file.
+The build notes for the benchmark checkouts, kleod's two `Makefile` changes among them, are in
+[benchmark-roms.md](benchmark-roms.md#building-the-checkouts-on-macos).

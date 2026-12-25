@@ -1,9 +1,9 @@
 # History
 
 How romlift was built, phase by phase. This is the development log that used to be the "Status" section of the
-README, kept as it was written (it ends at decision D121; [decisions.md](decisions.md) continues through the later
-ones, and [CHANGELOG.md](../CHANGELOG.md) lists what the tool does today). It cites decisions as `D<n>`
-([decisions.md](decisions.md)), gates as `g<phase>.<name>` ([architecture.md](architecture.md) §13) and the owner's
+README. It is a historical record that ends at the final review of 26 October 2026: [decisions.md](decisions.md) holds the
+later changes, [CHANGELOG.md](../CHANGELOG.md) lists what the tool does today, and [architecture.md](architecture.md)
+describes how. It cites decisions as `D<n>`, gates as `g<phase>.<name>` ([architecture.md](architecture.md) §13) and the owner's
 questions as each phase record numbers them. The "first-run path" and the "Try it before it is published" commands it
 mentions are the README's "Running from a source checkout" section now.
 
@@ -13,15 +13,8 @@ mentions are the README's "Running from a source checkout" section now.
 `2499afa`; the report is [docs/final-review.md](final-review.md). Every gate of phases 1 to 6 passes on both
 tiers, all six tuning ROMs and both sealed held-out ROMs go from `init` through `./setup.sh` and `make` to their SHA-1,
 and the five ROMs of the proof of concept reproduce its function boundaries exactly. Nine minor findings stay open
-(among them: the "Try it before it is published" commands need bash, not zsh), with the owner questions O1 to O5. After
-the review the owner cut the CLI to the five commands a project's user runs, `init`, `generate`, `update`,
-`rename` and `explain`, and CI to Linux (D108); then let a module start between hand-written functions and an `asm`
-module build from a hand-written source, `[[modules]] source` (D109); and sized an unsized RAM symbol by what its
-accesses prove, so the words inside it print `name + offset` (D110); gave every RAM address the code loads a default name, made
-function labels global unless their name repeats, and warned of a hand-restored stub (D111); made INCLUDE_ASM select `.text`, so a stub after a `const` stays code,
-and explained the data range's failures (D112); and left the BIOS's top of IWRAM without default names, as C spells it
-with constants (D113); and made every reading the one the final function set gives, in both modes, so confirm equals
-discover on every tuning ROM with no recorded exception (D114); made Node 24.7 the engines floor (D115); gave the entries inside a function's code their own table, `[entry_points]` (D116); made the architecture rules ESLint rules (D117); and made the tests faster by faster code, not caches: a linear `holesOf` and `joinAtOffsets`, and the gates' fixtures at once (D118); formatted the code with Prettier and gba-kit's settings (D119); made agbcc a submodule, `tools/agbcc`, from macabeus/agbcc, with which every benchmark decomp builds to its SHA-1 (D120); and moved the instruction set into the package `@match-kit/isa`, which gba-kit shares (D121). The history of each phase follows.
+(among them: the "Try it before it is published" commands need bash, not zsh), with the owner questions O1 to O5. What
+changed after the review is in [decisions.md](decisions.md), from D108 on. The history of each phase follows.
 
 Phase 1 of 6 (Decoder) has landed ([docs/phase-1.md](phase-1.md)): the Thumb and ARM instruction
 table with its decoder, encoder, formatter and parser round-trips 100% of printed mnemonics through GNU
