@@ -17,7 +17,7 @@ SDK. It:
 - checks its own output before writing it: a project is written only when the generated files, read back, lay out
   to the ROM's bytes;
 - keeps the project in step as you work: `generate` after an edit of `romlift.toml`, `update` for what the
-  analysis finds that the file lacks, `rename` for a function or symbol in the configuration and the C together.
+  analysis finds that the file lacks, `rename` for a function, entry point or symbol in the configuration and the C together.
 
 It is not a decompiler: it writes no C beyond the stubs, and turning a function into matching C is your work, or that
 of tools such as [asmlift](https://github.com/macabeus/asmlift), which the project is configured for. It does not
@@ -74,7 +74,7 @@ line with C, checking it with `make`, comparing a function in objdiff, naming fu
 | `romlift init <rom> [dir]` | anywhere | creates a project from a ROM: `romlift.toml`, `decomp.yaml`, the build files, `src/*.c` and the generated tree |
 | `romlift generate` | in a project | regenerates `asm/`, `data/`, `expected/`, the linker script, `objdiff.json` and `modules.mk` from `romlift.toml` and the ROM, and keeps the `INCLUDE_ASM` lines of `src/*.c` in step; never writes `romlift.toml` |
 | `romlift update [--write]` | in a project | shows what the analysis finds that `romlift.toml` lacks, as a patch that keeps your comments; `--write` saves it |
-| `romlift rename <old> <new>` | in a project | renames a function or symbol in `romlift.toml`, in the C of `src/` and `include/` and in hand-written assembly together; run `generate` after it |
+| `romlift rename <old> <new>` | in a project | renames a function, entry point or symbol in `romlift.toml`, in the C of `src/` and `include/` and in hand-written assembly together; run `generate` after it |
 | `romlift explain <addr>` | in a project, or anywhere with `--rom <rom>` | says what romlift decided about one address and which rules decided it; in a project, `<addr>` may be a function or symbol name |
 
 In a project:

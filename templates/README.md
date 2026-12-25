@@ -65,7 +65,7 @@ public link. Without the secret its `build` job is skipped and the run's summary
 
 Never edit the generated files: change `romlift.toml` and run `npx romlift generate`. Decompiled C goes in
 `src/<module>.c` (or a `src/*.c` file it `#include`s); a `const` array in C needs its module's data range (`data_start`
-in `romlift.toml`). `npx romlift rename <old> <new>` renames a function or symbol in `romlift.toml`, in the C and in
+in `romlift.toml`). `npx romlift rename <old> <new>` renames a function, entry point or symbol in `romlift.toml`, in the C and in
 hand-written assembly together; entries with `from = "sig:…"` were named by library signatures; code that runs from RAM
 is declared by hand as an `[[overrides]]` entry with `runs_at`. To compare a function with the original in objdiff
 (3.7.2 or later), run `make expected` and open the project: `objdiff.json` lists the C modules. `AGENTS.md` has the

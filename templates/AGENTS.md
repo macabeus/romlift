@@ -22,8 +22,8 @@ was created by [romlift](https://github.com/macabeus/romlift) @@romliftVersion@@
 `@@romFile@@` is the original ROM. It is never committed (`.gitignore`); bring your own copy.
 
 `npx romlift` runs the romlift version `package.json` pins, which `./setup.sh` installs (romlift is an npm package;
-`package-lock.json` records the exact install, and `./setup.sh` writes it when it is missing). It needs Node.js 24.7 or
-later, and the project builds on macOS and Linux (on Windows, inside WSL 2). When a romlift command aborts with Node's
+`package-lock.json` records the exact install, and `./setup.sh` writes it when it is missing). It needs
+Node.js 24.7 or later, and the project builds on macOS and Linux (on Windows, inside WSL 2). When a romlift command aborts with Node's
 "heap out of memory", raise its heap limit with `ROMLIFT_MAX_OLD_SPACE_MIB` (in MiB).
 
 **`ROMLIFT_CLI`** runs another romlift instead, such as a source checkout you built: with

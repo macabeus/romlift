@@ -12,7 +12,7 @@ function bySeed(a: Seed, b: Seed): number {
 export default defineRule({
   meta: {
     id: 'seed.listed',
-    summary: 'the project TOML lists it in [functions]',
+    summary: 'the project TOML lists it in [functions] or [entry_points]',
     restsOn: 'confirm mode: the function set is exactly what the TOML lists',
     recovers: 'a function the project already names, whatever discovery would decide',
     reads: ['candidates'],

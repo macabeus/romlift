@@ -76,7 +76,7 @@ library modules, a module's compiler and flags), and the module borders a `runs_
 romlift rename <old> <new> [--json]
 ```
 
-Renames a function or symbol: its `romlift.toml` entry (its `from` key is dropped, since the name is now yours) and
+Renames a function, entry point or symbol: its `romlift.toml` entry (its `from` key is dropped, since the name is now yours) and
 the identifier in `src/`, `include/` and the hand-written sources of modules, never inside comments or strings. A
 default data name `gUnk_<ADDR>` gets a `[symbols]` entry; other default names (`unk_…`, a chunk's) need an entry
 first. `<old>` may be an alias. Nothing is changed when `<new>` is taken or is not a C identifier. Run `generate`
@@ -91,7 +91,7 @@ romlift explain <addr> [--rom <rom>] [--signatures <dir>] [--json]
 Says what romlift decided about one address: whether it is code, which function owns it, which rules proposed,
 accepted or rejected a function there (each with what it rests on), and the file chunk and item that hold it.
 
-`<addr>` is `0x` and hex digits, eight hex digits, a decimal number or, inside a project, a function or symbol name
+`<addr>` is `0x` and hex digits, eight hex digits, a decimal number or, inside a project, a function, entry point or symbol name
 (or alias) of `romlift.toml`.
 
 | Option | Meaning |

@@ -270,7 +270,7 @@ async function explainAt(
 export const explainCommand: CommandSpec = {
   name: 'explain',
   summary:
-    'Explains what romlift decided about one address: claim, owner, provenance, chunk, item, rejections, verdicts, rules; <addr> is 0x and hex digits, eight hex digits, a decimal number or, inside a project, a function or symbol name of romlift.toml',
+    'Explains what romlift decided about one address: claim, owner, provenance, chunk, item, rejections, verdicts, rules; <addr> is 0x and hex digits, eight hex digits, a decimal number or, inside a project, a function, entry point or symbol name of romlift.toml',
   usage: 'explain <addr> [--rom <rom>] [--signatures <dir>] [--json]',
   positionals: [{ name: '<addr>' }],
   options: [

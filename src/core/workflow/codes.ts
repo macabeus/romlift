@@ -32,7 +32,7 @@ export const WorkflowCodes = defineCodes({
   E_RENAME_UNKNOWN: {
     severity: 'error',
     meaning:
-      'rename was given an old name that is no [functions] or [symbols] entry of romlift.toml nor an alias of one; nothing is changed (rename.ts)',
+      'rename was given an old name that is no [functions], [entry_points] or [symbols] entry of romlift.toml nor an alias of one; nothing is changed (rename.ts)',
   },
   E_RENAME_EXISTS: {
     severity: 'error',

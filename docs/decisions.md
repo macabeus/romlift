@@ -6456,7 +6456,7 @@ conclusion is drawn here. An item the owner has since decided says so.
    writes the package's version as an exact pin into each project's `package.json`, so the first released version
    is what every new project installs, and the projects made so far pin `0.0.0`.
    *Decided by the owner, 25 December 2026:* the first version is 0.1.0. The version and the removal of `private` are
-   applied in a separate pull request.
+   applied in the pull request that also brings the source comments and the templates up to date.
 2. **The npm name.** `npm view romlift` returned E404 at the audit: the name is not registered. The public README
    and every generated project install `romlift` by that name.
 3. **Whether library signatures ship** (D40). The tarball holds no signature file and no spec, so an installed

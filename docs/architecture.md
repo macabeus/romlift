@@ -1765,7 +1765,7 @@ number and names its decision, since the code and the decision log cite the numb
    belongs in release 1. Built default: the agbcc profile only (a dummy second profile keeps the seam, §4.3).
 10. **Settled** (D68, D69, D72, D73): the phase-3 questions, from the objdiff gate's phase to the heap cap.
 11. The decisions before the first npm release are the list "Open owner decisions before the release" of D128, which
-    says which are answered. Until they are applied nothing is published: `package.json` stays `private` at `0.0.0`.
+    says which are answered. `package.json` is at 0.1.0 and no longer `private`; nothing is published yet.
 
 ## 13. Gate index
 
