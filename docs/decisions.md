@@ -6524,3 +6524,26 @@ platform statement with `os: ["darwin", "linux"]` (b, h, j), and the generated w
 - **Rewriting the phase records** beyond the path text: they are history.
 - **Announcing a decision on signatures, the version or the API in the README.** It states what the package does
   today.
+
+## D129. A low optimisation level comes with a word on the data range it needs; 26 December 2026
+
+**Context.** D126 lets `init` write, and `update` propose, `-O0` or `-O1` for a C module. Below -O2, both compilers
+also write each address a function loads into `.rodata`, and the linker script places a C object's read-only data only in
+a data range (`data_start`, D92). In a trial on kl2dct, `update --write` gave its `eeprom` module `cflags = ["-O1"]`, and
+the next build failed with "src/eeprom.c defines data": two of its functions load an address. Their C had been matched
+at -O2. D126 knew this and `AGENTS.md` said it, but no command did.
+
+**Decision.**
+
+- **a.** `I_BUILD_FLAGS_DATA_RANGE`, one info for all the modules `init` or `update` gives -O0 or -O1 that have no
+  `data_start`. FE7J's init gives flags to 11 modules, so a line for each would bury the rest.
+- **b.** `W_BUILD_FLAGS_DECOMPILED` in its place, one for each such module whose own C file defines functions. Only
+  `update` can meet one. It names up to five of them, and says that the C may stop matching and what to do.
+- **c.** The proposal stays, and `--write` still applies it: the level is what the ROM's code shows, and the C matched
+  without it by chance.
+
+**Consequences.** `update` now reads `src/*.c`, for this warning alone; when it cannot, it gives the note of (a). A
+function in a file the module's source includes is not counted.
+
+**Rejected.** Proposing `data_start` too: the range must hold exactly what the module's C defines, which depends on
+which functions are C. Refusing `--write`: the user may want the level first and the C after.

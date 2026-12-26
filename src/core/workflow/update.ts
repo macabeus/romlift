@@ -54,6 +54,7 @@ import { checkRom } from '../../foundation/rom/rom.ts';
 import type { Rom } from '../../foundation/rom/rom.ts';
 import type { Addr } from '../../foundation/rom/span.ts';
 import { hexAddr } from '../../foundation/util/hex.ts';
+import { cSourceOf } from '../../foundation/util/project-files.ts';
 import { sortedEntries } from '../../foundation/util/sorted.ts';
 import type { AnalysisCode } from '../analysis/codes.ts';
 import { analyze } from '../analysis/driver/run.ts';
@@ -70,8 +71,9 @@ import { planModules, runsAtOverrides } from '../model/modules.ts';
 import type { CompilerProfile } from '../profile/types.ts';
 import type { Proposal } from '../proposals/types.ts';
 import type { ModuleProposal } from '../proposals/types.ts';
+import { compiledDefinitions, scanC } from '../reconcile/c-scan.ts';
 import type { SignatureFile } from '../signatures/schema.ts';
-import { buildProposals, inferBuildFlags } from './build-flags.ts';
+import { buildProposals, dataRangeNotes, inferBuildFlags } from './build-flags.ts';
 import { WorkflowCodes } from './codes.ts';
 import { discoverOptions, profileOrDefault } from './discover.ts';
 import { confirmOptions, overrideFactsOf } from './generate.ts';
@@ -124,6 +126,21 @@ export function unlistedProposals(
     );
 }
 
+/** The functions each `c` module's own C file defines, by module name (not those of a file it includes). */
+function decompiledNames(
+  config: Pick<RomliftConfig, 'modules'>,
+  cTexts: ReadonlyMap<string, string>,
+): ReadonlyMap<string, readonly string[]> {
+  const out = new Map<string, readonly string[]>();
+  for (const m of config.modules) {
+    const text = m.kind === 'c' ? cTexts.get(cSourceOf(`${m.name}.c`)) : undefined;
+    if (text === undefined) continue;
+    const names = compiledDefinitions(scanC(text)).definitions.flatMap((d) => (d.name === '' ? [] : [d.name]));
+    out.set(m.name, [...new Set(names)]);
+  }
+  return out;
+}
+
 /**
  * Step 1 of the header, with the signature layer over its result and the build flags of the config's `c` modules
  * (build-flags.ts, D126); the discover result does not outlive this call.
@@ -135,6 +152,7 @@ function discovered(
   files: readonly SignatureFile[],
   otherFiles: readonly SignatureFile[],
   ram: readonly ModuleProposal[],
+  cTexts: ReadonlyMap<string, string>,
 ): Discovered {
   const result = analyze(rom, profile, { ...discoverOptions(), overrides: overrideFactsOf(config) });
   const unlisted = unlistedProposals(result, config);
@@ -151,13 +169,17 @@ function discovered(
     files: [...files, ...otherFiles],
   });
   const flags = buildProposals(builds.inferred);
+  const flagNotes = [
+    ...builds.diagnostics,
+    ...dataRangeNotes(builds.inferred, config, decompiledNames(config, cTexts)),
+  ];
   if (layer.placements.length === 0)
     return {
       proposals: [...unlisted, ...flags],
       modules: [],
       replaces: [],
       diagnostics: result.diagnostics,
-      notes: [...layer.diagnostics, ...others, ...builds.diagnostics],
+      notes: [...layer.diagnostics, ...others, ...flagNotes],
     };
   const libraries = libraryModuleProposals(rom, result, config, layer.regions, ram);
   return {
@@ -165,7 +187,7 @@ function discovered(
     modules: libraries.proposals,
     replaces: libraries.replaces,
     diagnostics: result.diagnostics,
-    notes: [...layer.diagnostics, ...libraries.notes, ...others, ...builds.diagnostics],
+    notes: [...layer.diagnostics, ...libraries.notes, ...others, ...flagNotes],
   };
 }
 
@@ -345,7 +367,7 @@ export function updateProject(inputs: UpdateInputs): UpdatePlan {
   const files = filesFor(config.signatures, inputs.signatureFiles ?? []);
   const otherFiles = config.signatures.enabled ? (inputs.signatureFiles ?? []).filter((f) => !files.includes(f)) : [];
   const notes = signatureNotes(config.signatures.enabled, inputs.signatureNotes);
-  const found = discovered(rom, config, profile, files, otherFiles, ram.proposals);
+  const found = discovered(rom, config, profile, files, otherFiles, ram.proposals, inputs.cTexts ?? new Map());
   if (found.diagnostics.some((d) => d.severity === 'error')) return { ok: false, diagnostics: found.diagnostics };
   // A runs_at range that cannot be its own module refuses the plan, as before the signatures existed.
   if (ram.refusals.length > 0) return { ok: false, diagnostics: ram.refusals };

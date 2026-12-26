@@ -30,7 +30,7 @@ import { serializeConfig } from '../config/serialize.ts';
 import { ModelCodes } from '../model/codes.ts';
 import type { CompilerProfile } from '../profile/types.ts';
 import type { SignatureFile } from '../signatures/schema.ts';
-import { inferBuildFlags, inferredNotes, withBuildFlags } from './build-flags.ts';
+import { dataRangeNotes, inferBuildFlags, inferredNotes, withBuildFlags } from './build-flags.ts';
 import { buildNameOf, configFromDiscover } from './config-from-discover.ts';
 import { discover, profileOrDefault } from './discover.ts';
 import { confirmModel, generate } from './generate.ts';
@@ -165,6 +165,7 @@ function configBeforeSerialising(
       ...layer.diagnostics,
       ...droppedRegionNotes(config, layer.regions),
       ...inferredNotes(builds.inferred),
+      ...dataRangeNotes(builds.inferred, config),
       ...builds.diagnostics,
     ],
   };

@@ -1107,7 +1107,9 @@ What each key means, with an example, is in [romlift-toml.md](romlift-toml.md). 
   library's code beside other code, are reported (`I_BUILD_FLAGS_MIXED`), never proposed. `init` writes the keys that
   differ from the module's default build and says why (`I_BUILD_FLAGS_INFERRED`); `update` proposes them. A module whose
   config sets `compiler` or `cflags` is never changed, and evidence that disagrees is `W_BUILD_FLAGS_DISAGREE`. `init`
-  makes a placed library an `asm` module (§7.3), so the library rule reaches a module that is C.
+  makes a placed library an `asm` module (§7.3), so the library rule reaches a module that is C. Both commands note that
+  a module given `-O0` or `-O1` needs `data_start` once its C loads an address (`I_BUILD_FLAGS_DATA_RANGE`), and `update`
+  warns of one whose C file already defines functions (`W_BUILD_FLAGS_DECOMPILED`; D129).
 - There is no `[analysis]` table: rules cannot be disabled per project (D22).
 - `decomp.yaml` carries `tools.romlift: { config: romlift.toml }` (a strict object) and `tools.asmlift`,
   rendered by `core/config/decomp-yaml.ts` and validated through `@match-kit/decomp-yaml` before `init`
@@ -1608,7 +1610,7 @@ is in [diagnostics.md](diagnostics.md). The codes:
 | `E_DIR_NOT_EMPTY`, `E_STALE_CONFIG`, `E_C_DEFINITION_MOVED`, `W_C_FILE_UNUSED` | `core/workflow` (`init`'s verdict on its directory, D75 j, checked under the project lock, D77 j; `update --write` over a changed config, D75 m; the reconciliation of a project's C files, D77 a) |
 | `E_RENAME_UNKNOWN`, `E_RENAME_EXISTS`, `E_RENAME_INVALID`, `E_RENAME_SKIPPED_FILE`, `W_RENAME_SKIPPED`, `E_RENAME_INTERRUPTED` | `core/workflow` (`rename`, D92, D95 c, D96 c) |
 | `W_EVIDENCE_CONFLICT`, `W_LIBRARY_MODULE_DROPPED`, `W_SIGNATURE_LIBRARY_UNLISTED` | `core/workflow` (the proposal screen, `checkProposals`, §7.4, a library region `update` gives no module, and a library the ROM holds that `[signatures] libraries` leaves out, D123) |
-| `I_BUILD_FLAGS_INFERRED`, `I_BUILD_FLAGS_MIXED`, `W_BUILD_FLAGS_DISAGREE`, `I_LIBRARY_BUILD_UNLOCATED` | `core/workflow` (build-flag inference, `build-flags.ts`, D126: the flags `init` wrote, a module whose code shows two levels, evidence that disagrees with a module's configured build, a save library's ID string no module can be tied to) |
+| `I_BUILD_FLAGS_INFERRED`, `I_BUILD_FLAGS_MIXED`, `W_BUILD_FLAGS_DISAGREE`, `I_LIBRARY_BUILD_UNLOCATED`, `I_BUILD_FLAGS_DATA_RANGE`, `W_BUILD_FLAGS_DECOMPILED` | `core/workflow` (build-flag inference, `build-flags.ts`, D126, D129: the flags `init` wrote, a module whose code shows two levels, evidence that disagrees with a module's configured build, a save library's ID string no module can be tied to, and what -O0 or -O1 asks of a module without a data range) |
 | `E_SIGNATURE_REFERENCES_MISMATCH`, `E_SIGNATURE_OBJECTS_UNMATCHED`, `E_SIGNATURE_MEMBER_ID_INVALID`, `E_SIGNATURE_MEMBER_DUPLICATE`, `E_SIGNATURE_MEMBER_OUTSIDE_ROM`, `E_SIGNATURE_TABLE_UNPLACED`, `E_SIGNATURE_NAME_DUPLICATE`, `W_SIGNATURE_TABLE_MISSING`, `W_SIGNATURE_TABLE_UNSIZED`, `W_SIGNATURE_MEMBER_DIFFERS`, `W_SIGNATURE_REVIEWED_UNUSED`, `E_SIGNATURE_ID_STRING_ABSENT` | `core/signatures` (the builder, `extract.ts`, §7.2; a version's ID string its reference ROM does not hold, D126) |
 | `W_SIGNATURE_CONSTANT`, `W_SIGNATURE_POINTERS`, `W_SIGNATURE_AMBIGUOUS`, `W_SIGNATURE_DROPPED` | `core/signatures` (the matcher and its resolver, §7.2; `W_SIGNATURE_AMBIGUOUS` is one line per version, and a version wholly superseded by another version of its library is not reported) |
 | `E_IO_READ`, `E_IO_WRITE`, `E_TOOLCHAIN_MISSING`, `E_TOOLCHAIN_FAILED`, `E_PROJECT_NOT_FOUND`, `E_PROJECT_LOCKED`, `W_STALE_LOCK`, `W_LOCKFILE_DEFERRED`, `I_GITIGNORE_EXTENDED`, `W_PROJECT_CONFIG_IGNORED`, `W_PROJECT_ROM_ABSENT` | `shell` (its own `codes.ts`, outside the core union) |

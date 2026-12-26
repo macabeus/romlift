@@ -138,6 +138,8 @@ export interface UpdateInputs {
   readonly signatureFiles?: readonly SignatureFile[];
   /** The shell's notes on them, which the plan reports only while `[signatures] enabled` (D95 b). */
   readonly signatureNotes?: readonly Diagnostic[];
+  /** The src/*.c texts by project path, for the warning on a module whose C new build flags change (D129). */
+  readonly cTexts?: ReadonlyMap<string, string>;
 }
 
 /**

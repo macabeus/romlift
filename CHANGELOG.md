@@ -28,7 +28,8 @@ The first release.
   (`init --module-size`), hand-written assembly and data.
 - Each C module's flags are set where the code shows them (the frame pointer of `-O0`, the idioms of `-O1` and `-O2`),
   with the evidence printed. When the ROM holds the ID string of a save library whose build is known but no module can
-  be tied to it, `init` prints the keys to set (`I_LIBRARY_BUILD_UNLOCATED`).
+  be tied to it, `init` prints the keys to set (`I_LIBRARY_BUILD_UNLOCATED`). A module given `-O0` or `-O1` comes with a
+  note on the data range its C will need, or a warning when it already holds C.
 
 ### The project
 

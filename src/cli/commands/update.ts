@@ -17,7 +17,7 @@ import { unifiedDiff } from '../../api/workflow-one-shot.ts';
 import { staleConfigProblems, updateProject } from '../../core/workflow/update.ts';
 import { saveConfig } from '../../shell/config/save.ts';
 import { withProjectLock } from '../../shell/project/lock.ts';
-import { readProject, readProjectTexts } from '../../shell/project/read-inputs.ts';
+import { readCTexts, readProject, readProjectTexts } from '../../shell/project/read-inputs.ts';
 import { loadSignatureFiles } from '../../shell/signatures/locate.ts';
 import { ExitCode } from '../exit-codes.ts';
 import type { RunSummary } from '../exit-codes.ts';
@@ -109,7 +109,14 @@ async function runUpdate(io: CliIo, json: boolean, write: boolean): Promise<Exit
   }
   const project = read.value;
   const located = await loadSignatureFiles(io);
-  const plan = updateProject({ ...project.inputs, signatureFiles: located.files, signatureNotes: located.diagnostics });
+  // The C only words a warning (D129): a src/ that cannot be read does not stop the update.
+  const c = await readCTexts(project.dir);
+  const plan = updateProject({
+    ...project.inputs,
+    signatureFiles: located.files,
+    signatureNotes: located.diagnostics,
+    ...(c.ok ? { cTexts: c.value } : {}),
+  });
   if (!plan.ok) {
     printDiagnosticsOnly(io, json, 'update', plan.diagnostics, { ok: false, exitCode: ExitCode.errors });
     return ExitCode.errors;

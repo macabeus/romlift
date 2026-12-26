@@ -180,6 +180,11 @@ note (`I_BUILD_FLAGS_MIXED`): it may hold objects built at two levels, to be spl
 which you set `compiler` or `cflags` is never changed**; when its code shows another build, romlift warns
 (`W_BUILD_FLAGS_DISAGREE`) and keeps yours. `-O2` with `agbcc` is the default, so it is written as no key at all.
 
+At `-O0` and `-O1` the compiler also writes each address a function loads into read-only data. A module with one of
+these levels therefore needs `data_start` once such a function is C, and the link fails until it has one. `init` and
+`update` print a note when they give a module such a level (`I_BUILD_FLAGS_DATA_RANGE`). `update` warns instead when the
+module already holds C, which was matched with other flags and may stop matching (`W_BUILD_FLAGS_DECOMPILED`).
+
 ## `[functions]`, `[entry_points]`, `[symbols]`
 
 Each maps an address to a name, as a string or as an inline table with more keys:

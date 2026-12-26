@@ -606,7 +606,7 @@ test("build flags (D126): a c module holding a library version whose build is kn
       build: { compiler: 'old_agbcc', cflags: ['-O1'], note: 'the test build' },
     })),
   };
-  const run = (text: string): ReturnType<typeof updateProject> => {
+  const run = (text: string, cTexts?: ReadonlyMap<string, string>): ReturnType<typeof updateProject> => {
     const parsed = parseConfig(text);
     assert.ok(parsed.ok, parsed.ok ? '' : parsed.diagnostics.map((d) => d.message).join('; '));
     return updateProject({
@@ -614,6 +614,7 @@ test("build flags (D126): a c module holding a library version whose build is kn
       configText: text,
       config: parsed.value,
       signatureFiles: [LIBFIX_BUILT],
+      ...(cTexts === undefined ? {} : { cTexts }),
     });
   };
   const { text } = gameProject();
@@ -641,9 +642,19 @@ test("build flags (D126): a c module holding a library version whose build is kn
     second.text,
     /name = "libfix"\nstart = 0x080001B4\nkind = "c"\nlibrary = "libfix"\nversion = "1\.0"\ncompiler = "old_agbcc"\ncflags = \["-O1"\]\n/,
   );
+  // What -O1 asks of the module's C (D129): a note while it is all INCLUDE_ASM, a warning once it defines a function.
+  const levelNotes = (plan: ReturnType<typeof run>): readonly string[] =>
+    plan.diagnostics.flatMap((d) => (/DATA_RANGE|DECOMPILED/.test(d.code) ? [d.code] : []));
+  const stub = 'INCLUDE_ASM("asm/nonmatchings/libfix", FixMul);\n';
+  assert.deepEqual(levelNotes(second), ['I_BUILD_FLAGS_DATA_RANGE']);
+  assert.deepEqual(levelNotes(run(asC, new Map([['src/libfix.c', stub]]))), ['I_BUILD_FLAGS_DATA_RANGE']);
+  const withC = run(asC, new Map([['src/libfix.c', `${stub}int FixDiv(int a)\n{\n    return a;\n}\n`]]));
+  assert.deepEqual(levelNotes(withC), ['W_BUILD_FLAGS_DECOMPILED']);
+  assert.ok(withC.ok && withC.changed, 'the proposal stays');
   const third = run(second.text);
   assert.ok(third.ok);
   assert.equal(third.changed, false);
+  assert.deepEqual(levelNotes(third), []);
   // A module the user configured is kept; its disagreement is reported.
   const mine = asC.replace(/(name = "libfix"\nstart = 0x080001B4\nkind = "c"\n)/, '$1cflags = ["-O2"]\n');
   const fourth = run(mine);
