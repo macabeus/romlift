@@ -14,12 +14,13 @@ import type { LibraryBuild, SignatureFile } from '../../../src/core/signatures/s
 import {
   buildFlagsText,
   buildProposals,
+  dataRangeNotes,
   inferBuildFlags,
   inferredNotes,
   optimisationLevel,
   withBuildFlags,
 } from '../../../src/core/workflow/build-flags.ts';
-import type { BuildFlagsInputs } from '../../../src/core/workflow/build-flags.ts';
+import type { BuildFlagsInputs, ModuleBuildFlags } from '../../../src/core/workflow/build-flags.ts';
 import type { Rom } from '../../../src/foundation/rom/rom.ts';
 import { romWith } from '../../helpers/analysis.ts';
 
@@ -294,4 +295,59 @@ test('init writes the inferred keys; update proposes them', () => {
       source: { kind: 'build', rule: 'library' },
     },
   ]);
+});
+
+test('data-range notes (D129): one info for the low levels, a warning per module whose C defines functions, nothing with data_start or without a level', () => {
+  const flags = (module: string, start: number, cflags?: readonly string[]): ModuleBuildFlags => ({
+    module,
+    start,
+    ...(cflags === undefined ? { compiler: 'old_agbcc' as const } : { cflags }),
+    rule: 'library',
+    evidence: 'e',
+  });
+  const config = {
+    modules: [
+      c('a', 0x08000100),
+      c('b', 0x08000200),
+      c('d', 0x08000300, { dataStart: 0x08001000 }),
+      c('e', 0x08000400),
+      c('f', 0x08000500),
+    ],
+  };
+  const inferred = [
+    flags('a', 0x08000100, ['-O1']),
+    flags('b', 0x08000200, ['-O0']),
+    flags('d', 0x08000300, ['-O1']),
+    flags('e', 0x08000400),
+    flags('f', 0x08000500, ['-O2', '-fprologue-bugfix']),
+  ];
+  const quiet = dataRangeNotes(inferred, config);
+  assert.deepEqual(
+    quiet.map((d) => [d.code, d.severity, d.addr]),
+    [['I_BUILD_FLAGS_DATA_RANGE', 'info', 0x08000100]],
+  );
+  assert.match(quiet[0]?.message ?? '', /^a, b: at -O0 and -O1 .*data_start/);
+  const names = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7'];
+  const loud = dataRangeNotes(
+    inferred,
+    config,
+    new Map([
+      ['a', names],
+      ['b', []],
+      ['d', ['g']],
+      ['e', ['h']],
+    ]),
+  );
+  assert.deepEqual(
+    loud.map((d) => [d.code, d.severity, d.addr]),
+    [
+      ['W_BUILD_FLAGS_DECOMPILED', 'warning', 0x08000100],
+      ['I_BUILD_FLAGS_DATA_RANGE', 'info', 0x08000200],
+    ],
+  );
+  assert.match(
+    loud[0]?.message ?? '',
+    /^src\/a\.c already defines f1, f2, f3, f4, f5 and 2 more in C, matched with other flags than -O1: .*data_start/,
+  );
+  assert.deepEqual(dataRangeNotes([], config), []);
 });

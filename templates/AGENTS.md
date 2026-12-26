@@ -222,9 +222,12 @@ first of these to find some decides:
 - the spelling -O1 gives `x & ~k` and `x == -k`.
 
 Neither ever changes a module whose `compiler` or `cflags` you set: when the code of such a module shows another build
-than the one you gave it, they warn (`W_BUILD_FLAGS_DISAGREE`, with the evidence) and keep yours. At -O1, agbcc also
-writes each address a function loads into `.rodata`, as a word nothing reads: the original build did too, so once such a
-function is C, its module needs a data range (`data_start`, "Data defined in C").
+than the one you gave it, they warn (`W_BUILD_FLAGS_DISAGREE`, with the evidence) and keep yours.
+
+At -O0 and -O1 the compiler also writes each address a function loads into `.rodata`, as a word nothing reads: the
+original build did too, so once such a function is C, its module needs a data range (`data_start`, "Data defined in C").
+`init` and `update` say so when they give a module one of these levels (`I_BUILD_FLAGS_DATA_RANGE`), and `update` warns
+when the module already holds C, which was matched with other flags (`W_BUILD_FLAGS_DECOMPILED`).
 
 ## romlift.toml reference
 

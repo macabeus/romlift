@@ -64,6 +64,16 @@ export const WorkflowCodes = defineCodes({
     meaning:
       "init gave a C module the build compiler or flags the ROM's code shows (a library's own build, -O0's frame pointer, or the idioms of -O1), with the evidence (build-flags.ts, D126)",
   },
+  I_BUILD_FLAGS_DATA_RANGE: {
+    severity: 'info',
+    meaning:
+      'init wrote or update proposes -O0 or -O1 for C modules without a data range: at those levels the compiler also writes each address a function loads into read-only data, so once such a function is C its module needs data_start; nothing to do while its functions are INCLUDE_ASM (build-flags.ts, D129)',
+  },
+  W_BUILD_FLAGS_DECOMPILED: {
+    severity: 'warning',
+    meaning:
+      "update proposes -O0 or -O1 for a C module without a data range whose C file already defines functions: that C was matched with the module's present flags, so it may stop matching, and a function in it that loads an address makes the link fail until the module has data_start (build-flags.ts, D129)",
+  },
   I_BUILD_FLAGS_MIXED: {
     severity: 'info',
     meaning:

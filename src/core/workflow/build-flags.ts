@@ -20,13 +20,14 @@
 // compiler's default flags followed by its `cflags`; the last `-O` wins, as cc1 reads them). A module whose config
 // sets `compiler` or `cflags` is the user's: nothing is inferred for it, and evidence that disagrees is reported
 // (W_BUILD_FLAGS_DISAGREE). Any other module whose evidence differs gets a ModuleBuildFlags with only the keys that
-// differ. A save-memory ID string that no module can be tied to is reported (I_LIBRARY_BUILD_UNLOCATED). Pure.
+// differ. A save-memory ID string that no module can be tied to is reported (I_LIBRARY_BUILD_UNLOCATED). What the new flags ask of a module's C is dataRangeNotes' (D129). Pure.
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Rom } from '../../foundation/rom/rom.ts';
 import type { Addr, Span } from '../../foundation/rom/span.ts';
 import { lowerBound } from '../../foundation/util/arrays.ts';
 import { hexAddr } from '../../foundation/util/hex.ts';
+import { cSourceOf } from '../../foundation/util/project-files.ts';
 import { compareCodeUnits } from '../../foundation/util/sorted.ts';
 import type { FunctionFact } from '../analysis/types.ts';
 import { buildCompilerOf, isBuildCompilerId } from '../config/compilers.ts';
@@ -441,6 +442,51 @@ export function buildFlagsText(b: ModuleBuildFlags): string {
 /** I_BUILD_FLAGS_INFERRED for each module init gave flags (D126). */
 export function inferredNotes(inferred: readonly ModuleBuildFlags[]): readonly Diagnostic[] {
   return inferred.map((b) => diagnostic(WorkflowCodes, 'I_BUILD_FLAGS_INFERRED', buildFlagsText(b), { addr: b.start }));
+}
+
+/** The most function names a W_BUILD_FLAGS_DECOMPILED message lists. */
+const NAMED_FUNCTIONS = 5;
+
+/**
+ * What to know before building the `inferred` modules with their new flags (D129). Below -O2, agbcc and old_agbcc also
+ * write each address a function loads into .rodata, which the linker script places only in a data range. So for the
+ * modules given -O0 or -O1 that have no `data_start`: W_BUILD_FLAGS_DECOMPILED for each whose C file defines functions
+ * (`decompiled`, by module name; the flags change what that C compiles to, too), and one I_BUILD_FLAGS_DATA_RANGE
+ * naming the others, whose functions are all INCLUDE_ASM.
+ */
+export function dataRangeNotes(
+  inferred: readonly ModuleBuildFlags[],
+  config: Pick<RomliftConfig, 'modules'>,
+  decompiled: ReadonlyMap<string, readonly string[]> = new Map(),
+): readonly Diagnostic[] {
+  const ranged = new Set(config.modules.filter((m) => m.dataStart !== undefined).map((m) => m.start));
+  const low = inferred.filter(
+    (b) => b.cflags !== undefined && ['-O0', '-O1'].includes(optimisationLevel(b.cflags)) && !ranged.has(b.start),
+  );
+  const holdsC = (b: ModuleBuildFlags): boolean => (decompiled.get(b.module) ?? []).length > 0;
+  const warnings = low.filter(holdsC).map((b) => {
+    const names = decompiled.get(b.module) ?? [];
+    const more = names.length > NAMED_FUNCTIONS ? ` and ${names.length - NAMED_FUNCTIONS} more` : '';
+    return diagnostic(
+      WorkflowCodes,
+      'W_BUILD_FLAGS_DECOMPILED',
+      `${cSourceOf(`${b.module}.c`)} already defines ${names.slice(0, NAMED_FUNCTIONS).join(', ')}${more} in C, matched with other flags than ${flagsText(b.compiler, b.cflags ?? [])}: with these it may stop matching, and a function that loads an address then also defines read-only data, which fails the link until the module has data_start. Put back the INCLUDE_ASM line of a function that no longer builds, or give the module a data range (AGENTS.md, "Data defined in C")`,
+      { addr: b.start },
+    );
+  });
+  const quiet = low.filter((b) => !holdsC(b));
+  const [first] = quiet;
+  if (first === undefined) return warnings;
+  const modules = quiet.map((b) => b.module).join(', ');
+  return [
+    ...warnings,
+    diagnostic(
+      WorkflowCodes,
+      'I_BUILD_FLAGS_DATA_RANGE',
+      `${modules}: at -O0 and -O1 the compiler also writes each address a function loads into read-only data, so once you decompile such a function its module needs data_start (AGENTS.md, "Data defined in C"); nothing to do while it is INCLUDE_ASM`,
+      { addr: first.start },
+    ),
+  ];
 }
 
 /** The build proposals of `update` (D126): one per inferred module. */

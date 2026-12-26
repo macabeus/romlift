@@ -155,6 +155,8 @@ a C file. These codes say where it could not.
 | Code | Severity | Meaning | What to do |
 | --- | --- | --- | --- |
 | `I_BUILD_FLAGS_INFERRED` | info | `init` gave a C module the compiler or flags its code shows, with the evidence | nothing; change the keys if you know better |
+| `I_BUILD_FLAGS_DATA_RANGE` | info | `init` or `update` gives C modules `-O0` or `-O1`, and they have no data range | nothing while their functions are assembly. Once you decompile one that loads an address, give its module `data_start` |
+| `W_BUILD_FLAGS_DECOMPILED` | warning | `update` proposes `-O0` or `-O1` for a module that already has functions in C and no data range | after applying it, run `generate` and `make`. Put back the `INCLUDE_ASM` line of a function that no longer builds, or give the module `data_start` |
 | `I_BUILD_FLAGS_MIXED` | info | a C module's code shows two optimisation levels, so none is proposed | the module may hold files built at two levels: split it where they change |
 | `W_BUILD_FLAGS_DISAGREE` | warning | the `compiler` or `cflags` you set on a C module disagree with what its code shows; yours are kept | check them: the message gives the evidence. Remove the keys to let `update` propose them |
 | `I_LIBRARY_BUILD_UNLOCATED` | info | the ROM holds the ID string of a library whose build is known, but no module could be tied to it | when you find the module that holds that library, set the keys the message gives |
