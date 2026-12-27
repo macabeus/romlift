@@ -117,7 +117,8 @@ What that gives you beyond a build that matches:
 - **A debug ELF.** `make debug` builds the ROM's ELF with DWARF for the C modules, for tools that read symbols,
   source lines and types beside a running game, such as [gba-kit](https://github.com/macabeus/gba-kit).
 - **asmlift configuration.** `decomp.yaml` and `objdiff.json` carry what
-  [asmlift](https://github.com/macabeus/asmlift) needs to draft a function and score it.
+  [asmlift](https://github.com/macabeus/asmlift) needs to draft a function and score it, with the names and types of
+  your C from the debug ELF.
 - **Hand-written code and RAM code.** A module can be built from an assembly file of your own
   (`[[modules]] source`), read-only data can be defined in C (`data_start`), and code the game copies to RAM is
   declared with an override (`runs_at`).

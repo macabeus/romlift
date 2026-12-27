@@ -8,7 +8,7 @@
 // that reader, with E_DECOMP_YAML_INVALID for a file that fails the spec or the block. Ported from the PoC's project.ts
 // (decompYamlText, romliftBlock, the region table); the asmlift compiler line follows the C build of D74 f (host
 // preprocessor, with the project's headers then agbcc's, D125; the compiler and flags of the function's objdiff.json
-// unit, arm-none-eabi-as; D122). Pure: the reader returns diagnostics, never throws; the renderer's output always
+// unit, arm-none-eabi-as; D122), and its ELF is the one `make debug` builds, which has the types (D130). Pure: the reader returns diagnostics, never throws; the renderer's output always
 // validates, and an output that did not would be a bug in romlift (RomliftInvariantError), since every value it writes
 // is quoted.
 import { DecompYamlError, parseDecompYaml, toolBlock } from '@match-kit/decomp-yaml';
@@ -18,7 +18,12 @@ import { z } from 'zod';
 import { RomliftInvariantError, diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { displayTitle } from '../../foundation/rom/header.ts';
-import { AGBCC_INCLUDE_DIR, INCLUDE_DIR, NONMATCHINGS_ROOT } from '../../foundation/util/project-files.ts';
+import {
+  AGBCC_INCLUDE_DIR,
+  DEBUG_BUILD_DIR,
+  INCLUDE_DIR,
+  NONMATCHINGS_ROOT,
+} from '../../foundation/util/project-files.ts';
 import { BASEROM_FILE, DECOMP_YAML_FILE, ROMLIFT_CONFIG_FILE } from '../../foundation/util/project-files.ts';
 import { ConfigCodes } from './codes.ts';
 import type { ConfigCode } from './codes.ts';
@@ -179,8 +184,9 @@ tools:
   # asmlift: one function's assembly in, C out, byte-verified with this project's compiler.
   asmlift:
     target: agbcc
-    # The built ELF, asmlift's symbol source (names from .symtab; add DWARF for types).
-    elf: ${q(`${vars.name}.elf`)}
+    # asmlift's source of names and types: the ELF \`make debug\` builds. Run it before asmlift, and again after
+    # changing the C or a header. The ELF \`make\` links (versions[].paths.elf) has the names and no types.
+    elf: ${q(`${DEBUG_BUILD_DIR}/${vars.name}.elf`)}
     # Compiles a candidate for \`--score-against\` the way the Makefile builds src/<module>.c: the host
     # preprocessor, then the module's compiler and flags, then as. {{cc}} and {{flags}} are those of the
     # function's unit in objdiff.json (\`make expected\` builds the objects asmlift finds the unit by).
