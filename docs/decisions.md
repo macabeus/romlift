@@ -6547,3 +6547,31 @@ function in a file the module's source includes is not counted.
 
 **Rejected.** Proposing `data_start` too: the range must hold exactly what the module's C defines, which depends on
 which functions are C. Refusing `--write`: the user may want the level first and the C after.
+
+## D130. asmlift reads the debug ELF; the owner's words of 27 December 2026
+
+**Context.** `init` gave asmlift the ELF `make` links, with the comment "add DWARF for types". That line is older than
+`make debug` (D124), which was added for gba-kit and never connected to it. So asmlift had a project's names and none
+of its types, and neither it nor romlift said so: two batches of kl2dct drafts were measured that way before it was
+noticed.
+
+**Measured before the decision.** kl2dct at `bb7cae3`, asmlift 0.13.0, 73 functions of at most 200 instructions, 30 s
+each, scored with each ELF. Of the 60 scored with both, 4 score better with the debug ELF, 56 the same and none worse.
+Drafts gain field names (`gUnk_03004CA0.globalFrameCounter` for a cast and an offset).
+
+**Decision.**
+
+- **a.** `tools.asmlift.elf` is `build/debug/<name>.elf`. `versions[].paths.elf` stays the ELF `make` links.
+- **b.** `AGENTS.md` runs `make debug` before asmlift, and says that asmlift stops while the file is missing and reads
+  old types when it is stale.
+- **c.** `g4.multi-compiler` requires that the ELF `decomp.yaml` gives asmlift is the one `make debug` wrote and that
+  it describes a struct of a project header, which the ELF `make` links does not. The gate reads the ELF and does not
+  run asmlift, which is no dependency of romlift.
+
+**Consequences.** asmlift needs one more command first, and exits with an unreadable-input error without it, where it
+used to run with names alone. A global's type is in the ELF once some C uses that global (seen on a fresh kl2dct
+project: declared alone it is not, used by one function it is), so a new project gains with its first functions.
+`init` writes `decomp.yaml` once, so a project made before this changes the line by hand.
+
+**Rejected.** Building the C with `-g` in `make`: the flags of the default build are the original's. Making `make
+expected` build the debug ELF: it needs a build of the C that compiles, and the targets do not.

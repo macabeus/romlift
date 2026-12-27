@@ -73,4 +73,5 @@ details.
 
 To see what code does when it runs (who calls a function, what writes a global), `make debug` builds
 `build/debug/@@name@@.elf`, the ROM's ELF with debug information for the C modules, which
-[gba-kit](https://github.com/macabeus/gba-kit) reads beside the ROM. `AGENTS.md` has a script to start from.
+[gba-kit](https://github.com/macabeus/gba-kit) reads beside the ROM. `AGENTS.md` has a script to start from. asmlift
+takes the names and types for its drafts from the same ELF.

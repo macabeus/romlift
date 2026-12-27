@@ -1111,7 +1111,8 @@ What each key means, with an example, is in [romlift-toml.md](romlift-toml.md). 
   a module given `-O0` or `-O1` needs `data_start` once its C loads an address (`I_BUILD_FLAGS_DATA_RANGE`), and `update`
   warns of one whose C file already defines functions (`W_BUILD_FLAGS_DECOMPILED`; D129).
 - There is no `[analysis]` table: rules cannot be disabled per project (D22).
-- `decomp.yaml` carries `tools.romlift: { config: romlift.toml }` (a strict object) and `tools.asmlift`,
+- `decomp.yaml` carries `tools.romlift: { config: romlift.toml }` (a strict object) and `tools.asmlift` (its `elf` is the
+  one `make debug` builds, which has the project's types; D130),
   rendered by `core/config/decomp-yaml.ts` and validated through `@match-kit/decomp-yaml` before `init`
   writes it; `shell/project/locate.ts` finds it from any directory of the project, a worktree included. `config` is always
   `romlift.toml` (`readDecompYaml` refuses any other value with `E_DECOMP_YAML_INVALID`, D83 b), as the ROM is always

@@ -12,6 +12,7 @@ import type { Span } from '../../foundation/rom/span.ts';
 import { foldPath } from '../../foundation/util/fold.ts';
 import { hex } from '../../foundation/util/hex.ts';
 import {
+  DEBUG_BUILD_DIR,
   NONMATCHINGS_ROOT,
   cSourceOf,
   chunkFileOf,
@@ -82,9 +83,6 @@ export function hasExpectedTarget(module: Module | undefined): module is Module 
 export function expectedObjectPath(module: string): string {
   return `build/expected/${module}.o`;
 }
-
-/** The directory `make debug` builds in (D124): the C objects compiled with `-g`, the ldscript that names them and the ELF. */
-export const DEBUG_BUILD_DIR = 'build/debug';
 
 /**
  * The object `make debug` builds for C module `module` (D124): cObjectPath(module) under DEBUG_BUILD_DIR, so the

@@ -439,10 +439,16 @@ flags of its own:
 
 ```sh
 make expected
+make debug
 asmlift asm/nonmatchings/<module>/<Function>.s --score-against build/expected/<module>.o
 ```
 
-Its score is evidence, `make` is the verdict. Its README documents the rest.
+`make debug` builds the ELF asmlift reads names and types from, `build/debug/klonoa-eod.elf` (`tools.asmlift.elf` in
+`decomp.yaml`). With a global's type it can write a struct's field by its name; the type is there once some C of the
+project uses that global. asmlift stops with an error while the file is missing, as after `make clean`, and reads old
+types when it is stale: run `make debug` again after changing the C or a header.
+
+asmlift's score is evidence, `make` is the verdict. Its README documents the rest.
 
 ## Checking what code does at runtime with gba-kit
 
@@ -824,7 +830,8 @@ details.
 
 To see what code does when it runs (who calls a function, what writes a global), `make debug` builds
 `build/debug/klonoa-eod.elf`, the ROM's ELF with debug information for the C modules, which
-[gba-kit](https://github.com/macabeus/gba-kit) reads beside the ROM. `AGENTS.md` has a script to start from.
+[gba-kit](https://github.com/macabeus/gba-kit) reads beside the ROM. `AGENTS.md` has a script to start from. asmlift
+takes the names and types for its drafts from the same ELF.
 ==> include/gba/io_reg.h (scaffold, scaffold) <==
 /* include/gba/io_reg.h: the GBA's memory map and I/O registers (written once by romlift init; yours to edit).
  * REG_<NAME> is the register as an lvalue of its width; REG_ADDR_<NAME> its address. */

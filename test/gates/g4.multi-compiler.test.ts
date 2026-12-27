@@ -8,7 +8,8 @@
 // units, and its bytes must be the ROM's. From D125 both C modules include a project header that includes agbcc's
 // <stddef.h>, <stdint.h> and <string.h>, as the standard include/gba/ headers do, so `make` and `make debug` reach the
 // SHA-1 only when the Makefile preprocesses with -I tools/agbcc/include; the asmlift compiler line of decomp.yaml must
-// preprocess the same module.
+// preprocess the same module. From D130 the ELF decomp.yaml gives asmlift is the debug one, and it must describe a
+// struct of that header.
 //
 // Interfaces, frozen by D74 (as in g4.e2e-fixtures, plus):
 //   bench/dataset/synthetic/multi-compiler/expect.json   {"init"?: {"args": [string]},
@@ -32,6 +33,10 @@ const DEFAULT_COMPILER = 'agbcc';
 /** A project header of agbcc's system headers alone, which the gate prepends to every C module (D125). */
 const SYSTEM_HEADER = 'system.h';
 const SYSTEM_HEADER_TEXT = '#include <stddef.h>\n#include <stdint.h>\n#include <string.h>\n';
+/** A struct and a global of it in that header: the types asmlift must find in the ELF decomp.yaml names (D130). */
+const TYPED_NAMES = ['GateState', 'gateLives', 'gateTimer'];
+const TYPED_HEADER_TEXT =
+  'struct GateState { unsigned char gateLives; unsigned short gateTimer; };\nextern struct GateState gGateState;\n';
 
 function tail(run: ExecResult, lines = 30): string {
   return `${run.stdout}${run.stderr}`.trimEnd().split('\n').slice(-lines).join('\n');
@@ -147,7 +152,7 @@ gate({
     }
     await writeFile(tomlPath, edited);
     await cp(path.join(fixture.dir, 'overlay'), dir, { recursive: true });
-    await writeFile(path.join(dir, 'include', SYSTEM_HEADER), SYSTEM_HEADER_TEXT);
+    await writeFile(path.join(dir, 'include', SYSTEM_HEADER), `${SYSTEM_HEADER_TEXT}${TYPED_HEADER_TEXT}`);
     for (const module of [...named, ...others]) {
       const source = path.join(dir, 'src', `${module}.c`);
       await writeFile(source, `#include "${SYSTEM_HEADER}"\n${await readFile(source, 'utf8')}`);
@@ -196,6 +201,18 @@ gate({
     for (const module of [...named, ...others])
       if (!elfText.includes(`src/${module}.c`))
         throw new Error(`build/debug/${debugElf} has no debug information naming src/${module}.c`);
+
+    // The ELF decomp.yaml gives asmlift is that one (D130), so asmlift reads the project's struct types and not only
+    // its names; the ELF `make` links has none of them, which is what the types are checked against.
+    const asmliftElf = /^ {2}asmlift:$[\s\S]*?^ {4}elf: "([^"]+)"$/m.exec(yaml)?.[1];
+    if (asmliftElf !== `build/debug/${debugElf}`)
+      throw new Error(`decomp.yaml gives asmlift ${asmliftElf ?? 'no ELF'}, expected build/debug/${debugElf}`);
+    const plainText = (await readFile(path.join(dir, debugElf))).toString('latin1');
+    for (const name of TYPED_NAMES) {
+      if (!elfText.includes(`${name}\0`))
+        throw new Error(`${asmliftElf} does not describe ${name} of ${SYSTEM_HEADER}`);
+      if (plainText.includes(`${name}\0`)) throw new Error(`${debugElf} describes ${name}: the check proves nothing`);
+    }
 
     const mk = (await readFile(path.join(dir, 'modules.mk'), 'utf8')).split('\n');
     const problems: string[] = [];

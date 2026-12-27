@@ -1,6 +1,7 @@
 // decomp.yaml (architecture §6.5): renderDecompYaml's text meets the decomp_settings spec and reads back through
 // readDecompYaml (tools.romlift names romlift.toml; the first version names the ROM, the SHA-1 and the build name);
-// the region comes from the game code; the asmlift compiler line uses the build compiler's flags; and
+// the region comes from the game code; the asmlift compiler line uses the build compiler's flags, and its ELF is
+// the one `make debug` builds (D130); and
 // readDecompYaml refuses, with E_DECOMP_YAML_INVALID, a file that fails the spec, lacks the block, has an unknown
 // key in it or points the config outside the project.
 import { parseDecompYaml } from '@match-kit/decomp-yaml';
@@ -9,7 +10,7 @@ import { test } from 'node:test';
 
 import { BUILD_COMPILERS, BUILD_COMPILER_DIR } from '../../../src/core/config/compilers.ts';
 import { readDecompYaml, regionOf, renderDecompYaml } from '../../../src/core/config/decomp-yaml.ts';
-import { ROMLIFT_CONFIG_FILE } from '../../../src/foundation/util/project-files.ts';
+import { DEBUG_BUILD_DIR, ROMLIFT_CONFIG_FILE } from '../../../src/foundation/util/project-files.ts';
 
 const VARS = {
   name: 'akle',
@@ -57,6 +58,13 @@ test("the asmlift block compiles with the compiler and flags of the function's o
     `set -e\ncc -E -x c -nostdinc -undef -I include -I tools/agbcc/include {{inputPath}} -o {{outputPath}}.i\n./${BUILD_COMPILER_DIR}/{{cc}} {{outputPath}}.i -o {{outputPath}}.s {{flags}}\narm-none-eabi-as -mcpu=arm7tdmi {{outputPath}}.s -o {{outputPath}}\n`,
   );
   for (const c of Object.values(BUILD_COMPILERS)) assert.equal(c.cc1, `${BUILD_COMPILER_DIR}/${c.id}`);
+});
+
+test('asmlift reads its names and types from the ELF `make debug` builds, not from the one `make` links', () => {
+  const spec = parseDecompYaml(renderDecompYaml(VARS));
+  const asmlift = spec.tools?.['asmlift'] as Readonly<Record<string, unknown>>;
+  assert.equal(asmlift['elf'], `${DEBUG_BUILD_DIR}/akle.elf`);
+  assert.equal(spec.versions[0]?.paths.elf, 'akle.elf');
 });
 
 test('the region and the names follow the header; odd values are quoted', () => {

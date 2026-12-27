@@ -21,10 +21,9 @@
 // target-specific lines name each object in full, so the per-compiler pattern rule of mk/<id>.mk reads `$(CC1)` and
 // `$(CFLAGS)` of the object it builds; an explicit rule the user adds for one object still wins (D47).
 import type { Rom } from '../../../foundation/rom/rom.ts';
-import { isCSource } from '../../../foundation/util/project-files.ts';
+import { DEBUG_BUILD_DIR, isCSource } from '../../../foundation/util/project-files.ts';
 import { moduleCompile } from '../../model/c-unit.ts';
 import {
-  DEBUG_BUILD_DIR,
   MODULES_MK_PATH,
   buildUnits,
   cObjectPath,

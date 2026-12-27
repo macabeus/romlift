@@ -44,7 +44,7 @@ The first release.
 - Per-module compilers (`agbcc`, `old_agbcc`) and flags, modules built from an assembly file of your own
   (`source`), read-only data defined in C (`data_start`), and code that runs from RAM (`runs_at`).
 - objdiff targets (`make expected`, `objdiff.json`), a debug ELF with DWARF for the C modules (`make debug`), and the
-  configuration asmlift reads (`decomp.yaml`).
+  configuration asmlift reads (`decomp.yaml`), which takes the project's names and types from the debug ELF.
 
 ### Commands
 

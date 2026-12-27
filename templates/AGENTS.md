@@ -310,10 +310,16 @@ flags of its own:
 
 ```sh
 make expected
+make debug
 asmlift asm/nonmatchings/<module>/<Function>.s --score-against build/expected/<module>.o
 ```
 
-Its score is evidence, `make` is the verdict. Its README documents the rest.
+`make debug` builds the ELF asmlift reads names and types from, `build/debug/@@name@@.elf` (`tools.asmlift.elf` in
+`decomp.yaml`). With a global's type it can write a struct's field by its name; the type is there once some C of the
+project uses that global. asmlift stops with an error while the file is missing, as after `make clean`, and reads old
+types when it is stale: run `make debug` again after changing the C or a header.
+
+asmlift's score is evidence, `make` is the verdict. Its README documents the rest.
 
 ## Checking what code does at runtime with gba-kit
 

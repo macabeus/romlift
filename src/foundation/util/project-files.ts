@@ -177,6 +177,9 @@ export const INCLUDE_DIR = 'include';
  */
 export const AGBCC_INCLUDE_DIR = 'tools/agbcc/include';
 
+/** The directory `make debug` builds in (D124): the C objects compiled with `-g`, the ldscript that names them and the ELF. */
+export const DEBUG_BUILD_DIR = 'build/debug';
+
 /** The header that defines INCLUDE_ASM, as `src/<module>.c` includes it (relative to INCLUDE_DIR). */
 export const INCLUDE_ASM_HEADER_NAME = 'include_asm.h';
 
